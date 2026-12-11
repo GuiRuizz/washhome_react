@@ -1,11 +1,12 @@
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { errorMessage } from '~/lib/api'
 import { masks, validate, validators } from '~/lib/format'
 import { VEHICLE_TYPES, vehicleTypeInfo, type Vehicle, type VehicleType } from '~/lib/models'
-import { useSaveVehicle } from '~/lib/queries'
+import { fipeBrandsQuery, fipeModelsQuery, useSaveVehicle } from '~/lib/queries'
 import { useToast } from './providers'
-import { Button, Chip, Field, Switch, TextField } from './ui'
+import { Autocomplete, Button, Chip, Field, Switch, TextField } from './ui'
 
 export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Vehicle; returnTo?: string }) {
   const navigate = useNavigate()
@@ -20,6 +21,12 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
   const [type, setType] = useState<VehicleType>(vehicle?.type ?? 'hatch')
   const [isPrimary, setIsPrimary] = useState(vehicle?.isPrimary ?? false)
   const [errors, setErrors] = useState<Partial<typeof values>>({})
+
+  // Suggestions only: brand and model stay free text if FIPE is down or lacks the car.
+  const brands = useQuery(fipeBrandsQuery)
+  const brandCode = brands.data?.find((b) => b.name.toLowerCase() === values.brand.trim().toLowerCase())?.code
+  const models = useQuery({ ...fipeModelsQuery(brandCode ?? ''), enabled: Boolean(brandCode) })
+  const brandNames = useMemo(() => brands.data?.map((b) => b.name) ?? [], [brands.data])
 
   const set = (field: keyof typeof values, mask?: (v: string) => string) =>
     (e: { target: { value: string } }) =>
@@ -57,8 +64,24 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
   return (
     <form onSubmit={submit} className="max-w-xl space-y-5" noValidate>
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Marca" placeholder="Honda" value={values.brand} onChange={set('brand')} error={errors.brand} />
-        <TextField label="Modelo" placeholder="Civic" value={values.model} onChange={set('model')} error={errors.model} />
+        <Autocomplete
+          label="Marca"
+          placeholder="Honda"
+          value={values.brand}
+          onValueChange={(brand) => setValues((v) => ({ ...v, brand }))}
+          suggestions={brandNames}
+          loading={brands.isFetching}
+          error={errors.brand}
+        />
+        <Autocomplete
+          label="Modelo"
+          placeholder={brandCode ? 'Comece a digitar o modelo' : 'Civic'}
+          value={values.model}
+          onValueChange={(model) => setValues((v) => ({ ...v, model }))}
+          suggestions={models.data ?? []}
+          loading={models.isFetching}
+          error={errors.model}
+        />
         <TextField label="Cor" placeholder="Prata" value={values.color} onChange={set('color')} error={errors.color} />
         <TextField
           label="Placa"

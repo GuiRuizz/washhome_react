@@ -1,6 +1,7 @@
 // TanStack Query definitions: the web counterpart of the Flutter repositories
 // and Riverpod controllers (features/*/data/api_*.dart).
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import { fetchFipeBrands, fetchFipeModels } from '~/server/fipe'
 import { fetchSessionUser } from '~/server/session'
 import { api } from './api'
 import type {
@@ -56,6 +57,22 @@ export const catalogQuery = queryOptions({
   queryFn: () => api.get<Catalog>('catalog'),
   staleTime: 60 * 60_000,
 })
+
+// FIPE suggestions for the vehicle form (server functions, cached on the server).
+export const fipeBrandsQuery = queryOptions({
+  queryKey: ['fipe', 'brands'] as const,
+  queryFn: () => fetchFipeBrands(),
+  staleTime: Infinity,
+  retry: 1,
+})
+
+export const fipeModelsQuery = (brandCode: string) =>
+  queryOptions({
+    queryKey: ['fipe', 'models', brandCode] as const,
+    queryFn: () => fetchFipeModels({ data: brandCode }),
+    staleTime: Infinity,
+    retry: 1,
+  })
 
 export const timeSlotsQuery = (date: string) =>
   queryOptions({

@@ -4,7 +4,9 @@ import { ArrowLeft, Droplet, Inbox, LoaderCircle, WifiOff, X } from 'lucide-reac
 import {
   useEffect,
   useId,
+  useMemo,
   useRef,
+  useState,
   type ButtonHTMLAttributes,
   type CSSProperties,
   type InputHTMLAttributes,
@@ -189,6 +191,139 @@ export function TextField({
           {...props}
         />
         {trailing && <span className="absolute top-1/2 right-2 -translate-y-1/2">{trailing}</span>}
+      </div>
+    </Field>
+  )
+}
+
+const normalize = (v: string) =>
+  v
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+
+/** Text input with a suggestion list (WAI-ARIA combobox). Free text is still allowed. */
+export function Autocomplete({
+  label,
+  error,
+  hint,
+  value,
+  onValueChange,
+  suggestions,
+  loading,
+  maxResults = 8,
+  id,
+  className,
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
+  label?: string
+  error?: string
+  hint?: string
+  value: string
+  onValueChange: (value: string) => void
+  suggestions: string[]
+  loading?: boolean
+  maxResults?: number
+}) {
+  const autoId = useId()
+  const inputId = id ?? autoId
+  const listId = `${inputId}-list`
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(-1)
+
+  const matches = useMemo(() => {
+    const q = normalize(value)
+    if (!q) return suggestions.slice(0, maxResults)
+    const starts: string[] = []
+    const contains: string[] = []
+    for (const s of suggestions) {
+      const n = normalize(s)
+      if (n === q) continue
+      if (n.startsWith(q)) starts.push(s)
+      else if (n.includes(q)) contains.push(s)
+    }
+    return [...starts, ...contains].slice(0, maxResults)
+  }, [value, suggestions, maxResults])
+
+  const expanded = open && matches.length > 0
+  const pick = (s: string) => {
+    onValueChange(s)
+    setOpen(false)
+    setActive(-1)
+  }
+
+  return (
+    <Field label={label} error={error} hint={hint} htmlFor={inputId}>
+      <div className="relative">
+        <input
+          id={inputId}
+          role="combobox"
+          aria-expanded={expanded}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
+          aria-invalid={Boolean(error)}
+          autoComplete="off"
+          value={value}
+          onChange={(e) => {
+            onValueChange(e.target.value)
+            setOpen(true)
+            setActive(-1)
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault()
+              setOpen(true)
+              setActive((i) => (matches.length ? (i + 1) % matches.length : -1))
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault()
+              setActive((i) => (matches.length ? (i <= 0 ? matches.length - 1 : i - 1) : -1))
+            } else if (e.key === 'Enter' && expanded && active >= 0) {
+              e.preventDefault()
+              pick(matches[active])
+            } else if (e.key === 'Escape' && expanded) {
+              e.preventDefault()
+              setOpen(false)
+            }
+          }}
+          className={cx(controlClass(error), 'h-12', loading && 'pr-11', className)}
+          {...props}
+        />
+        {loading && (
+          <LoaderCircle className="absolute top-1/2 right-4 size-4 -translate-y-1/2 animate-spin text-muted" />
+        )}
+        {expanded && (
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label={label}
+            className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-72 overflow-y-auto rounded-[var(--radius-control)] border border-border bg-surface p-1 shadow-lg"
+          >
+            {matches.map((s, i) => (
+              <li
+                key={s}
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={i === active}
+                // mousedown, not click: runs before the input's blur closes the list
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  pick(s)
+                }}
+                onMouseEnter={() => setActive(i)}
+                className={cx(
+                  'cursor-pointer rounded-[7px] px-3 py-2 text-sm',
+                  i === active ? 'bg-primary/10 text-primary dark:text-primary-light' : 'text-fg',
+                )}
+              >
+                {s}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </Field>
   )
