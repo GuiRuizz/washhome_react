@@ -1,0 +1,249 @@
+import { useQuery } from '@tanstack/react-query'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { MapPinned, Printer, RotateCcw, Star } from 'lucide-react'
+import { useState } from 'react'
+import { OrderStatusBadge, OrderStatusTimeline } from '~/components/domain'
+import { useToast } from '~/components/providers'
+import { Button, Card, Chip, Dialog, ErrorState, LoadingState, PageHeader, TextArea, cx } from '~/components/ui'
+import { errorMessage } from '~/lib/api'
+import { fmt } from '~/lib/format'
+import {
+  fullAddress,
+  isActiveStatus,
+  paymentMethodLabel,
+  paymentStateLabel,
+  vehicleDisplayName,
+  type Order,
+} from '~/lib/models'
+import { orderQuery, useReviewOrder } from '~/lib/queries'
+
+const QUICK_TAGS = ['Pontual', 'Cuidadoso', 'Educado']
+
+export const Route = createFileRoute('/_app/orders/$orderId')({
+  head: () => ({ meta: [{ title: 'Detalhe do pedido · Wash Home' }] }),
+  component: OrderDetailPage,
+})
+
+function OrderDetailPage() {
+  const { orderId } = Route.useParams()
+  const order = useQuery(orderQuery(orderId))
+  const [rating, setRating] = useState(false)
+
+  if (order.isPending) return <LoadingState />
+  if (order.isError) return <ErrorState message={errorMessage(order.error)} onRetry={() => order.refetch()} />
+
+  const o = order.data
+  return (
+    <div>
+      <PageHeader
+        title={`Pedido ${fmt.shortId(o.id)}`}
+        subtitle={`Criado em ${fmt.dateTime(o.createdAt)}`}
+        back="/orders"
+        action={<OrderStatusBadge status={o.status} />}
+      />
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+        <div className="space-y-4">
+          <Card>
+            <p className="mb-4 font-semibold">Recibo</p>
+            <Receipt order={o} />
+          </Card>
+
+          {o.review ? (
+            <Card>
+              <p className="font-semibold">Sua avaliação</p>
+              <Stars value={o.review.rating} className="mt-2" />
+              {o.review.tags.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {o.review.tags.map((tag) => (
+                    <span key={tag} className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {o.review.comment && <p className="mt-3 text-sm text-muted">“{o.review.comment}”</p>}
+            </Card>
+          ) : null}
+        </div>
+
+        <div className="space-y-4">
+          <Card>
+            <p className="mb-5 font-semibold">Linha do tempo</p>
+            <OrderStatusTimeline status={o.status} />
+          </Card>
+
+          <div className="space-y-2 print:hidden">
+            {isActiveStatus(o.status) && (
+              <Link to="/tracking/$orderId" params={{ orderId: o.id }} className="block">
+                <Button block icon={<MapPinned className="size-5" />}>
+                  Acompanhar pedido
+                </Button>
+              </Link>
+            )}
+            {o.status === 'completed' && !o.review && (
+              <Button block icon={<Star className="size-5" />} onClick={() => setRating(true)}>
+                Avaliar atendimento
+              </Button>
+            )}
+            {!isActiveStatus(o.status) && (
+              <Link to="/booking" search={{ repeat: o.id }} className="block">
+                <Button block variant="secondary" icon={<RotateCcw className="size-5" />}>
+                  Repetir pedido
+                </Button>
+              </Link>
+            )}
+            <Button block variant="outline" icon={<Printer className="size-5" />} onClick={() => window.print()}>
+              Imprimir recibo
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <RatingDialog orderId={o.id} open={rating} onClose={() => setRating(false)} />
+    </div>
+  )
+}
+
+function Receipt({ order: o }: { order: Order }) {
+  const rows: Array<[string, string]> = [
+    ['Serviço', o.service?.name ?? '-'],
+    ['Veículo', o.vehicle ? `${vehicleDisplayName(o.vehicle)} · ${o.vehicle.plate}` : '-'],
+    ['Agendado para', fmt.dateTime(o.scheduledAt)],
+    ['Endereço', o.address ? fullAddress(o.address) : '-'],
+    ['Washer', o.washer?.name ?? 'Aguardando'],
+    ['Pagamento', `${paymentMethodLabel[o.paymentMethod]} · ${paymentStateLabel[o.paymentStatus] ?? o.paymentStatus}`],
+  ]
+  if (o.notes) rows.push(['Observações', o.notes])
+
+  return (
+    <div>
+      <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[140px_1fr]">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-muted">{label}</dt>
+            <dd className="font-medium">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <dl className="mt-5 space-y-1.5 border-t border-border pt-4 text-sm">
+        <div className="flex justify-between">
+          <dt className="text-muted">{o.service?.name ?? 'Serviço'}</dt>
+          <dd>{fmt.currency(o.price - o.addOns.reduce((s, a) => s + a.price, 0))}</dd>
+        </div>
+        {o.addOns.map((a) => (
+          <div key={a.id} className="flex justify-between">
+            <dt className="text-muted">+ {a.name}</dt>
+            <dd>{fmt.currency(a.price)}</dd>
+          </div>
+        ))}
+        {o.discount > 0 && (
+          <div className="flex justify-between text-success">
+            <dt>Desconto{o.couponCode ? ` (${o.couponCode})` : ''}</dt>
+            <dd>- {fmt.currency(o.discount)}</dd>
+          </div>
+        )}
+        <div className="flex justify-between pt-2 text-base font-semibold">
+          <dt>Total</dt>
+          <dd>{fmt.currency(o.total)}</dd>
+        </div>
+      </dl>
+    </div>
+  )
+}
+
+function Stars({
+  value,
+  onChange,
+  className,
+  size = 'size-5',
+}: {
+  value: number
+  onChange?: (v: number) => void
+  className?: string
+  size?: string
+}) {
+  return (
+    <div className={cx('flex gap-1', className)} role={onChange ? 'radiogroup' : undefined} aria-label="Nota">
+      {[1, 2, 3, 4, 5].map((star) => {
+        const icon = (
+          <Star className={cx(size, star <= value ? 'fill-warning text-warning' : 'text-border')} />
+        )
+        return onChange ? (
+          <button
+            key={star}
+            type="button"
+            role="radio"
+            aria-checked={star === value}
+            aria-label={`${star} estrela${star > 1 ? 's' : ''}`}
+            onClick={() => onChange(star)}
+            className="cursor-pointer p-1 transition hover:scale-110"
+          >
+            {icon}
+          </button>
+        ) : (
+          <span key={star}>{icon}</span>
+        )
+      })}
+    </div>
+  )
+}
+
+function RatingDialog({ orderId, open, onClose }: { orderId: string; open: boolean; onClose: () => void }) {
+  const review = useReviewOrder()
+  const toast = useToast()
+  const [rating, setRating] = useState(5)
+  const [tags, setTags] = useState<string[]>([])
+  const [comment, setComment] = useState('')
+
+  const submit = () =>
+    review.mutate(
+      { orderId, rating, tags, comment: comment.trim() || undefined },
+      {
+        onSuccess: () => {
+          toast('Obrigado pela avaliação!', 'success')
+          onClose()
+        },
+      },
+    )
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Avaliar atendimento"
+      description="Como foi a experiência com o Washer?"
+      footer={
+        <Button size="md" loading={review.isPending} onClick={submit}>
+          Enviar avaliação
+        </Button>
+      }
+    >
+      <Stars value={rating} onChange={setRating} size="size-9" className="justify-center" />
+      <p className="mt-5 mb-2 text-sm font-semibold">O que se destacou?</p>
+      <div className="flex flex-wrap gap-2">
+        {QUICK_TAGS.map((tag) => (
+          <Chip
+            key={tag}
+            selected={tags.includes(tag)}
+            onClick={() => setTags((t) => (t.includes(tag) ? t.filter((x) => x !== tag) : [...t, tag]))}
+          >
+            {tag}
+          </Chip>
+        ))}
+      </div>
+      <div className="mt-5">
+        <TextArea
+          label="Comentário (opcional)"
+          placeholder="Conte como foi o atendimento"
+          value={comment}
+          maxLength={500}
+          onChange={(e) => setComment(e.target.value)}
+        />
+      </div>
+      {review.isError && (
+        <p className="mt-3 text-sm text-error">{errorMessage(review.error, 'Não foi possível salvar a avaliação.')}</p>
+      )}
+    </Dialog>
+  )
+}

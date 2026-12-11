@@ -1,1 +1,100 @@
-# washhome_react
+# Wash Home (cliente web)
+
+Versão web do app cliente Wash Home: port do `../washhome_flutter` para
+**TanStack Start** (React 19 + TanStack Router + TanStack Query + Tailwind v4),
+consumindo a API Go do `../washhome_go` com **PostgreSQL**.
+
+```text
+navegador ──► TanStack Start (SSR + BFF /api/*) ──► washhome_go (/api/v1) ──► PostgreSQL
+```
+
+- O navegador nunca fala direto com o Go: chama `/api/<rota>` no próprio Start, que
+  repassa para `API_URL/<rota>` (`src/routes/api/$.ts`).
+- Os tokens JWT/refresh ficam em **cookies httpOnly** (`wh_at`, `wh_rt`). O refresh
+  acontece no servidor quando o Go responde 401; refreshes simultâneos do mesmo token
+  são deduplicados, porque o Go rotaciona (e revoga) o refresh token a cada uso.
+- A sessão é resolvida no `beforeLoad` da raiz (`src/server/session.ts`), então os
+  redirecionamentos de login funcionam já no SSR.
+
+## Rodando localmente
+
+Requisitos: Node 22+, Go 1.27+, Docker.
+
+```bash
+# 1. Postgres (porta 5440 do host por padrão; mude com POSTGRES_PORT)
+cd ../washhome_go
+docker compose up -d
+
+# 2. API Go apontando para o Postgres
+DB_DRIVER=postgres \
+DATABASE_URL="postgres://washhome:washhome@localhost:5440/washhome?sslmode=disable" \
+go run ./cmd/api            # porta 8080 por padrão (PORT=...)
+
+# 3. Web
+cd ../washhome_react
+cp .env.example .env        # ajuste API_URL se o Go não estiver na 8080
+npm install
+npm run dev                 # http://localhost:3000
+```
+
+Contas de demonstração (seed do Go, senha `123456`):
+
+| Conta                   | Papel    | Área                                                     |
+| ----------------------- | -------- | -------------------------------------------------------- |
+| `demo@washhome.com`     | cliente  | `/home`: pedidos, veículos, endereços                    |
+| `provider@washhome.com` | Washer   | `/washer`: aceitar e avançar serviços, ganhos, localização |
+| `admin@washhome.com`    | admin    | `/admin`: pedidos e faturamento por período, ranking     |
+
+Cada papel só acessa a própria área (mais `/profile` e `/info`); o resto redireciona
+para a home do papel (`canAccess`/`homeFor` em `src/lib/models.ts`). No cadastro, a
+opção "Quero ser Washer" cria a conta como prestador.
+
+## Scripts
+
+| Comando             | O que faz                                               |
+| ------------------- | ------------------------------------------------------- |
+| `npm run dev`       | Dev server com SSR e HMR                                |
+| `npm run build`     | Build de produção em `dist/`                            |
+| `npm start`         | Serve o build com `srvx` (lê o `.env`)                  |
+| `npm run typecheck` | `tsc --noEmit`                                          |
+
+## Estrutura
+
+```text
+src/
+  lib/
+    models.ts        entidades e enums (port de lib/core/domain/entities + DTOs do Go)
+    pricing.ts       cálculo de preço em centavos (port de calculate_price.dart)
+    format.ts        formatadores, máscaras e validadores (port de core/utils)
+    api.ts           cliente HTTP do navegador (/api/*)
+    queries.ts       queries e mutations do TanStack Query (equivale aos repositórios)
+  server/
+    backend.ts       chamadas ao Go, cookies de sessão e refresh (somente servidor)
+    session.ts       server function que devolve o usuário logado
+  components/
+    ui.tsx           design system (port de core/widgets: botão, card, chip, dialog...)
+    domain.tsx       card de pedido, timeline de status, card de serviço
+    map*.tsx         mapas Leaflet/OpenStreetMap, carregados só no cliente
+    vehicle-form.tsx, address-form.tsx
+  routes/
+    _auth/           login, cadastro e recuperação de senha
+    _app/            área logada: home, booking (5 etapas), pedidos, tracking,
+                     veículos, endereços, serviços, perfil, info
+    api/$.ts         proxy BFF para a API Go
+```
+
+## Equivalência com o Flutter
+
+| Flutter                                | Web                                        |
+| -------------------------------------- | ------------------------------------------ |
+| Splash + onboarding                    | painel lateral da tela de login            |
+| `MainShell` (Início · Pedidos · Perfil) | sidebar no desktop, barra inferior no mobile |
+| Booking em 5 etapas + cupom `BEMVINDO10` | `/booking` (+ `?repeat=<id>` para repetir) |
+| Tracking (polling ~5 s)                | `/tracking/$orderId` com `refetchInterval` |
+| Avaliação (estrelas + tags rápidas)    | diálogo em `/orders/$orderId`              |
+| Tema e notificações locais             | `localStorage`, sem flash de tema no SSR   |
+| Foto de perfil local                   | URL da foto (o Go aceita `photoUrl`)       |
+
+Assim como no Flutter, o pedido é criado com a forma de pagamento escolhida, sem
+fluxo de cobrança no cliente. Pix/cartão via Stripe (`/orders/:id/payment-intent`)
+ainda não estão ligados na interface.

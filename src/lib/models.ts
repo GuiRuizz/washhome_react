@@ -1,0 +1,365 @@
+// Domain models ported from washhome_flutter (lib/core/domain/entities) and
+// aligned with the washhome_go DTOs (internal/dto). Enum string values match
+// the Flutter @JsonValue's and the Go API.
+
+// ---------------------------------------------------------------- enums
+
+export const VEHICLE_TYPES = ['hatch', 'sedan', 'suv', 'pickup', 'van'] as const
+export type VehicleType = (typeof VEHICLE_TYPES)[number]
+
+export const vehicleTypeInfo: Record<VehicleType, { label: string; multiplier: number }> = {
+  hatch: { label: 'Hatch', multiplier: 1.0 },
+  sedan: { label: 'Sedan', multiplier: 1.15 },
+  suv: { label: 'SUV', multiplier: 1.3 },
+  pickup: { label: 'Pickup', multiplier: 1.4 },
+  van: { label: 'Van', multiplier: 1.5 },
+}
+
+export const ORDER_PROGRESSION = [
+  'requested',
+  'accepted',
+  'onTheWay',
+  'arrived',
+  'washing',
+  'completed',
+] as const
+export type OrderStatus = (typeof ORDER_PROGRESSION)[number] | 'cancelled'
+
+export const orderStatusLabel: Record<OrderStatus, string> = {
+  requested: 'Solicitado',
+  accepted: 'Aceito',
+  onTheWay: 'A caminho',
+  arrived: 'Chegou',
+  washing: 'Lavando',
+  completed: 'Concluído',
+  cancelled: 'Cancelado',
+}
+
+export function isActiveStatus(status: OrderStatus) {
+  return status !== 'completed' && status !== 'cancelled'
+}
+
+export function statusProgressIndex(status: OrderStatus) {
+  const index = ORDER_PROGRESSION.indexOf(status as (typeof ORDER_PROGRESSION)[number])
+  return index < 0 ? 0 : index
+}
+
+/** Semantic tone used by badges: mirrors OrderStatus.color in Flutter. */
+export function statusTone(status: OrderStatus): 'success' | 'error' | 'warning' | 'primary' {
+  if (status === 'completed') return 'success'
+  if (status === 'cancelled') return 'error'
+  if (status === 'requested') return 'warning'
+  return 'primary'
+}
+
+export const PAYMENT_METHODS = ['pix', 'creditCard', 'cash'] as const
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
+
+export const paymentMethodLabel: Record<PaymentMethod, string> = {
+  pix: 'Pix',
+  creditCard: 'Cartão de crédito',
+  cash: 'Dinheiro / Pix na hora',
+}
+
+export type PaymentState =
+  | 'pending'
+  | 'requires_action'
+  | 'processing'
+  | 'paid'
+  | 'failed'
+  | 'cancelled'
+  | 'refunded'
+
+export const paymentStateLabel: Record<PaymentState, string> = {
+  pending: 'Pendente',
+  requires_action: 'Aguardando ação',
+  processing: 'Processando',
+  paid: 'Pago',
+  failed: 'Falhou',
+  cancelled: 'Cancelado',
+  refunded: 'Reembolsado',
+}
+
+export const ADDRESS_KINDS = ['home', 'work', 'other'] as const
+export type AddressKind = (typeof ADDRESS_KINDS)[number]
+
+export const addressKindLabel: Record<AddressKind, string> = {
+  home: 'Casa',
+  work: 'Trabalho',
+  other: 'Outro',
+}
+
+export type Role = 'customer' | 'provider' | 'admin'
+
+export const THEME_PREFERENCES = ['system', 'light', 'dark'] as const
+export type ThemePreference = (typeof THEME_PREFERENCES)[number]
+
+export const themePreferenceLabel: Record<ThemePreference, string> = {
+  system: 'Sistema',
+  light: 'Claro',
+  dark: 'Escuro',
+}
+
+// ---------------------------------------------------------------- entities
+
+export interface User {
+  id: string
+  name: string
+  email: string
+  phone: string
+  photoUrl?: string
+  role: Role
+  emailVerified: boolean
+  createdAt: string
+  provider?: Washer
+}
+
+export interface Vehicle {
+  id: string
+  brand: string
+  model: string
+  color: string
+  plate: string
+  type: VehicleType
+  isPrimary: boolean
+  createdAt?: string
+}
+
+export type VehicleInput = Omit<Vehicle, 'id' | 'createdAt'>
+
+export const vehicleDisplayName = (v: Pick<Vehicle, 'brand' | 'model'>) => `${v.brand} ${v.model}`
+
+export interface Address {
+  id: string
+  label: string
+  kind: AddressKind
+  street: string
+  number: string
+  complement?: string
+  district: string
+  city: string
+  state: string
+  zip: string
+  lat: number
+  lng: number
+  notes?: string
+  hasWaterAndPower: boolean
+  createdAt?: string
+}
+
+export type AddressInput = Omit<Address, 'id' | 'createdAt'>
+
+export const shortAddress = (a: Address) => `${a.street}, ${a.number} - ${a.district}`
+export const fullAddress = (a: Address) =>
+  `${a.street}, ${a.number}${a.complement ? `, ${a.complement}` : ''} - ${a.district}, ${a.city} - ${a.state}`
+
+export interface CepInfo {
+  street: string
+  district: string
+  city: string
+  state: string
+  zip: string
+}
+
+export interface WashService {
+  id: string
+  name: string
+  description: string
+  durationMin: number
+  basePrice: number
+  icon: string
+}
+
+export interface AddOn {
+  id: string
+  name: string
+  price: number
+  icon: string
+}
+
+export interface Catalog {
+  services: WashService[]
+  addOns: AddOn[]
+  vehicleMultipliers: Partial<Record<VehicleType, number>>
+}
+
+export interface TimeSlot {
+  start: string
+  available: boolean
+}
+
+export interface CouponResult {
+  valid: boolean
+  rate: number
+  message: string
+}
+
+/** Provider profile; the Flutter app calls it "Washer". */
+export interface Washer {
+  id: string
+  name: string
+  photoUrl?: string
+  rating: number
+  ratingCount: number
+  phone: string
+  bio?: string
+  tools: string
+  lat: number
+  lng: number
+  isAvailable: boolean
+  isVerified: boolean
+}
+
+export interface OrderAddOn {
+  id: string
+  addOnId: string
+  name: string
+  price: number
+}
+
+export interface Review {
+  orderId: string
+  rating: number
+  tags: string[]
+  comment?: string
+}
+
+export interface Payment {
+  id: string
+  orderId: string
+  amount: number
+  amountCents: number
+  currency: string
+  method: PaymentMethod
+  status: PaymentState
+  paidAt?: string
+  refundedAt?: string
+}
+
+export interface Order {
+  id: string
+  customerId: string
+  vehicle: Vehicle | null
+  service: WashService | null
+  addOns: OrderAddOn[]
+  address: Address | null
+  scheduledAt: string
+  price: number
+  discount: number
+  total: number
+  priceCents: number
+  discountCents: number
+  totalCents: number
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentState
+  status: OrderStatus
+  washer?: Washer
+  providerLat?: number
+  providerLng?: number
+  createdAt: string
+  couponCode?: string
+  notes?: string
+  acceptedAt?: string
+  startedAt?: string
+  completedAt?: string
+  cancelledAt?: string
+  cancellationReason?: string
+  review?: Review
+  payment?: Payment
+}
+
+export interface CreateOrderInput {
+  vehicleId: string
+  addressId: string
+  serviceId: string
+  addOnIds: string[]
+  scheduledAt: string
+  paymentMethod: PaymentMethod
+  couponCode?: string
+  notes?: string
+}
+
+export interface PageMeta {
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
+export interface AppConfig {
+  stripeEnabled: boolean
+  googleEnabled: boolean
+  paymentMethods: PaymentMethod[]
+}
+
+/** Landing page of each role; also the redirect target when a role opens another area. */
+export function homeFor(role: Role) {
+  return role === 'admin' ? '/admin' : role === 'provider' ? '/washer' : '/home'
+}
+
+/** Which paths each role may open inside the logged-in area. */
+export function canAccess(role: Role, path: string) {
+  const area = (...prefixes: string[]) => new RegExp(`^/(${prefixes.join('|')})(/|$)`).test(path)
+  if (role === 'admin') return area('admin', 'profile', 'info')
+  if (role === 'provider') return area('washer', 'profile', 'info')
+  return !area('washer', 'admin')
+}
+
+// ---------------------------------------------------------------- Washer (provider)
+
+export interface EarningsItem {
+  orderId: string
+  amount: number
+  platformFee: number
+  providerAmount: number
+  status: string
+  completedAt?: string
+  paidOutAt?: string
+}
+
+export interface EarningsSummary {
+  totalEarned: number
+  totalPending: number
+  totalPlatformFee: number
+  completedOrders: number
+  currency: string
+  payments: EarningsItem[]
+}
+
+// ---------------------------------------------------------------- Admin
+
+export type StatsGroupBy = 'day' | 'week' | 'month'
+
+export interface StatsPoint {
+  /** First day of the bucket, YYYY-MM-DD. */
+  period: string
+  orders: number
+  completed: number
+  cancelled: number
+  revenue: number
+}
+
+export interface AdminStats {
+  from: string
+  to: string
+  groupBy: StatsGroupBy
+  totals: {
+    orders: number
+    completed: number
+    cancelled: number
+    revenue: number
+    averageTicket: number
+    platformFee: number
+    platformFeePercent: number
+  }
+  series: StatsPoint[]
+  topWashers: Array<{
+    id: string
+    name: string
+    photoUrl?: string
+    rating: number
+    ratingCount: number
+    completedOrders: number
+    revenue: number
+  }>
+}

@@ -1,0 +1,590 @@
+// Design system: web port of lib/core/widgets (WHButton, WHCard, WHChip, ...).
+import { Link, useRouter } from '@tanstack/react-router'
+import { ArrowLeft, Droplet, Inbox, LoaderCircle, WifiOff, X } from 'lucide-react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  type ButtonHTMLAttributes,
+  type CSSProperties,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type TextareaHTMLAttributes,
+} from 'react'
+
+export const cx = (...classes: Array<string | false | 0 | 0n | null | undefined>) =>
+  classes.filter(Boolean).join(' ')
+
+// ---------------------------------------------------------------- Button
+
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive'
+
+const buttonVariants: Record<ButtonVariant, string> = {
+  primary: 'bg-metal text-white shadow-sm hover:brightness-110 active:brightness-95',
+  secondary: 'bg-primary/10 text-primary hover:bg-primary/15 dark:bg-primary/20 dark:text-primary-light',
+  outline: 'border border-border bg-transparent text-fg hover:bg-elevated',
+  ghost: 'bg-transparent text-primary hover:bg-primary/10 dark:text-primary-light',
+  destructive: 'bg-error/10 text-error hover:bg-error/15',
+}
+
+export function Button({
+  variant = 'primary',
+  size = 'lg',
+  loading = false,
+  block = false,
+  icon,
+  children,
+  className,
+  disabled,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: ButtonVariant
+  size?: 'sm' | 'md' | 'lg'
+  loading?: boolean
+  block?: boolean
+  icon?: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled || loading}
+      className={cx(
+        'inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] font-semibold transition',
+        'disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
+        size === 'lg' && 'h-14 px-6 text-base',
+        size === 'md' && 'h-11 px-4 text-sm',
+        size === 'sm' && 'h-9 px-3 text-sm',
+        block && 'w-full',
+        buttonVariants[variant],
+        className,
+      )}
+      {...props}
+    >
+      {loading ? <LoaderCircle className="size-5 animate-spin" /> : icon}
+      {children}
+    </button>
+  )
+}
+
+// ---------------------------------------------------------------- Card
+
+export function Card({
+  children,
+  className,
+  onClick,
+  as: Tag = onClick ? 'button' : 'div',
+}: {
+  children: ReactNode
+  className?: string
+  onClick?: () => void
+  as?: 'div' | 'button' | 'section'
+}) {
+  return (
+    <Tag
+      {...(Tag === 'button' ? { type: 'button' as const } : {})}
+      onClick={onClick}
+      className={cx(
+        'block w-full rounded-[var(--radius-card)] border border-border bg-elevated p-4 text-left',
+        onClick && 'cursor-pointer transition hover:border-primary/40 hover:shadow-sm',
+        className,
+      )}
+    >
+      {children}
+    </Tag>
+  )
+}
+
+/** Card that navigates; keeps link semantics (open in new tab, etc). */
+export function LinkCard({ to, params, children, className }: {
+  to: string
+  params?: Record<string, string>
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <Link
+      to={to}
+      params={params as never}
+      className={cx(
+        'block rounded-[var(--radius-card)] border border-border bg-elevated p-4 transition',
+        'hover:border-primary/40 hover:shadow-sm',
+        className,
+      )}
+    >
+      {children}
+    </Link>
+  )
+}
+
+// ---------------------------------------------------------------- Form fields
+
+export function Field({
+  label,
+  error,
+  hint,
+  children,
+  htmlFor,
+}: {
+  label?: string
+  error?: string
+  hint?: string
+  children: ReactNode
+  htmlFor?: string
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      {label && (
+        <label htmlFor={htmlFor} className="text-sm font-medium text-muted">
+          {label}
+        </label>
+      )}
+      {children}
+      {error ? (
+        <p className="text-xs font-medium text-error">{error}</p>
+      ) : hint ? (
+        <p className="text-xs text-muted">{hint}</p>
+      ) : null}
+    </div>
+  )
+}
+
+const controlClass = (error?: string) =>
+  cx(
+    'w-full rounded-[var(--radius-control)] bg-elevated px-4 text-base text-fg placeholder:text-muted',
+    'border outline-none transition focus:border-primary',
+    error ? 'border-error' : 'border-transparent',
+  )
+
+export function TextField({
+  label,
+  error,
+  hint,
+  icon,
+  trailing,
+  className,
+  id,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label?: string
+  error?: string
+  hint?: string
+  icon?: ReactNode
+  trailing?: ReactNode
+}) {
+  const autoId = useId()
+  const inputId = id ?? autoId
+  return (
+    <Field label={label} error={error} hint={hint} htmlFor={inputId}>
+      <div className="relative">
+        {icon && (
+          <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted [&>svg]:size-5">
+            {icon}
+          </span>
+        )}
+        <input
+          id={inputId}
+          aria-invalid={Boolean(error)}
+          className={cx(controlClass(error), 'h-14', icon && 'pl-12', trailing && 'pr-12', className)}
+          {...props}
+        />
+        {trailing && <span className="absolute top-1/2 right-2 -translate-y-1/2">{trailing}</span>}
+      </div>
+    </Field>
+  )
+}
+
+export function TextArea({
+  label,
+  error,
+  className,
+  id,
+  ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; error?: string }) {
+  const autoId = useId()
+  const inputId = id ?? autoId
+  return (
+    <Field label={label} error={error} htmlFor={inputId}>
+      <textarea id={inputId} className={cx(controlClass(error), 'min-h-24 py-3', className)} {...props} />
+    </Field>
+  )
+}
+
+export function Switch({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean
+  onChange: (value: boolean) => void
+  label: string
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={cx(
+        'relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition',
+        checked ? 'bg-primary' : 'bg-border',
+      )}
+    >
+      <span
+        className={cx(
+          'inline-block size-5 rounded-full shadow transition',
+          checked ? 'translate-x-6 bg-white' : 'translate-x-1 bg-muted',
+        )}
+      />
+    </button>
+  )
+}
+
+// ---------------------------------------------------------------- Chip
+
+export function Chip({
+  selected,
+  onClick,
+  children,
+  icon,
+}: {
+  selected?: boolean
+  onClick?: () => void
+  children: ReactNode
+  icon?: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={cx(
+        'inline-flex h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border px-3.5 text-sm font-medium transition',
+        '[&>svg]:size-4',
+        selected
+          ? 'border-primary bg-primary text-white'
+          : 'border-border bg-elevated text-fg hover:border-primary/50',
+      )}
+    >
+      {icon}
+      {children}
+    </button>
+  )
+}
+
+// ---------------------------------------------------------------- Badge
+
+const tones = {
+  primary: 'bg-primary/12 text-primary dark:text-primary-light',
+  success: 'bg-success/12 text-success',
+  warning: 'bg-warning/15 text-warning',
+  error: 'bg-error/12 text-error',
+  neutral: 'bg-border text-muted',
+}
+
+export function Badge({
+  tone = 'primary',
+  children,
+  icon,
+}: {
+  tone?: keyof typeof tones
+  children: ReactNode
+  icon?: ReactNode
+}) {
+  return (
+    <span
+      className={cx(
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold [&>svg]:size-3.5',
+        tones[tone],
+      )}
+    >
+      {icon}
+      {children}
+    </span>
+  )
+}
+
+// ---------------------------------------------------------------- Misc
+
+export function Logo({ compact = false, onDark = false }: { compact?: boolean; onDark?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-3">
+      <span className="bg-metal grid size-11 place-items-center rounded-[var(--radius-control)] text-white">
+        <Droplet className="size-6" />
+      </span>
+      {!compact && (
+        <span className="text-2xl font-bold tracking-tight">
+          <span className={onDark ? 'text-white' : 'text-primary'}>Wash </span>
+          <span className={onDark ? 'text-metal' : 'text-primary-dark dark:text-metal'}>Home</span>
+        </span>
+      )}
+    </span>
+  )
+}
+
+export function Avatar({ name, photoUrl, size = 48 }: { name: string; photoUrl?: string; size?: number }) {
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('')
+  return photoUrl ? (
+    <img
+      src={photoUrl}
+      alt={name}
+      width={size}
+      height={size}
+      className="shrink-0 rounded-full object-cover"
+      style={{ width: size, height: size }}
+    />
+  ) : (
+    <span
+      className="grid shrink-0 place-items-center rounded-full bg-primary/14 font-semibold text-primary dark:text-primary-light"
+      style={{ width: size, height: size, fontSize: size * 0.36 }}
+      aria-hidden
+    >
+      {initials || 'WH'}
+    </span>
+  )
+}
+
+export function SectionHeader({ title, action }: { title: string; action?: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between">
+      <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+      {action}
+    </div>
+  )
+}
+
+export function PageHeader({
+  title,
+  subtitle,
+  back,
+  action,
+}: {
+  title: string
+  subtitle?: string
+  back?: string | true
+  action?: ReactNode
+}) {
+  const router = useRouter()
+  return (
+    <header className="mb-6 flex items-center gap-3">
+      {back && (
+        typeof back === 'string' ? (
+          <Link
+            to={back}
+            aria-label="Voltar"
+            className="grid size-11 shrink-0 place-items-center rounded-full text-fg hover:bg-elevated"
+          >
+            <ArrowLeft className="size-5" />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            aria-label="Voltar"
+            onClick={() => router.history.back()}
+            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-fg hover:bg-elevated"
+          >
+            <ArrowLeft className="size-5" />
+          </button>
+        )
+      )}
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
+        {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
+      </div>
+      {action}
+    </header>
+  )
+}
+
+export function Progress({ value, className }: { value: number; className?: string }) {
+  return (
+    <div className={cx('h-1.5 overflow-hidden rounded-full bg-border', className)}>
+      <div
+        className="bg-metal-x h-full rounded-full transition-[width] duration-500"
+        style={{ width: `${Math.min(Math.max(value, 0), 1) * 100}%` }}
+      />
+    </div>
+  )
+}
+
+export function Stepper({ current, labels }: { current: number; labels: string[] }) {
+  const progress = (current + 1) / labels.length
+  return (
+    <div>
+      <div className="mb-2.5 flex justify-between text-sm font-medium text-muted">
+        <span>
+          Etapa {current + 1} de {labels.length} · <span className="text-fg">{labels[current]}</span>
+        </span>
+        <span className="font-semibold text-primary">{Math.round(progress * 100)}%</span>
+      </div>
+      <Progress value={progress} />
+    </div>
+  )
+}
+
+export function Skeleton({ className, style }: { className?: string; style?: CSSProperties }) {
+  return <div className={cx('shimmer rounded-[var(--radius-card)]', className)} style={style} />
+}
+
+export function Spinner({ className }: { className?: string }) {
+  return <LoaderCircle className={cx('size-6 animate-spin text-primary', className)} />
+}
+
+export function LoadingState() {
+  return (
+    <div className="grid place-items-center py-16">
+      <Spinner />
+    </div>
+  )
+}
+
+export function EmptyState({
+  title,
+  message,
+  icon,
+  action,
+}: {
+  title: string
+  message?: string
+  icon?: ReactNode
+  action?: ReactNode
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+      <span className="grid size-16 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:size-7">
+        {icon ?? <Inbox />}
+      </span>
+      <h3 className="text-base font-semibold">{title}</h3>
+      {message && <p className="max-w-sm text-sm text-muted">{message}</p>}
+      {action && <div className="mt-2">{action}</div>}
+    </div>
+  )
+}
+
+export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <EmptyState
+      icon={<WifiOff />}
+      title="Algo deu errado"
+      message={message}
+      action={
+        onRetry && (
+          <Button variant="secondary" size="md" onClick={onRetry}>
+            Tentar novamente
+          </Button>
+        )
+      }
+    />
+  )
+}
+
+// ---------------------------------------------------------------- Dialog
+
+/** Modal dialog / bottom sheet built on <dialog>. Sheet on mobile, centered on desktop. */
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+}: {
+  open: boolean
+  onClose: () => void
+  title: string
+  description?: string
+  children?: ReactNode
+  footer?: ReactNode
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (open && !el.open) el.showModal()
+    if (!open && el.open) el.close()
+  }, [open])
+
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && onClose()}
+      className={cx(
+        'm-0 mt-auto w-full max-w-none bg-transparent p-0 text-fg backdrop:bg-black/50',
+        'sm:m-auto sm:w-[28rem]',
+      )}
+    >
+      {open && (
+        <div className="animate-rise rounded-t-[var(--radius-sheet)] bg-surface p-6 sm:rounded-[var(--radius-sheet)] dark:bg-elevated">
+          <div className="mb-4 flex items-start gap-3">
+            <div className="flex-1">
+              <h2 className="text-lg font-semibold">{title}</h2>
+              {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+            </div>
+            <button
+              type="button"
+              aria-label="Fechar"
+              onClick={onClose}
+              className="grid size-9 cursor-pointer place-items-center rounded-full text-muted hover:bg-border/60"
+            >
+              <X className="size-5" />
+            </button>
+          </div>
+          {children}
+          {footer && <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">{footer}</div>}
+        </div>
+      )}
+    </dialog>
+  )
+}
+
+export function ConfirmDialog({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  description,
+  confirmLabel,
+  cancelLabel = 'Voltar',
+  destructive,
+  loading,
+}: {
+  open: boolean
+  onClose: () => void
+  onConfirm: () => void
+  title: string
+  description: string
+  confirmLabel: string
+  cancelLabel?: string
+  destructive?: boolean
+  loading?: boolean
+}) {
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={title}
+      description={description}
+      footer={
+        <>
+          <Button variant="outline" size="md" onClick={onClose}>
+            {cancelLabel}
+          </Button>
+          <Button
+            variant={destructive ? 'destructive' : 'primary'}
+            size="md"
+            loading={loading}
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    />
+  )
+}

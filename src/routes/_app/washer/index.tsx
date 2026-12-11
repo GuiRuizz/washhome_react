@@ -1,0 +1,210 @@
+import { useQuery } from '@tanstack/react-query'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { Car, ChevronRight, Clock, MapPin, Star } from 'lucide-react'
+import { OrderStatusBadge } from '~/components/domain'
+import { useToast } from '~/components/providers'
+import { Button, EmptyState, ErrorState, PageHeader, SectionHeader, Skeleton, Switch } from '~/components/ui'
+import { errorMessage } from '~/lib/api'
+import { fmt } from '~/lib/format'
+import { isActiveStatus, vehicleDisplayName, type Order } from '~/lib/models'
+import {
+  availableJobsQuery,
+  earningsQuery,
+  useAcceptJob,
+  useSetAvailability,
+  washerJobsQuery,
+  washerProfileQuery,
+} from '~/lib/queries'
+
+export const Route = createFileRoute('/_app/washer/')({
+  head: () => ({ meta: [{ title: 'Área do Washer · Wash Home' }] }),
+  component: WasherHomePage,
+})
+
+function WasherHomePage() {
+  const { user } = Route.useRouteContext()
+  const toast = useToast()
+  const profile = useQuery(washerProfileQuery)
+  const jobs = useQuery({ ...washerJobsQuery, refetchInterval: 15_000 })
+  const available = useQuery({ ...availableJobsQuery, refetchInterval: 10_000 })
+  const earnings = useQuery(earningsQuery)
+  const setAvailability = useSetAvailability()
+  const accept = useAcceptJob()
+
+  const active = jobs.data?.filter((o) => isActiveStatus(o.status)) ?? []
+  const history = jobs.data?.filter((o) => !isActiveStatus(o.status)).slice(0, 5) ?? []
+  const isAvailable = profile.data?.isAvailable ?? false
+
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        title={`Olá, ${user.name.split(' ')[0]}`}
+        subtitle="Área do Washer"
+        action={
+          profile.data && (
+            <label className="flex items-center gap-3 rounded-[var(--radius-control)] border border-border bg-elevated px-3 py-2 text-sm font-medium">
+              {isAvailable ? 'Disponível' : 'Indisponível'}
+              <Switch
+                checked={isAvailable}
+                label="Disponível para novos serviços"
+                onChange={(next) =>
+                  setAvailability.mutate(next, { onError: (e) => toast(errorMessage(e), 'error') })
+                }
+              />
+            </label>
+          )
+        }
+      />
+
+      {profile.data && (
+        <p className="-mt-4 flex items-center gap-1.5 text-sm text-muted">
+          <Star className="size-4 fill-warning text-warning" />
+          {profile.data.rating.toFixed(1)} · {profile.data.ratingCount} avaliações
+        </p>
+      )}
+
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {earnings.isPending ? (
+          [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)
+        ) : earnings.isError ? (
+          <p className="col-span-full text-sm text-error">{errorMessage(earnings.error)}</p>
+        ) : (
+          <>
+            <Stat label="Ganho total" value={fmt.currency(earnings.data.totalEarned)} />
+            <Stat label="A receber" value={fmt.currency(earnings.data.totalPending)} />
+            <Stat label="Serviços concluídos" value={String(earnings.data.completedOrders)} />
+            <Stat label="Taxa da plataforma" value={fmt.currency(earnings.data.totalPlatformFee)} />
+          </>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <SectionHeader title="Em andamento" />
+        {jobs.isPending ? (
+          <Skeleton className="h-28" />
+        ) : jobs.isError ? (
+          <ErrorState message={errorMessage(jobs.error)} onRetry={() => jobs.refetch()} />
+        ) : active.length === 0 ? (
+          <p className="rounded-[var(--radius-card)] border border-dashed border-border p-6 text-center text-sm text-muted">
+            Nenhum serviço em andamento. Aceite um serviço disponível abaixo.
+          </p>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2">
+            {active.map((order) => (
+              <Link
+                key={order.id}
+                to="/washer/$orderId"
+                params={{ orderId: order.id }}
+                className="block rounded-[var(--radius-card)] border border-primary/40 bg-elevated p-4 transition hover:shadow-sm"
+              >
+                <JobSummary order={order} />
+                <span className="mt-3 flex items-center gap-1 text-sm font-semibold text-primary dark:text-primary-light">
+                  Abrir serviço <ChevronRight className="size-4" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <SectionHeader title="Serviços disponíveis" />
+        {!isAvailable && profile.data && (
+          <p className="rounded-[var(--radius-control)] bg-warning/15 px-4 py-3 text-sm text-warning">
+            Você está indisponível. Ative a disponibilidade para aceitar serviços.
+          </p>
+        )}
+        {available.isPending ? (
+          <Skeleton className="h-28" />
+        ) : available.isError ? (
+          <ErrorState message={errorMessage(available.error)} onRetry={() => available.refetch()} />
+        ) : available.data.length === 0 ? (
+          <EmptyState icon={<Clock />} title="Nenhum serviço disponível agora" message="Novos pedidos aparecem aqui automaticamente." />
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2">
+            {available.data.map((order) => (
+              <div key={order.id} className="rounded-[var(--radius-card)] border border-border bg-elevated p-4">
+                <JobSummary order={order} />
+                <Button
+                  block
+                  size="md"
+                  className="mt-4"
+                  disabled={!isAvailable}
+                  loading={accept.isPending && accept.variables === order.id}
+                  onClick={() =>
+                    accept.mutate(order.id, {
+                      onSuccess: () => toast('Serviço aceito!', 'success'),
+                      onError: (e) => toast(errorMessage(e), 'error'),
+                    })
+                  }
+                >
+                  Aceitar · {fmt.currency(order.total)}
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {history.length > 0 && (
+        <section className="space-y-3">
+          <SectionHeader title="Últimos serviços" />
+          <ul className="divide-y divide-border overflow-hidden rounded-[var(--radius-card)] border border-border bg-elevated">
+            {history.map((order) => (
+              <li key={order.id}>
+                <Link
+                  to="/washer/$orderId"
+                  params={{ orderId: order.id }}
+                  className="flex items-center gap-3 p-4 text-sm hover:bg-border/40"
+                >
+                  <span className="flex-1">
+                    <span className="block font-medium">{order.service?.name}</span>
+                    <span className="text-muted">{fmt.dateTime(order.scheduledAt)}</span>
+                  </span>
+                  <OrderStatusBadge status={order.status} />
+                  <span className="w-24 text-right font-semibold">{fmt.currency(order.total)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-[var(--radius-card)] border border-border bg-elevated p-4">
+      <p className="text-sm text-muted">{label}</p>
+      <p className="mt-2 text-2xl font-semibold tracking-tight">{value}</p>
+    </div>
+  )
+}
+
+function JobSummary({ order }: { order: Order }) {
+  return (
+    <div>
+      <div className="flex items-start justify-between gap-2">
+        <p className="font-semibold">{order.service?.name ?? 'Lavagem'}</p>
+        <OrderStatusBadge status={order.status} />
+      </div>
+      {order.addOns.length > 0 && (
+        <p className="text-sm text-muted">+ {order.addOns.map((a) => a.name).join(', ')}</p>
+      )}
+      <ul className="mt-3 space-y-1.5 text-sm text-muted">
+        <li className="flex items-center gap-2">
+          <Clock className="size-4 shrink-0" /> {fmt.dateTime(order.scheduledAt)}
+        </li>
+        <li className="flex items-center gap-2">
+          <Car className="size-4 shrink-0" />
+          {order.vehicle ? `${vehicleDisplayName(order.vehicle)} · ${order.vehicle.color}` : '—'}
+        </li>
+        <li className="flex items-center gap-2">
+          <MapPin className="size-4 shrink-0" />
+          {order.address ? `${order.address.district}, ${order.address.city}` : '—'}
+        </li>
+      </ul>
+    </div>
+  )
+}

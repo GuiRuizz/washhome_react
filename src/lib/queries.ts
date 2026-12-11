@@ -1,0 +1,291 @@
+// TanStack Query definitions: the web counterpart of the Flutter repositories
+// and Riverpod controllers (features/*/data/api_*.dart).
+import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import { fetchSessionUser } from '~/server/session'
+import { api } from './api'
+import type {
+  Address,
+  AddressInput,
+  AdminStats,
+  AppConfig,
+  Catalog,
+  CepInfo,
+  CouponResult,
+  CreateOrderInput,
+  EarningsSummary,
+  Order,
+  OrderStatus,
+  Review,
+  StatsGroupBy,
+  TimeSlot,
+  User,
+  Vehicle,
+  VehicleInput,
+  Washer,
+} from './models'
+
+export const keys = {
+  session: ['session'] as const,
+  config: ['config'] as const,
+  catalog: ['catalog'] as const,
+  timeSlots: (date: string) => ['catalog', 'time-slots', date] as const,
+  vehicles: ['vehicles'] as const,
+  addresses: ['addresses'] as const,
+  orders: ['orders'] as const,
+  order: (id: string) => ['orders', id] as const,
+  washer: ['washer'] as const,
+  adminStats: (from: string, to: string, groupBy: string) => ['admin', 'stats', from, to, groupBy] as const,
+}
+
+// ---------------------------------------------------------------- queries
+
+export const sessionQuery = queryOptions({
+  queryKey: keys.session,
+  queryFn: () => fetchSessionUser(),
+  staleTime: 5 * 60_000,
+})
+
+export const configQuery = queryOptions({
+  queryKey: keys.config,
+  queryFn: () => api.get<AppConfig>('config'),
+  staleTime: 60 * 60_000,
+})
+
+export const catalogQuery = queryOptions({
+  queryKey: keys.catalog,
+  queryFn: () => api.get<Catalog>('catalog'),
+  staleTime: 60 * 60_000,
+})
+
+export const timeSlotsQuery = (date: string) =>
+  queryOptions({
+    queryKey: keys.timeSlots(date),
+    queryFn: () => api.get<TimeSlot[]>(`catalog/time-slots?date=${date}`),
+    staleTime: 60_000,
+  })
+
+export const vehiclesQuery = queryOptions({
+  queryKey: keys.vehicles,
+  queryFn: () => api.get<Vehicle[]>('vehicles'),
+})
+
+export const addressesQuery = queryOptions({
+  queryKey: keys.addresses,
+  queryFn: () => api.get<Address[]>('addresses'),
+})
+
+export const ordersQuery = queryOptions({
+  queryKey: keys.orders,
+  queryFn: () => api.get<Order[]>('orders?pageSize=100'),
+})
+
+export const orderQuery = (id: string) =>
+  queryOptions({
+    queryKey: keys.order(id),
+    queryFn: () => api.get<Order>(`orders/${id}`),
+  })
+
+export const lookupCep = (cep: string) => api.get<CepInfo>(`cep/${cep.replace(/\D/g, '')}`)
+
+export const validateCoupon = (code: string) =>
+  api.post<CouponResult>('catalog/coupons/validate', { code: code.trim().toUpperCase() })
+
+// ---------------------------------------------------------------- auth
+
+export function useLogin() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { email: string; password: string }) =>
+      api.post<{ user: User }>('auth/login', input),
+    onSuccess: ({ user }) => qc.setQueryData(keys.session, user),
+  })
+}
+
+export function useRegister() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { name: string; email: string; phone: string; password: string; role: 'customer' | 'provider' }) =>
+      api.post<{ user: User }>('auth/register', input),
+    onSuccess: ({ user }) => qc.setQueryData(keys.session, user),
+  })
+}
+
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (email: string) =>
+      api.post<{ message: string; resetToken?: string }>('auth/forgot-password', { email }),
+  })
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: (input: { token: string; newPassword: string }) =>
+      api.post('auth/reset-password', input),
+  })
+}
+
+export function useLogout() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.post('auth/logout'),
+    onSettled: () => {
+      qc.clear()
+      qc.setQueryData(keys.session, null)
+    },
+  })
+}
+
+export function useUpdateProfile() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { name?: string; phone?: string; photoUrl?: string }) =>
+      api.patch<User>('users/me', input),
+    onSuccess: (user) => qc.setQueryData(keys.session, user),
+  })
+}
+
+// ---------------------------------------------------------------- vehicles
+
+export function useSaveVehicle() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...input }: VehicleInput & { id?: string }) =>
+      id ? api.put<Vehicle>(`vehicles/${id}`, input) : api.post<Vehicle>('vehicles', input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.vehicles }),
+  })
+}
+
+export function useDeleteVehicle() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`vehicles/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.vehicles }),
+  })
+}
+
+export function useSetPrimaryVehicle() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.post<Vehicle>(`vehicles/${id}/primary`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.vehicles }),
+  })
+}
+
+// ---------------------------------------------------------------- addresses
+
+export function useSaveAddress() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...input }: AddressInput & { id?: string }) =>
+      id ? api.put<Address>(`addresses/${id}`, input) : api.post<Address>('addresses', input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.addresses }),
+  })
+}
+
+export function useDeleteAddress() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`addresses/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.addresses }),
+  })
+}
+
+// ---------------------------------------------------------------- orders
+
+export function useCreateOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: CreateOrderInput) => api.post<Order>('orders', input),
+    onSuccess: (order) => {
+      qc.setQueryData(keys.order(order.id), order)
+      qc.invalidateQueries({ queryKey: keys.orders })
+    },
+  })
+}
+
+export function useCancelOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, reason = '' }: { id: string; reason?: string }) =>
+      api.post<Order>(`orders/${id}/cancel`, { reason }),
+    onSuccess: (order) => {
+      qc.setQueryData(keys.order(order.id), order)
+      qc.invalidateQueries({ queryKey: keys.orders })
+    },
+  })
+}
+
+export function useReviewOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ orderId, ...input }: Omit<Review, 'comment'> & { comment?: string }) =>
+      api.post<Review>(`orders/${orderId}/review`, input),
+    onSuccess: (_review, { orderId }) => {
+      qc.invalidateQueries({ queryKey: keys.order(orderId) })
+      qc.invalidateQueries({ queryKey: keys.orders })
+    },
+  })
+}
+
+export type OrdersTab = 'active' | 'completed' | 'cancelled'
+
+export function filterOrders(orders: Order[], tab: OrdersTab) {
+  const match: Record<OrdersTab, (s: OrderStatus) => boolean> = {
+    active: (s) => s !== 'completed' && s !== 'cancelled',
+    completed: (s) => s === 'completed',
+    cancelled: (s) => s === 'cancelled',
+  }
+  return orders.filter((o) => match[tab](o.status))
+}
+
+// ---------------------------------------------------------------- Washer (provider)
+
+export const washerProfileQuery = queryOptions({
+  queryKey: [...keys.washer, 'me'],
+  queryFn: () => api.get<Washer>('provider/me'),
+})
+
+export const washerJobsQuery = queryOptions({
+  queryKey: [...keys.washer, 'jobs'],
+  queryFn: () => api.get<Order[]>('provider/orders?pageSize=100'),
+})
+
+export const availableJobsQuery = queryOptions({
+  queryKey: [...keys.washer, 'available'],
+  queryFn: () => api.get<Order[]>('provider/orders/available?pageSize=50'),
+})
+
+export const earningsQuery = queryOptions({
+  queryKey: [...keys.washer, 'earnings'],
+  queryFn: () => api.get<EarningsSummary>('provider/earnings'),
+})
+
+/** Every Washer mutation refreshes the Washer area and the cached orders. */
+function useWasherMutation<TInput, TResult>(fn: (input: TInput) => Promise<TResult>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: keys.washer })
+      qc.invalidateQueries({ queryKey: keys.orders })
+    },
+  })
+}
+
+export const useSetAvailability = () =>
+  useWasherMutation((isAvailable: boolean) => api.post<Washer>('provider/me/availability', { isAvailable }))
+
+export const useAcceptJob = () => useWasherMutation((id: string) => api.post<Order>(`orders/${id}/accept`))
+
+export const useAdvanceJob = () => useWasherMutation((id: string) => api.post<Order>(`orders/${id}/advance`))
+
+export const sendWasherLocation = (id: string, lat: number, lng: number) =>
+  api.post<Order>(`orders/${id}/location`, { lat, lng })
+
+// ---------------------------------------------------------------- Admin
+
+export const adminStatsQuery = (from: string, to: string, groupBy: StatsGroupBy) =>
+  queryOptions({
+    queryKey: keys.adminStats(from, to, groupBy),
+    queryFn: () => api.get<AdminStats>(`admin/stats?from=${from}&to=${to}&groupBy=${groupBy}`),
+  })

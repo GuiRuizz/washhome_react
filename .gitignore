@@ -46,3 +46,9 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# tanstack start
+/.output
+/.tanstack
+/.nitro
+/dist

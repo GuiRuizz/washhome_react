@@ -1,0 +1,68 @@
+import { useQuery } from '@tanstack/react-query'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { Calendar, Car, Check, MapPin, Sparkles } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Button, Card, ErrorState, LoadingState } from '~/components/ui'
+import { errorMessage } from '~/lib/api'
+import { fmt } from '~/lib/format'
+import { paymentMethodLabel, shortAddress, vehicleDisplayName } from '~/lib/models'
+import { orderQuery } from '~/lib/queries'
+
+export const Route = createFileRoute('/_app/booking/success/$orderId')({
+  head: () => ({ meta: [{ title: 'Pedido confirmado · Wash Home' }] }),
+  component: BookingSuccessPage,
+})
+
+function BookingSuccessPage() {
+  const { orderId } = Route.useParams()
+  const order = useQuery(orderQuery(orderId))
+
+  if (order.isPending) return <LoadingState />
+  if (order.isError) return <ErrorState message={errorMessage(order.error)} onRetry={() => order.refetch()} />
+
+  const o = order.data
+  return (
+    <div className="mx-auto max-w-lg py-6 text-center">
+      <div className="bg-metal animate-pop mx-auto grid size-24 place-items-center rounded-full text-white shadow-lg">
+        <Check className="size-12" strokeWidth={3} />
+      </div>
+      <h1 className="mt-8 text-3xl font-bold tracking-tight">Pedido confirmado!</h1>
+      <p className="mt-2 text-muted">Estamos procurando um Washer perto de você. Você será avisado quando ele aceitar.</p>
+
+      <Card className="mt-8 space-y-3 text-left">
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted">Pedido</span>
+          <span className="font-semibold">{fmt.shortId(o.id)}</span>
+        </div>
+        <Row icon={<Sparkles />} text={o.service?.name ?? '-'} />
+        <Row icon={<Car />} text={o.vehicle ? `${vehicleDisplayName(o.vehicle)} · ${o.vehicle.plate}` : '-'} />
+        <Row icon={<Calendar />} text={fmt.dateTime(o.scheduledAt)} />
+        <Row icon={<MapPin />} text={o.address ? shortAddress(o.address) : '-'} />
+        <div className="flex items-center justify-between border-t border-border pt-3">
+          <span className="text-sm text-muted">{paymentMethodLabel[o.paymentMethod]}</span>
+          <span className="text-lg font-semibold">{fmt.currency(o.total)}</span>
+        </div>
+      </Card>
+
+      <div className="mt-8 space-y-2">
+        <Link to="/tracking/$orderId" params={{ orderId: o.id }} className="block">
+          <Button block>Acompanhar pedido</Button>
+        </Link>
+        <Link to="/home" className="block">
+          <Button block variant="outline">
+            Voltar ao início
+          </Button>
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+function Row({ icon, text }: { icon: ReactNode; text: string }) {
+  return (
+    <div className="flex items-center gap-3 text-sm">
+      <span className="text-primary [&>svg]:size-5">{icon}</span>
+      <span className="truncate">{text}</span>
+    </div>
+  )
+}

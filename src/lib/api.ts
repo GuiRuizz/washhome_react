@@ -1,0 +1,76 @@
+// Browser HTTP client. Calls the TanStack Start BFF at /api/*, which forwards
+// to the Go API with the session cookie. Port of core/network/api_client.dart.
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string,
+  ) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
+const statusMessages: Record<number, string> = {
+  400: 'Requisição inválida.',
+  401: 'Sua sessão expirou. Entre novamente.',
+  403: 'Você não tem permissão para isso.',
+  404: 'Não encontrado.',
+  409: 'Este registro já existe.',
+  422: 'Dados inválidos. Verifique os campos.',
+  429: 'Muitas tentativas. Aguarde um instante.',
+}
+
+/** Called when any request comes back 401 after the server-side refresh failed. */
+let onUnauthorized: (() => void) | undefined
+export function setUnauthorizedHandler(handler: () => void) {
+  onUnauthorized = handler
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(`/api/${path.replace(/^\/+/, '')}`, {
+      method,
+      headers: body === undefined ? { Accept: 'application/json' } : {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: 'same-origin',
+    })
+  } catch {
+    throw new ApiError('Não foi possível conectar ao servidor.', 0)
+  }
+
+  if (res.status === 204) return undefined as T
+
+  const payload = (await res.json().catch(() => null)) as
+    | { data?: T; error?: { code?: string; message?: string } }
+    | null
+
+  if (!res.ok) {
+    if (res.status === 401 && !path.startsWith('auth/')) onUnauthorized?.()
+    const message =
+      payload?.error?.message ||
+      statusMessages[res.status] ||
+      (res.status >= 500 ? 'Servidor indisponível. Tente novamente.' : `Erro de rede (${res.status}).`)
+    throw new ApiError(capitalize(message), res.status, payload?.error?.code)
+  }
+
+  return (payload && 'data' in payload ? payload.data : payload) as T
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+export const api = {
+  get: <T>(path: string) => request<T>('GET', path),
+  post: <T>(path: string, body: unknown = {}) => request<T>('POST', path, body),
+  put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
+  patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
+  delete: <T = void>(path: string) => request<T>('DELETE', path),
+}
+
+export const errorMessage = (error: unknown, fallback = 'Algo deu errado. Tente novamente.') =>
+  error instanceof Error && error.message ? error.message : fallback
