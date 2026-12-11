@@ -23,10 +23,10 @@ function BookingSuccessPage() {
   const o = order.data
   return (
     <div className="mx-auto max-w-lg py-6 text-center">
-      <div className="bg-metal animate-pop mx-auto grid size-24 place-items-center rounded-full text-white shadow-lg">
-        <Check className="size-12" strokeWidth={3} />
+      <div className="animate-pop mx-auto grid size-20 place-items-center rounded-full bg-success text-white ring-8 ring-success/15">
+        <Check className="size-10" strokeWidth={3} />
       </div>
-      <h1 className="mt-8 text-3xl font-bold tracking-tight">Pedido confirmado!</h1>
+      <h1 className="font-display mt-8 text-3xl font-extrabold">Pedido confirmado</h1>
       <p className="mt-2 text-muted">Estamos procurando um Washer perto de você. Você será avisado quando ele aceitar.</p>
 
       <Card className="mt-8 space-y-3 text-left">

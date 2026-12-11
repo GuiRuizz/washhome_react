@@ -3,22 +3,26 @@
 /* Dark mode follows the .dark class set by the theme preference (Sistema/Claro/Escuro). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Brand tokens: port of lib/core/theme/app_colors.dart */
+/* Brand tokens. Asfalto (ink navy) + Azul Wash (primary) + Faixa (signal yellow, booking CTAs only). */
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Archivo', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --color-primary: #2e6da4;
-  --color-primary-light: #6fa3d8;
-  --color-primary-dark: #1b3f66;
+  --color-primary: #1d5fa6;
+  --color-primary-light: #6aa6e3;
+  --color-primary-dark: #123f70;
   --color-metal: #b9d4f0;
+  --color-ink: #0e1c2b;
+  --color-ink-2: #172a3e;
+  --color-signal: #ffc83d;
+  --color-signal-dark: #f2b200;
 
-  --color-success: #22c55e;
-  --color-warning: #f59e0b;
-  --color-error: #ef4444;
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-error: #dc2626;
 
-  --radius-card: 16px;
-  --radius-control: 14px;
-  --radius-sheet: 24px;
+  --radius-card: 12px;
+  --radius-control: 10px;
+  --radius-sheet: 20px;
 }
 
 /* Surface tokens switch with the theme (AppTheme light/dark). */
@@ -33,43 +37,60 @@
 }
 
 :root {
-  --wh-bg: #ffffff;
+  --wh-bg: #f2f5f8;
   --wh-surface: #ffffff;
-  --wh-elevated: #f4f6f8;
-  --wh-border: #e2e6ea;
-  --wh-fg: #0a0a0b;
-  --wh-muted: #6b7280;
-  --wh-primary-soft: #b9d4f0;
-  --wh-chart: #2e6da4; /* validated vs #f4f6f8 (dataviz validator) */
+  --wh-elevated: #e6ecf2;
+  --wh-border: #dde3ea;
+  --wh-fg: #0e1c2b;
+  --wh-muted: #5b6b7f;
+  --wh-primary-soft: #d6e6f7;
+  --wh-chart: #1d5fa6;
   color-scheme: light;
 }
 
 .dark {
-  --wh-bg: #0a0a0b;
-  --wh-surface: #141518;
-  --wh-elevated: #1c1e22;
-  --wh-border: #2a2d33;
-  --wh-fg: #ffffff;
-  --wh-muted: #9ca3af;
-  --wh-primary-soft: #1b3f66;
-  --wh-chart: #4a8fd4; /* brand #6fa3d8 fails the chroma floor on #1c1e22 */
+  --wh-bg: #0b1622;
+  --wh-surface: #112131;
+  --wh-elevated: #172a3e;
+  --wh-border: #23384f;
+  --wh-fg: #eef3f8;
+  --wh-muted: #93a4b8;
+  --wh-primary-soft: #123f70;
+  --wh-chart: #4a8fd4;
   color-scheme: dark;
 }
 
-/* Signature metallic gradient (AppGradients.metal). */
+/* Kept for existing call sites: now a flat brand fill instead of a busy gradient. */
 @utility bg-metal {
-  background-image: linear-gradient(135deg, #1b3f66 0%, #2e6da4 40%, #6fa3d8 60%, #2e6da4 100%);
+  background-color: var(--color-primary);
 }
 
 @utility bg-metal-x {
-  background-image: linear-gradient(90deg, #1b3f66 0%, #2e6da4 50%, #6fa3d8 100%);
+  background-color: var(--color-primary);
+}
+
+/* Expanded display cut of Archivo, for headings that carry the brand. */
+@utility font-display {
+  font-family: var(--font-sans);
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
+}
+
+/* Cards sit on the page instead of blending into it. */
+@utility shadow-card {
+  box-shadow: 0 1px 2px rgb(14 28 43 / 0.06);
 }
 
 @layer base {
   html,
   body {
     @apply bg-bg text-fg antialiased;
-    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 
   :focus-visible {
@@ -132,4 +153,14 @@
 /* Leaflet sits under our dialogs and nav. */
 .leaflet-container {
   @apply rounded-[var(--radius-card)] z-0 font-sans;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

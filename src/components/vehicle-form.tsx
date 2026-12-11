@@ -80,7 +80,7 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
         </div>
       </Field>
 
-      <label className="flex items-center justify-between gap-4 rounded-[var(--radius-card)] border border-border bg-elevated p-4">
+      <label className="flex items-center justify-between gap-4 shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-4">
         <span>
           <span className="block font-medium">Veículo principal</span>
           <span className="text-sm text-muted">Selecionado por padrão nos novos pedidos.</span>

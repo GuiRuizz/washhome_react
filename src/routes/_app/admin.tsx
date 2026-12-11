@@ -127,7 +127,7 @@ function AdminPage() {
             />
           </div>
 
-          <section className="rounded-[var(--radius-card)] border border-border bg-elevated p-5">
+          <section className="shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-5">
             <p className="mb-4 flex items-center gap-2 font-semibold">
               <Trophy className="size-5 text-primary" /> Ranking de Washers
             </p>
@@ -176,7 +176,7 @@ function AdminPage() {
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-[var(--radius-card)] border border-border bg-elevated p-4">
+    <div className="shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-4">
       <p className="text-sm text-muted">{label}</p>
       <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
       {note && <p className="mt-1 text-xs text-muted">{note}</p>}
@@ -205,7 +205,7 @@ function Segmented<T extends string>({
           to="/admin"
           search={search(o.id)}
           className={cx(
-            'flex h-9 items-center rounded-[10px] px-3 text-sm font-medium transition',
+            'flex h-9 items-center rounded-[7px] px-3 text-sm font-medium transition',
             o.id === value ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg',
           )}
         >

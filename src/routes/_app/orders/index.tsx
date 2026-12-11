@@ -40,7 +40,7 @@ function OrdersPage() {
               to="/orders"
               search={{ tab: t.id }}
               className={cx(
-                'flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] text-sm font-medium transition',
+                'flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[7px] text-sm font-medium transition',
                 t.id === tab ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg',
               )}
             >

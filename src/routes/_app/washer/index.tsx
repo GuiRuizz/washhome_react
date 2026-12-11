@@ -42,7 +42,7 @@ function WasherHomePage() {
         subtitle="Área do Washer"
         action={
           profile.data && (
-            <label className="flex items-center gap-3 rounded-[var(--radius-control)] border border-border bg-elevated px-3 py-2 text-sm font-medium">
+            <label className="flex items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface px-3 py-2 text-sm font-medium">
               {isAvailable ? 'Disponível' : 'Indisponível'}
               <Switch
                 checked={isAvailable}
@@ -95,7 +95,7 @@ function WasherHomePage() {
                 key={order.id}
                 to="/washer/$orderId"
                 params={{ orderId: order.id }}
-                className="block rounded-[var(--radius-card)] border border-primary/40 bg-elevated p-4 transition hover:shadow-sm"
+                className="block rounded-[var(--radius-card)] border border-primary/40 bg-surface shadow-card p-4 transition hover:shadow-sm"
               >
                 <JobSummary order={order} />
                 <span className="mt-3 flex items-center gap-1 text-sm font-semibold text-primary dark:text-primary-light">
@@ -123,7 +123,7 @@ function WasherHomePage() {
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {available.data.map((order) => (
-              <div key={order.id} className="rounded-[var(--radius-card)] border border-border bg-elevated p-4">
+              <div key={order.id} className="shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-4">
                 <JobSummary order={order} />
                 <Button
                   block
@@ -149,7 +149,7 @@ function WasherHomePage() {
       {history.length > 0 && (
         <section className="space-y-3">
           <SectionHeader title="Últimos serviços" />
-          <ul className="divide-y divide-border overflow-hidden rounded-[var(--radius-card)] border border-border bg-elevated">
+          <ul className="divide-y divide-border overflow-hidden shadow-card rounded-[var(--radius-card)] border border-border bg-surface">
             {history.map((order) => (
               <li key={order.id}>
                 <Link
@@ -175,7 +175,7 @@ function WasherHomePage() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[var(--radius-card)] border border-border bg-elevated p-4">
+    <div className="shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-4">
       <p className="text-sm text-muted">{label}</p>
       <p className="mt-2 text-2xl font-semibold tracking-tight">{value}</p>
     </div>

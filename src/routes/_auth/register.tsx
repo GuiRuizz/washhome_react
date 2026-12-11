@@ -49,7 +49,7 @@ function RegisterPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold tracking-tight">Criar conta</h1>
+      <h1 className="font-display text-3xl font-extrabold">Criar conta</h1>
       <p className="mt-2 text-muted">Leva menos de um minuto.</p>
 
       <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
@@ -101,7 +101,7 @@ function RegisterPage() {
           />
         </div>
 
-        <label className="flex items-center justify-between gap-4 rounded-[var(--radius-card)] border border-border bg-elevated p-4">
+        <label className="flex items-center justify-between gap-4 shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-4">
           <span>
             <span className="block font-medium">Quero ser Washer</span>
             <span className="text-sm text-muted">Cadastre-se para prestar o serviço de lavagem.</span>

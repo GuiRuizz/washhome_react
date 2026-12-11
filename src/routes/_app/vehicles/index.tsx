@@ -49,7 +49,7 @@ function VehiclesPage() {
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {vehicles.data.map((vehicle) => (
-            <li key={vehicle.id} className="rounded-[var(--radius-card)] border border-border bg-elevated p-4">
+            <li key={vehicle.id} className="shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-4">
               <div className="flex items-start gap-3">
                 <span className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-control)] bg-primary/10 text-primary">
                   <Car className="size-5" />
