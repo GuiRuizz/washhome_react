@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { GoogleButton, googleSignInEnabled, OrDivider } from '~/components/google-button'
 import { Button, TextField } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { safeRedirect, validate, validators } from '~/lib/format'
@@ -86,6 +87,16 @@ function LoginPage() {
           Entrar
         </Button>
       </form>
+
+      {googleSignInEnabled && (
+        <div className="mt-6 space-y-6">
+          <OrDivider />
+          <GoogleButton redirect={redirect} />
+          <p className="text-center text-xs text-muted">
+            O acesso com Google é para clientes. Washers entram com e-mail e senha.
+          </p>
+        </div>
+      )}
 
       <p className="mt-8 text-center text-sm text-muted">
         Ainda não tem conta?{' '}

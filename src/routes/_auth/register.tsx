@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Lock, Mail, Phone, User } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { GoogleButton, googleSignInEnabled, OrDivider } from '~/components/google-button'
 import { Button, Switch, TextField } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { masks, safeRedirect, validate, validators } from '~/lib/format'
@@ -119,6 +120,19 @@ function RegisterPage() {
           Criar conta
         </Button>
       </form>
+
+      {googleSignInEnabled && (
+        <div className="mt-6 space-y-6">
+          <OrDivider />
+          {asWasher ? (
+            <p className="rounded-[var(--radius-control)] border border-dashed border-border px-4 py-3 text-center text-sm text-muted">
+              O cadastro de Washer é feito só com e-mail e senha.
+            </p>
+          ) : (
+            <GoogleButton redirect={redirect} text="signup_with" />
+          )}
+        </div>
+      )}
 
       <p className="mt-8 text-center text-sm text-muted">
         Já tem conta?{' '}

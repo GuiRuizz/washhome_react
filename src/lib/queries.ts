@@ -110,6 +110,15 @@ export function useRegister() {
   })
 }
 
+/** Google sign-in: customers only (the API refuses any other role). */
+export function useGoogleLogin() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (idToken: string) => api.post<{ user: User }>('auth/google', { idToken, role: 'customer' }),
+    onSuccess: ({ user }) => qc.setQueryData(keys.session, user),
+  })
+}
+
 export function useForgotPassword() {
   return useMutation({
     mutationFn: (email: string) =>

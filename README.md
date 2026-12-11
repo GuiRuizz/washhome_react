@@ -45,6 +45,16 @@ Contas de demonstração (seed do Go, senha `123456`):
 | `provider@washhome.com` | Washer   | `/washer`: aceitar e avançar serviços, ganhos, localização |
 | `admin@washhome.com`    | admin    | `/admin`: pedidos e faturamento por período, ranking     |
 
+### Login com Google (só clientes)
+
+1. No Google Cloud Console, crie um client OAuth do tipo **Aplicativo da Web** e adicione
+   `http://localhost:3000` (e o domínio de produção) em **Origens JavaScript autorizadas**.
+2. Use o mesmo Client ID nos dois lados: `VITE_GOOGLE_CLIENT_ID` no `.env` daqui e
+   `GOOGLE_CLIENT_IDS` no `washhome_go`.
+
+Sem `VITE_GOOGLE_CLIENT_ID` o botão não aparece. A API recusa o Google para contas de
+Washer ou admin (e para cadastro como Washer): esses papéis entram com e-mail e senha.
+
 Cada papel só acessa a própria área (mais `/profile` e `/info`); o resto redireciona
 para a home do papel (`canAccess`/`homeFor` em `src/lib/models.ts`). No cadastro, a
 opção "Quero ser Washer" cria a conta como prestador.
