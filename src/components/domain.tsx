@@ -53,10 +53,10 @@ export function OrderCard({ order }: { order: Order }) {
     <Link
       to="/orders/$orderId"
       params={{ orderId: order.id }}
-      className="block rounded-[var(--radius-card)] border border-border bg-elevated p-4 transition hover:border-primary/40 hover:shadow-sm"
+      className="shadow-card block rounded-[var(--radius-card)] border border-border bg-surface p-4 transition-colors hover:border-primary/50"
     >
       <div className="flex items-start gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-control)] bg-primary/10 text-primary">
+        <span className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-control)] bg-primary/10 text-primary dark:text-primary-light">
           <Car className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
@@ -158,13 +158,13 @@ export function ServiceCard({
       onClick={onClick}
       aria-pressed={selected}
       className={cx(
-        'flex w-full cursor-pointer flex-col rounded-[var(--radius-card)] border bg-elevated p-4 text-left transition',
-        selected ? 'border-primary ring-2 ring-primary/30' : 'border-border hover:border-primary/40',
+        'shadow-card flex w-full cursor-pointer flex-col rounded-[var(--radius-card)] border bg-surface p-4 text-left transition-colors',
+        selected ? 'border-primary ring-2 ring-primary/25' : 'border-border hover:border-primary/50',
         compact && 'h-full',
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="bg-metal grid size-11 place-items-center rounded-[var(--radius-control)] text-white">
+        <span className="grid size-11 place-items-center rounded-[var(--radius-control)] bg-primary/10 text-primary dark:text-primary-light">
           <Icon className="size-5" />
         </span>
         {selected && (
@@ -173,15 +173,15 @@ export function ServiceCard({
           </span>
         )}
       </div>
-      <p className="mt-4 font-semibold">{service.name}</p>
+      <p className="mt-4 font-bold">{service.name}</p>
       <p className={cx('mt-1 text-sm text-muted', compact && 'line-clamp-2')}>{service.description}</p>
-      <div className="mt-auto flex items-center justify-between pt-4 text-sm">
-        <span className="flex items-center gap-1.5 text-muted">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-4 text-sm">
+        <span className="flex items-center gap-1.5 whitespace-nowrap text-muted">
           <Clock className="size-4" />
           {fmt.duration(service.durationMin)}
         </span>
-        <span className="font-semibold text-primary dark:text-primary-light">
-          {compact ? 'a partir de ' : ''}
+        <span className="font-semibold whitespace-nowrap text-fg">
+          <span className="font-normal text-muted">{compact ? 'a partir de ' : ''}</span>
           {fmt.currency(price)}
         </span>
       </div>

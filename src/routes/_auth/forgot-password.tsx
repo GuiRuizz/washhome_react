@@ -44,7 +44,7 @@ function ForgotPasswordPage() {
     return (
       <div className="text-center">
         <CircleCheck className="animate-pop mx-auto size-16 text-success" />
-        <h1 className="mt-6 text-2xl font-bold">Senha alterada</h1>
+        <h1 className="font-display mt-6 text-2xl font-extrabold">Senha alterada</h1>
         <p className="mt-2 text-muted">Agora é só entrar com a nova senha.</p>
         <Link to="/login" className="mt-8 block">
           <Button block>Ir para o login</Button>

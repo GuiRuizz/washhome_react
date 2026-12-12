@@ -42,7 +42,7 @@ function ProfilePage() {
     <div className="max-w-2xl">
       <PageHeader title="Perfil" />
 
-      <div className="flex items-center gap-4 rounded-[var(--radius-card)] border border-border bg-elevated p-5">
+      <div className="flex items-center gap-4 shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-5">
         <Avatar name={user.name} photoUrl={user.photoUrl} size={64} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-lg font-semibold">{user.name}</p>
@@ -75,7 +75,7 @@ function ProfilePage() {
                 aria-checked={theme === pref}
                 onClick={() => setTheme(pref)}
                 className={cx(
-                  'flex h-10 cursor-pointer items-center justify-center gap-2 rounded-[10px] text-sm font-medium transition',
+                  'flex h-10 cursor-pointer items-center justify-center gap-2 rounded-[7px] text-sm font-medium transition',
                   theme === pref ? 'bg-primary text-white' : 'text-muted hover:text-fg',
                 )}
               >
@@ -116,7 +116,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-8">
       <h2 className="mb-2 px-1 text-xs font-semibold tracking-wide text-muted uppercase">{title}</h2>
-      <div className="divide-y divide-border overflow-hidden rounded-[var(--radius-card)] border border-border bg-elevated">
+      <div className="divide-y divide-border overflow-hidden shadow-card rounded-[var(--radius-card)] border border-border bg-surface">
         {children}
       </div>
     </section>

@@ -41,7 +41,7 @@ export function BarChart({
   const current = active !== undefined ? bars[active] : undefined
 
   return (
-    <figure className="rounded-[var(--radius-card)] border border-border bg-elevated p-5">
+    <figure className="shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-5">
       <figcaption className="mb-4 flex items-baseline justify-between gap-2">
         <span className="font-semibold">{title}</span>
         <span className="text-sm text-muted" aria-live="polite">

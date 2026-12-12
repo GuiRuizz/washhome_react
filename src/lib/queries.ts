@@ -1,6 +1,7 @@
 // TanStack Query definitions: the web counterpart of the Flutter repositories
 // and Riverpod controllers (features/*/data/api_*.dart).
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import { fetchFipeBrands, fetchFipeModels } from '~/server/fipe'
 import { fetchSessionUser } from '~/server/session'
 import { api } from './api'
 import type {
@@ -57,6 +58,22 @@ export const catalogQuery = queryOptions({
   staleTime: 60 * 60_000,
 })
 
+// FIPE suggestions for the vehicle form (server functions, cached on the server).
+export const fipeBrandsQuery = queryOptions({
+  queryKey: ['fipe', 'brands'] as const,
+  queryFn: () => fetchFipeBrands(),
+  staleTime: Infinity,
+  retry: 1,
+})
+
+export const fipeModelsQuery = (brandCode: string) =>
+  queryOptions({
+    queryKey: ['fipe', 'models', brandCode] as const,
+    queryFn: () => fetchFipeModels({ data: brandCode }),
+    staleTime: Infinity,
+    retry: 1,
+  })
+
 export const timeSlotsQuery = (date: string) =>
   queryOptions({
     queryKey: keys.timeSlots(date),
@@ -106,6 +123,15 @@ export function useRegister() {
   return useMutation({
     mutationFn: (input: { name: string; email: string; phone: string; password: string; role: 'customer' | 'provider' }) =>
       api.post<{ user: User }>('auth/register', input),
+    onSuccess: ({ user }) => qc.setQueryData(keys.session, user),
+  })
+}
+
+/** Google sign-in: customers only (the API refuses any other role). */
+export function useGoogleLogin() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (idToken: string) => api.post<{ user: User }>('auth/google', { idToken, role: 'customer' }),
     onSuccess: ({ user }) => qc.setQueryData(keys.session, user),
   })
 }

@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Lock, Mail, Phone, User } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { GoogleButton, googleSignInEnabled, OrDivider } from '~/components/google-button'
 import { Button, Switch, TextField } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { masks, safeRedirect, validate, validators } from '~/lib/format'
@@ -49,7 +50,7 @@ function RegisterPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold tracking-tight">Criar conta</h1>
+      <h1 className="font-display text-3xl font-extrabold">Criar conta</h1>
       <p className="mt-2 text-muted">Leva menos de um minuto.</p>
 
       <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
@@ -101,7 +102,7 @@ function RegisterPage() {
           />
         </div>
 
-        <label className="flex items-center justify-between gap-4 rounded-[var(--radius-card)] border border-border bg-elevated p-4">
+        <label className="flex items-center justify-between gap-4 shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-4">
           <span>
             <span className="block font-medium">Quero ser Washer</span>
             <span className="text-sm text-muted">Cadastre-se para prestar o serviço de lavagem.</span>
@@ -119,6 +120,19 @@ function RegisterPage() {
           Criar conta
         </Button>
       </form>
+
+      {googleSignInEnabled && (
+        <div className="mt-6 space-y-6">
+          <OrDivider />
+          {asWasher ? (
+            <p className="rounded-[var(--radius-control)] border border-dashed border-border px-4 py-3 text-center text-sm text-muted">
+              O cadastro de Washer é feito só com e-mail e senha.
+            </p>
+          ) : (
+            <GoogleButton redirect={redirect} text="signup_with" />
+          )}
+        </div>
+      )}
 
       <p className="mt-8 text-center text-sm text-muted">
         Já tem conta?{' '}

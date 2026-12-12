@@ -4,7 +4,9 @@ import { ArrowLeft, Droplet, Inbox, LoaderCircle, WifiOff, X } from 'lucide-reac
 import {
   useEffect,
   useId,
+  useMemo,
   useRef,
+  useState,
   type ButtonHTMLAttributes,
   type CSSProperties,
   type InputHTMLAttributes,
@@ -17,12 +19,13 @@ export const cx = (...classes: Array<string | false | 0 | 0n | null | undefined>
 
 // ---------------------------------------------------------------- Button
 
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive'
+type ButtonVariant = 'primary' | 'signal' | 'secondary' | 'outline' | 'ghost' | 'destructive'
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: 'bg-metal text-white shadow-sm hover:brightness-110 active:brightness-95',
+  primary: 'bg-primary text-white shadow-card hover:bg-primary-dark active:bg-primary-dark',
+  signal: 'bg-signal text-ink shadow-card hover:bg-signal-dark',
   secondary: 'bg-primary/10 text-primary hover:bg-primary/15 dark:bg-primary/20 dark:text-primary-light',
-  outline: 'border border-border bg-transparent text-fg hover:bg-elevated',
+  outline: 'border border-border bg-surface text-fg hover:bg-elevated',
   ghost: 'bg-transparent text-primary hover:bg-primary/10 dark:text-primary-light',
   destructive: 'bg-error/10 text-error hover:bg-error/15',
 }
@@ -51,7 +54,7 @@ export function Button({
       className={cx(
         'inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] font-semibold transition',
         'disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
-        size === 'lg' && 'h-14 px-6 text-base',
+        size === 'lg' && 'h-12 px-6 text-base',
         size === 'md' && 'h-11 px-4 text-sm',
         size === 'sm' && 'h-9 px-3 text-sm',
         block && 'w-full',
@@ -84,8 +87,8 @@ export function Card({
       {...(Tag === 'button' ? { type: 'button' as const } : {})}
       onClick={onClick}
       className={cx(
-        'block w-full rounded-[var(--radius-card)] border border-border bg-elevated p-4 text-left',
-        onClick && 'cursor-pointer transition hover:border-primary/40 hover:shadow-sm',
+        'shadow-card block w-full rounded-[var(--radius-card)] border border-border bg-surface p-4 text-left',
+        onClick && 'cursor-pointer transition-colors hover:border-primary/50',
         className,
       )}
     >
@@ -106,8 +109,8 @@ export function LinkCard({ to, params, children, className }: {
       to={to}
       params={params as never}
       className={cx(
-        'block rounded-[var(--radius-card)] border border-border bg-elevated p-4 transition',
-        'hover:border-primary/40 hover:shadow-sm',
+        'shadow-card block rounded-[var(--radius-card)] border border-border bg-surface p-4 transition-colors',
+        'hover:border-primary/50',
         className,
       )}
     >
@@ -134,7 +137,7 @@ export function Field({
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label htmlFor={htmlFor} className="text-sm font-medium text-muted">
+        <label htmlFor={htmlFor} className="text-sm font-medium text-fg">
           {label}
         </label>
       )}
@@ -150,9 +153,9 @@ export function Field({
 
 const controlClass = (error?: string) =>
   cx(
-    'w-full rounded-[var(--radius-control)] bg-elevated px-4 text-base text-fg placeholder:text-muted',
-    'border outline-none transition focus:border-primary',
-    error ? 'border-error' : 'border-transparent',
+    'w-full rounded-[var(--radius-control)] bg-surface px-4 text-base text-fg placeholder:text-muted/70',
+    'border outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15',
+    error ? 'border-error' : 'border-border',
   )
 
 export function TextField({
@@ -184,10 +187,143 @@ export function TextField({
         <input
           id={inputId}
           aria-invalid={Boolean(error)}
-          className={cx(controlClass(error), 'h-14', icon && 'pl-12', trailing && 'pr-12', className)}
+          className={cx(controlClass(error), 'h-12', icon && 'pl-12', trailing && 'pr-12', className)}
           {...props}
         />
         {trailing && <span className="absolute top-1/2 right-2 -translate-y-1/2">{trailing}</span>}
+      </div>
+    </Field>
+  )
+}
+
+const normalize = (v: string) =>
+  v
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+
+/** Text input with a suggestion list (WAI-ARIA combobox). Free text is still allowed. */
+export function Autocomplete({
+  label,
+  error,
+  hint,
+  value,
+  onValueChange,
+  suggestions,
+  loading,
+  maxResults = 8,
+  id,
+  className,
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
+  label?: string
+  error?: string
+  hint?: string
+  value: string
+  onValueChange: (value: string) => void
+  suggestions: string[]
+  loading?: boolean
+  maxResults?: number
+}) {
+  const autoId = useId()
+  const inputId = id ?? autoId
+  const listId = `${inputId}-list`
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(-1)
+
+  const matches = useMemo(() => {
+    const q = normalize(value)
+    if (!q) return suggestions.slice(0, maxResults)
+    const starts: string[] = []
+    const contains: string[] = []
+    for (const s of suggestions) {
+      const n = normalize(s)
+      if (n === q) continue
+      if (n.startsWith(q)) starts.push(s)
+      else if (n.includes(q)) contains.push(s)
+    }
+    return [...starts, ...contains].slice(0, maxResults)
+  }, [value, suggestions, maxResults])
+
+  const expanded = open && matches.length > 0
+  const pick = (s: string) => {
+    onValueChange(s)
+    setOpen(false)
+    setActive(-1)
+  }
+
+  return (
+    <Field label={label} error={error} hint={hint} htmlFor={inputId}>
+      <div className="relative">
+        <input
+          id={inputId}
+          role="combobox"
+          aria-expanded={expanded}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
+          aria-invalid={Boolean(error)}
+          autoComplete="off"
+          value={value}
+          onChange={(e) => {
+            onValueChange(e.target.value)
+            setOpen(true)
+            setActive(-1)
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault()
+              setOpen(true)
+              setActive((i) => (matches.length ? (i + 1) % matches.length : -1))
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault()
+              setActive((i) => (matches.length ? (i <= 0 ? matches.length - 1 : i - 1) : -1))
+            } else if (e.key === 'Enter' && expanded && active >= 0) {
+              e.preventDefault()
+              pick(matches[active])
+            } else if (e.key === 'Escape' && expanded) {
+              e.preventDefault()
+              setOpen(false)
+            }
+          }}
+          className={cx(controlClass(error), 'h-12', loading && 'pr-11', className)}
+          {...props}
+        />
+        {loading && (
+          <LoaderCircle className="absolute top-1/2 right-4 size-4 -translate-y-1/2 animate-spin text-muted" />
+        )}
+        {expanded && (
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label={label}
+            className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-72 overflow-y-auto rounded-[var(--radius-control)] border border-border bg-surface p-1 shadow-lg"
+          >
+            {matches.map((s, i) => (
+              <li
+                key={s}
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={i === active}
+                // mousedown, not click: runs before the input's blur closes the list
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  pick(s)
+                }}
+                onMouseEnter={() => setActive(i)}
+                className={cx(
+                  'cursor-pointer rounded-[7px] px-3 py-2 text-sm',
+                  i === active ? 'bg-primary/10 text-primary dark:text-primary-light' : 'text-fg',
+                )}
+              >
+                {s}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </Field>
   )
@@ -263,7 +399,7 @@ export function Chip({
         '[&>svg]:size-4',
         selected
           ? 'border-primary bg-primary text-white'
-          : 'border-border bg-elevated text-fg hover:border-primary/50',
+          : 'border-border bg-surface text-fg hover:border-primary/50',
       )}
     >
       {icon}
@@ -308,17 +444,33 @@ export function Badge({
 
 export function Logo({ compact = false, onDark = false }: { compact?: boolean; onDark?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-3">
-      <span className="bg-metal grid size-11 place-items-center rounded-[var(--radius-control)] text-white">
-        <Droplet className="size-6" />
+    <span className="inline-flex items-center gap-2.5">
+      <span className="grid size-9 place-items-center rounded-[9px] bg-signal text-ink">
+        <Droplet className="size-5" strokeWidth={2.5} />
       </span>
       {!compact && (
-        <span className="text-2xl font-bold tracking-tight">
-          <span className={onDark ? 'text-white' : 'text-primary'}>Wash </span>
-          <span className={onDark ? 'text-metal' : 'text-primary-dark dark:text-metal'}>Home</span>
+        <span className={cx('font-display text-xl font-extrabold', onDark ? 'text-white' : 'text-fg')}>
+          Wash Home
         </span>
       )}
     </span>
+  )
+}
+
+/** Thin concentric arcs, like ripples on a freshly washed hood. Decorative. */
+export function Waterline({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 600 600"
+      className={`pointer-events-none absolute -right-40 -bottom-48 size-[40rem] text-primary-light/25 ${className}`}
+      fill="none"
+      stroke="currentColor"
+    >
+      {[80, 140, 200, 260, 320].map((r) => (
+        <circle key={r} cx="300" cy="300" r={r} strokeWidth="1.25" />
+      ))}
+    </svg>
   )
 }
 
@@ -352,7 +504,7 @@ export function Avatar({ name, photoUrl, size = 48 }: { name: string; photoUrl?:
 export function SectionHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <div className="flex items-center justify-between">
-      <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+      <h2 className="text-lg font-bold tracking-tight">{title}</h2>
       {action}
     </div>
   )
@@ -371,7 +523,7 @@ export function PageHeader({
 }) {
   const router = useRouter()
   return (
-    <header className="mb-6 flex items-center gap-3">
+    <header className="mb-8 flex items-center gap-3">
       {back && (
         typeof back === 'string' ? (
           <Link
@@ -393,8 +545,8 @@ export function PageHeader({
         )
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
-        {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
+        <h1 className="font-display truncate text-2xl font-bold sm:text-3xl">{title}</h1>
+        {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
       </div>
       {action}
     </header>
@@ -413,16 +565,22 @@ export function Progress({ value, className }: { value: number; className?: stri
 }
 
 export function Stepper({ current, labels }: { current: number; labels: string[] }) {
-  const progress = (current + 1) / labels.length
   return (
     <div>
-      <div className="mb-2.5 flex justify-between text-sm font-medium text-muted">
-        <span>
-          Etapa {current + 1} de {labels.length} · <span className="text-fg">{labels[current]}</span>
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <span className="font-semibold">{labels[current]}</span>
+        <span className="text-sm text-muted">
+          Etapa {current + 1} de {labels.length}
         </span>
-        <span className="font-semibold text-primary">{Math.round(progress * 100)}%</span>
       </div>
-      <Progress value={progress} />
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${labels.length}, 1fr)` }}>
+        {labels.map((label, i) => (
+          <span
+            key={label}
+            className={cx('h-1.5 rounded-full transition-colors', i <= current ? 'bg-primary' : 'bg-border')}
+          />
+        ))}
+      </div>
     </div>
   )
 }
@@ -456,7 +614,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-      <span className="grid size-16 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:size-7">
+      <span className="grid size-14 place-items-center rounded-[var(--radius-card)] bg-primary/10 text-primary dark:text-primary-light [&>svg]:size-6">
         {icon ?? <Inbox />}
       </span>
       <h3 className="text-base font-semibold">{title}</h3>
@@ -515,15 +673,15 @@ export function Dialog({
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       className={cx(
-        'm-0 mt-auto w-full max-w-none bg-transparent p-0 text-fg backdrop:bg-black/50',
+        'm-0 mt-auto w-full max-w-none bg-transparent p-0 text-fg backdrop:bg-ink/60 backdrop:backdrop-blur-sm',
         'sm:m-auto sm:w-[28rem]',
       )}
     >
       {open && (
-        <div className="animate-rise rounded-t-[var(--radius-sheet)] bg-surface p-6 sm:rounded-[var(--radius-sheet)] dark:bg-elevated">
+        <div className="animate-rise rounded-t-[var(--radius-sheet)] border border-border bg-surface p-6 shadow-2xl sm:rounded-[var(--radius-sheet)]">
           <div className="mb-4 flex items-start gap-3">
             <div className="flex-1">
-              <h2 className="text-lg font-semibold">{title}</h2>
+              <h2 className="text-lg font-bold">{title}</h2>
               {description && <p className="mt-1 text-sm text-muted">{description}</p>}
             </div>
             <button

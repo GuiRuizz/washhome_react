@@ -209,7 +209,7 @@ export function AddressForm({ address, returnTo = '/addresses' }: { address?: Ad
           value={values.notes}
           onChange={set('notes')}
         />
-        <label className="flex items-center justify-between gap-4 rounded-[var(--radius-card)] border border-border bg-elevated p-4">
+        <label className="flex items-center justify-between gap-4 shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-4">
           <span>
             <span className="block font-medium">Tem água e energia disponíveis</span>
             <span className="text-sm text-muted">Ajuda o Washer a se preparar.</span>

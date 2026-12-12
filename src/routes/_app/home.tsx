@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowRight, Car, ChevronDown, MapPin, Plus, Receipt, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { OrderStatusBadge, ServiceCard } from '~/components/domain'
-import { Avatar, Button, Card, Dialog, ErrorState, Progress, SectionHeader, Skeleton, cx } from '~/components/ui'
+import { Avatar, Button, Card, Dialog, ErrorState, Progress, SectionHeader, Skeleton, Waterline, cx } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
 import { isActiveStatus, shortAddress, statusProgressIndex, type Order } from '~/lib/models'
@@ -32,7 +32,7 @@ function HomePage() {
     <div className="space-y-8">
       <header className="flex items-center gap-4">
         <div className="flex-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Olá, {firstName}</h1>
+          <h1 className="font-display text-3xl font-extrabold">Olá, {firstName}</h1>
           <p className="text-sm text-muted">Vamos deixar seu carro brilhando?</p>
         </div>
         <Link to="/profile" className="lg:hidden">
@@ -54,7 +54,7 @@ function HomePage() {
       ) : (
         <Link
           to="/addresses/new"
-          className="flex items-center gap-3 rounded-[var(--radius-card)] border border-dashed border-border p-4 hover:border-primary/50"
+          className="flex items-center gap-3 rounded-[var(--radius-card)] border border-dashed border-primary/40 bg-surface p-4 hover:border-primary"
         >
           <MapPin className="size-5 text-primary" />
           <div>
@@ -69,14 +69,18 @@ function HomePage() {
         <Link
           to="/booking"
           search={{ addressId: selected?.id }}
-          className="bg-metal group block rounded-[var(--radius-card)] p-6 text-white shadow-sm"
+          className="group relative block overflow-hidden rounded-[var(--radius-card)] bg-ink p-6 text-white sm:p-8"
         >
-          <Sparkles className="size-7" />
-          <p className="mt-5 text-2xl font-semibold tracking-tight">Solicitar lavagem</p>
-          <p className="mt-1 text-white/85">Seu carro limpo, sem sair do lugar.</p>
-          <span className="mt-6 inline-flex items-center gap-2 rounded-[var(--radius-control)] bg-white px-4 py-3 font-semibold text-primary-dark transition group-hover:gap-3">
+          <p className="font-display relative z-10 max-w-sm text-2xl leading-tight font-extrabold sm:text-3xl">
+            Solicitar lavagem
+          </p>
+          <p className="relative z-10 mt-2 max-w-sm text-white/70">
+            Escolha o serviço e o horário. O Washer vai até você.
+          </p>
+          <span className="relative z-10 mt-6 inline-flex h-11 items-center gap-2 rounded-[var(--radius-control)] bg-signal px-5 font-semibold text-ink transition-colors group-hover:bg-signal-dark">
             Pedir agora <ArrowRight className="size-4" />
           </span>
+          <Waterline className="!-right-56 !-bottom-64" />
         </Link>
       </div>
 
@@ -131,10 +135,12 @@ function HomePage() {
             <Link
               key={to}
               to={to}
-              className="flex h-24 flex-col justify-between rounded-[var(--radius-card)] border border-border bg-elevated p-4 transition hover:border-primary/40"
+              className="shadow-card flex items-center gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-4 transition-colors hover:border-primary/50"
             >
-              <Icon className="size-6 text-primary" />
-              <span className="text-sm font-medium text-muted">{label}</span>
+              <span className="grid size-9 place-items-center rounded-[var(--radius-control)] bg-primary/10 text-primary dark:text-primary-light">
+                <Icon className="size-[18px]" />
+              </span>
+              <span className="text-sm font-semibold">{label}</span>
             </Link>
           ))}
         </div>
@@ -178,7 +184,7 @@ function ActiveOrderCard({ order }: { order: Order }) {
     <Link
       to="/tracking/$orderId"
       params={{ orderId: order.id }}
-      className="block rounded-[var(--radius-card)] border border-border bg-elevated p-5 transition hover:border-primary/40"
+      className="shadow-card block rounded-[var(--radius-card)] border border-border bg-surface p-5 transition-colors hover:border-primary/50"
     >
       <div className="flex items-center justify-between">
         <OrderStatusBadge status={order.status} />

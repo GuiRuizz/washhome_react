@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router'
-import { ChartColumn, ClipboardList, House, Sparkles, User, Wrench } from 'lucide-react'
+import { ChartColumn, ClipboardList, House, Plus, User, Wrench } from 'lucide-react'
 import { useEffect } from 'react'
 import { Avatar, Logo } from '~/components/ui'
 import { setUnauthorizedHandler } from '~/lib/api'
@@ -47,43 +47,45 @@ function AppLayout() {
   }, [queryClient, navigate])
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-border bg-surface p-5 lg:flex">
-        <Link to={homeFor(user.role)} className="mb-8 px-2">
-          <Logo />
+      <aside className="sticky top-0 hidden h-dvh flex-col bg-ink p-5 text-white lg:flex dark:border-r dark:border-white/8">
+        <Link to={homeFor(user.role)} className="mb-8 px-2 pt-1">
+          <Logo onDark />
         </Link>
         {user.role === 'customer' && (
           <Link
             to="/booking"
             search={{}}
-            className="bg-metal mb-6 flex h-12 items-center justify-center gap-2 rounded-[var(--radius-control)] font-semibold text-white shadow-sm hover:brightness-110"
+            className="mb-6 flex h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-signal font-semibold text-ink transition-colors hover:bg-signal-dark"
           >
-            <Sparkles className="size-5" /> Solicitar lavagem
+            <Plus className="size-5" strokeWidth={2.5} /> Solicitar lavagem
           </Link>
         )}
-        <nav className="flex flex-col gap-1">
+        <nav className="flex flex-col gap-0.5">
           {nav.map(({ to, label, icon: Icon }) => (
             <Link
               key={to}
               to={to}
-              className="flex h-11 items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm font-medium text-muted transition hover:bg-elevated hover:text-fg"
+              className="relative flex h-10 items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm font-medium text-white/65 transition-colors hover:bg-white/5 hover:text-white"
               activeOptions={{ includeSearch: false }}
-              activeProps={{ className: '!bg-primary/10 !text-primary dark:!text-primary-light' }}
+              activeProps={{ className: '!bg-white/10 !text-white' }}
             >
-              <Icon className="size-5" />
+              <Icon className="size-[18px]" />
               {label}
             </Link>
           ))}
         </nav>
         <Link
           to="/profile"
-          className="mt-auto flex items-center gap-3 rounded-[var(--radius-control)] p-2 hover:bg-elevated"
+          className="mt-auto flex items-center gap-3 rounded-[var(--radius-control)] border border-white/10 p-2.5 transition-colors hover:bg-white/5"
         >
-          <Avatar name={user.name} photoUrl={user.photoUrl} size={40} />
+          <span className="[&>span]:bg-white/10 [&>span]:!text-white">
+            <Avatar name={user.name} photoUrl={user.photoUrl} size={36} />
+          </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{user.name}</p>
-            <p className="truncate text-xs text-muted">{user.email}</p>
+            <p className="truncate text-xs text-white/55">{user.email}</p>
           </div>
         </Link>
       </aside>
@@ -99,7 +101,7 @@ function AppLayout() {
             key={to}
             to={to}
             className="flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted"
-            activeProps={{ className: '!text-primary font-semibold' }}
+            activeProps={{ className: '!text-primary dark:!text-primary-light font-semibold' }}
           >
             <Icon className="size-5" />
             {label}

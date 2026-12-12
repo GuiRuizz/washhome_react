@@ -62,7 +62,7 @@ function ServicesPage() {
                 return (
                   <div
                     key={addOn.id}
-                    className="flex items-center gap-3 rounded-[var(--radius-card)] border border-border bg-elevated p-4"
+                    className="flex items-center gap-3 shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-4"
                   >
                     <span className="grid size-10 place-items-center rounded-[var(--radius-control)] bg-primary/10 text-primary">
                       <Icon className="size-5" />

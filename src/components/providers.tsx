@@ -111,7 +111,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           return (
             <div
               key={toast.id}
-              className="animate-rise pointer-events-auto flex max-w-md items-center gap-3 rounded-[var(--radius-control)] border border-border bg-elevated px-4 py-3 text-sm shadow-lg"
+              className="animate-rise pointer-events-auto flex max-w-md items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface px-4 py-3 text-sm shadow-lg"
             >
               <Icon
                 className={cx(

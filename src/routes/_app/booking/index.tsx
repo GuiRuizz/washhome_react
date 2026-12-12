@@ -380,7 +380,7 @@ function BookingPage() {
 
         {/* Order summary sidebar (desktop) */}
         <aside className="hidden lg:block">
-          <div className="sticky top-10 space-y-4 rounded-[var(--radius-card)] border border-border bg-elevated p-5">
+          <div className="sticky top-10 space-y-4 shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-5">
             <p className="font-semibold">Seu pedido</p>
             <ul className="space-y-1.5 text-sm text-muted">
               <li>{vehicle ? vehicleDisplayName(vehicle) : 'Escolha o veículo'}</li>
@@ -445,7 +445,7 @@ function OptionCard({
       aria-pressed={selected}
       onClick={onClick}
       className={cx(
-        'relative flex w-full cursor-pointer items-center gap-3 rounded-[var(--radius-card)] border bg-elevated p-4 text-left transition',
+        'relative flex w-full cursor-pointer items-center gap-3 rounded-[var(--radius-card)] border bg-surface p-4 text-left transition shadow-card',
         selected ? 'border-primary ring-2 ring-primary/30' : 'border-border hover:border-primary/40',
       )}
     >
@@ -504,7 +504,7 @@ function DateTimeStep({
             onClick={() => onDateChange(iso)}
             className={cx(
               'flex w-16 shrink-0 cursor-pointer flex-col items-center rounded-[var(--radius-control)] border py-2.5 transition disabled:cursor-not-allowed disabled:opacity-40',
-              iso === date ? 'border-primary bg-primary text-white' : 'border-border bg-elevated hover:border-primary/50',
+              iso === date ? 'border-primary bg-primary text-white' : 'border-border bg-surface hover:border-primary/50',
             )}
           >
             <span className="text-xs capitalize opacity-80">{fmt.weekdayShort(d)}</span>
@@ -536,7 +536,7 @@ function DateTimeStep({
                 onClick={() => onSlotChange(s.start)}
                 className={cx(
                   'h-12 cursor-pointer rounded-[var(--radius-control)] border font-semibold transition',
-                  s.start === slot ? 'border-primary bg-primary text-white' : 'border-border bg-elevated hover:border-primary/50',
+                  s.start === slot ? 'border-primary bg-primary text-white' : 'border-border bg-surface hover:border-primary/50',
                 )}
               >
                 {fmt.time(s.start)}

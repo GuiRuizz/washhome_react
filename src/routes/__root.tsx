@@ -20,7 +20,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
       { title: 'Wash Home · Lavagem automotiva onde você estiver' },
       { name: 'description', content: 'Peça uma lavagem e acompanhe o Washer até a sua porta.' },
-      { name: 'theme-color', content: '#2E6DA4' },
+      { name: 'theme-color', content: '#0E1C2B' },
     ],
     links: [
       { rel: 'stylesheet', href: appCss },
@@ -29,7 +29,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
       {
         rel: 'stylesheet',
-        href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
+        href: 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap',
       },
     ],
   }),
