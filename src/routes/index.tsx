@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { ArrowRight, Car, CalendarClock, Clock, MapPinned, Star, Ticket } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { Logo, Skeleton, Waterline, cx } from '~/components/ui'
 import { fmt } from '~/lib/format'
 import { homeFor, ORDER_PROGRESSION, orderStatusLabel, vehicleTypeInfo, type VehicleType } from '~/lib/models'
@@ -41,6 +41,26 @@ function LandingPage() {
 
 // ---------------------------------------------------------------- Hero
 
+const sections = [
+  { id: 'precos', label: 'Preços' },
+  { id: 'como-funciona', label: 'Como funciona' },
+  { id: 'washer', label: 'Seja um Washer' },
+] as const
+
+/** Smooth in-page jump for the header links; instant when the user prefers reduced motion. */
+function scrollToSection(e: MouseEvent<HTMLAnchorElement>) {
+  const id = e.currentTarget.hash.slice(1)
+  const target = document.getElementById(id)
+  if (!target) return
+  e.preventDefault()
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+  // Keep the router's history state: replacing it with null makes TanStack Router
+  // treat this as a new location and jump (no animation) to restore the scroll.
+  history.replaceState(history.state, '', `#${id}`)
+  target.focus({ preventScroll: true })
+}
+
 function Hero() {
   const catalog = useQuery(catalogQuery)
   const cheapest = catalog.data?.services.length
@@ -55,15 +75,11 @@ function Hero() {
           <Logo onDark />
         </Link>
         <nav className="ml-auto hidden items-center gap-7 text-sm font-medium text-white/70 md:flex">
-          <a href="#precos" className="hover:text-white">
-            Preços
-          </a>
-          <a href="#como-funciona" className="hover:text-white">
-            Como funciona
-          </a>
-          <a href="#washer" className="hover:text-white">
-            Seja um Washer
-          </a>
+          {sections.map(({ id, label }) => (
+            <a key={id} href={`#${id}`} onClick={scrollToSection} className="hover:text-white">
+              {label}
+            </a>
+          ))}
         </nav>
         <div className="ml-auto flex items-center gap-2 md:ml-0">
           <Link to="/login" className="rounded-[var(--radius-control)] px-3 py-2 text-sm font-semibold text-white/85 hover:text-white">
@@ -239,7 +255,7 @@ function Pricing() {
   const [vehicle, setVehicle] = useState<VehicleType>('hatch')
 
   return (
-    <section id="precos" className="scroll-mt-6 py-20 sm:py-28">
+    <section id="precos" tabIndex={-1} className="outline-none scroll-mt-6 py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-xl">
@@ -344,7 +360,7 @@ const steps = [
 
 function HowItWorks() {
   return (
-    <section id="como-funciona" className="scroll-mt-6 border-y border-border bg-surface py-20 sm:py-28">
+    <section id="como-funciona" tabIndex={-1} className="outline-none scroll-mt-6 border-y border-border bg-surface py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <h2 className="font-display max-w-xl text-4xl font-extrabold sm:text-5xl">Do pedido ao carro limpo</h2>
         <ol className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
@@ -371,7 +387,7 @@ function HowItWorks() {
 
 function WasherBand() {
   return (
-    <section id="washer" className="scroll-mt-6 py-20 sm:py-24">
+    <section id="washer" tabIndex={-1} className="outline-none scroll-mt-6 py-20 sm:py-24">
       <div className="mx-auto grid max-w-6xl gap-6 px-5 sm:px-8 lg:grid-cols-[1fr_auto] lg:items-center">
         <div className="max-w-2xl">
           <h2 className="font-display text-3xl font-extrabold sm:text-4xl">Lava carros? Trabalhe como Washer.</h2>
