@@ -234,7 +234,20 @@ export interface Payment {
   status: PaymentState
   paidAt?: string
   refundedAt?: string
+  clientSecret?: string
 }
+
+/** POST /orders/:id/payment-intent */
+export interface PaymentIntentResponse {
+  payment: Payment
+  paymentIntentId?: string
+  clientSecret?: string
+  publishableKey?: string
+}
+
+/** Payment methods charged online through Stripe. */
+export const ONLINE_PAYMENT_METHODS = ['creditCard', 'pix'] as const satisfies readonly PaymentMethod[]
+export type OnlinePaymentMethod = (typeof ONLINE_PAYMENT_METHODS)[number]
 
 export interface Order {
   id: string
@@ -288,6 +301,7 @@ export interface PageMeta {
 
 export interface AppConfig {
   stripeEnabled: boolean
+  stripePublishableKey: string
   googleEnabled: boolean
   paymentMethods: PaymentMethod[]
 }

@@ -14,8 +14,11 @@ import type {
   CouponResult,
   CreateOrderInput,
   EarningsSummary,
+  OnlinePaymentMethod,
   Order,
   OrderStatus,
+  Payment,
+  PaymentIntentResponse,
   Review,
   StatsGroupBy,
   TimeSlot,
@@ -101,6 +104,21 @@ export const orderQuery = (id: string) =>
     queryKey: keys.order(id),
     queryFn: () => api.get<Order>(`orders/${id}`),
   })
+
+/** Order payment; the API refreshes an open Stripe intent before answering. */
+export const orderPaymentQuery = (orderId: string) =>
+  queryOptions({
+    queryKey: [...keys.order(orderId), 'payment'] as const,
+    queryFn: () => api.get<Payment>(`orders/${orderId}/payment`),
+    retry: false,
+  })
+
+export function useCreatePaymentIntent(orderId: string) {
+  return useMutation({
+    mutationFn: (method: OnlinePaymentMethod) =>
+      api.post<PaymentIntentResponse>(`orders/${orderId}/payment-intent`, { method }),
+  })
+}
 
 export const lookupCep = (cep: string) => api.get<CepInfo>(`cep/${cep.replace(/\D/g, '')}`)
 
