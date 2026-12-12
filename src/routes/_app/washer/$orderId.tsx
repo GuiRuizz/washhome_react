@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { ArrowRight, Droplet, LocateFixed, Navigation } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { WasherCompletionCard } from '~/components/completion'
 import { OrderStatusBadge, OrderStatusTimeline } from '~/components/domain'
 import { TrackingMap, type LatLng } from '~/components/map'
 import { useToast } from '~/components/providers'
@@ -26,7 +27,7 @@ const advanceLabel: Partial<Record<OrderStatus, string>> = {
   accepted: 'Estou a caminho',
   onTheWay: 'Cheguei',
   arrived: 'Iniciar lavagem',
-  washing: 'Concluir serviço',
+  // washing → completed needs the customer's code (WasherCompletionCard)
 }
 
 export const Route = createFileRoute('/_app/washer/$orderId')({
@@ -112,6 +113,7 @@ function WasherJobPage() {
         </div>
 
         <div className="space-y-4">
+          {o.status === 'washing' && <WasherCompletionCard order={o} />}
           {label && next && (
             <Card className="space-y-3">
               <Button

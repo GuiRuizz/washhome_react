@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { MessageCircle, Phone, Search, Star } from 'lucide-react'
 import { useState } from 'react'
+import { CompletionCodeCard } from '~/components/completion'
 import { OrderStatusBadge, OrderStatusTimeline } from '~/components/domain'
 import { TrackingMap } from '~/components/map'
 import { useToast } from '~/components/providers'
@@ -111,6 +112,7 @@ function TrackingPage() {
         </div>
 
         <div className="space-y-4">
+          <CompletionCodeCard order={o} />
           <Card>
             <p className="mb-5 font-semibold">Linha do tempo</p>
             <OrderStatusTimeline status={o.status} />

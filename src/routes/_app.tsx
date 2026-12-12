@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router'
-import { ChartColumn, ClipboardList, House, Plus, User, Wrench } from 'lucide-react'
+import { ChartColumn, ClipboardList, House, Plus, ShieldCheck, User, Wrench } from 'lucide-react'
 import { useEffect } from 'react'
 import { Avatar, Logo } from '~/components/ui'
 import { setUnauthorizedHandler } from '~/lib/api'
@@ -29,7 +29,11 @@ const navByRole: Record<Role, ReadonlyArray<{ to: string; label: string; icon: t
     profileItem,
   ],
   provider: [{ to: '/washer', label: 'Serviços', icon: Wrench }, profileItem],
-  admin: [{ to: '/admin', label: 'Painel', icon: ChartColumn }, profileItem],
+  admin: [
+    { to: '/admin', label: 'Painel', icon: ChartColumn },
+    { to: '/admin/disputes', label: 'Análises', icon: ShieldCheck },
+    profileItem,
+  ],
 }
 
 function AppLayout() {
@@ -68,7 +72,7 @@ function AppLayout() {
               key={to}
               to={to}
               className="relative flex h-10 items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm font-medium text-white/65 transition-colors hover:bg-white/5 hover:text-white"
-              activeOptions={{ includeSearch: false }}
+              activeOptions={{ includeSearch: false, exact: to === '/admin' }}
               activeProps={{ className: '!bg-white/10 !text-white' }}
             >
               <Icon className="size-[18px]" />
