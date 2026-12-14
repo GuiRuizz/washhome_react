@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router'
-import { ChartColumn, ClipboardList, House, Plus, ShieldCheck, User, Wrench } from 'lucide-react'
+import { ChartColumn, ClipboardList, House, Package, Plus, ShieldCheck, ShoppingBag, Store, Truck, User, Wrench } from 'lucide-react'
 import { useEffect } from 'react'
 import { Avatar, Logo } from '~/components/ui'
 import { setUnauthorizedHandler } from '~/lib/api'
@@ -26,15 +26,30 @@ const navByRole: Record<Role, ReadonlyArray<{ to: string; label: string; icon: t
   customer: [
     { to: '/home', label: 'Início', icon: House },
     { to: '/orders', label: 'Pedidos', icon: ClipboardList },
+    { to: '/store', label: 'Loja', icon: ShoppingBag },
     profileItem,
   ],
-  provider: [{ to: '/washer', label: 'Serviços', icon: Wrench }, profileItem],
+  provider: [
+    { to: '/washer', label: 'Serviços', icon: Wrench },
+    { to: '/store', label: 'Loja', icon: ShoppingBag },
+    profileItem,
+  ],
   admin: [
     { to: '/admin', label: 'Painel', icon: ChartColumn },
     { to: '/admin/disputes', label: 'Análises', icon: ShieldCheck },
+    { to: '/admin/store', label: 'Loja', icon: Store },
+    profileItem,
+  ],
+  sponsor: [
+    { to: '/sponsor', label: 'Painel', icon: ChartColumn },
+    { to: '/sponsor/products', label: 'Produtos', icon: Package },
+    { to: '/sponsor/orders', label: 'Pedidos', icon: Truck },
     profileItem,
   ],
 }
+
+/** Index pages are active only on themselves, not on their sub-pages. */
+const exactNav = new Set(['/admin', '/sponsor'])
 
 function AppLayout() {
   const { user } = Route.useRouteContext()
@@ -72,7 +87,7 @@ function AppLayout() {
               key={to}
               to={to}
               className="relative flex h-10 items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm font-medium text-white/65 transition-colors hover:bg-white/5 hover:text-white"
-              activeOptions={{ includeSearch: false, exact: to === '/admin' }}
+              activeOptions={{ includeSearch: false, exact: exactNav.has(to) }}
               activeProps={{ className: '!bg-white/10 !text-white' }}
             >
               <Icon className="size-[18px]" />
@@ -105,6 +120,7 @@ function AppLayout() {
             key={to}
             to={to}
             className="flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted"
+            activeOptions={{ includeSearch: false, exact: exactNav.has(to) }}
             activeProps={{ className: '!text-primary dark:!text-primary-light font-semibold' }}
           >
             <Icon className="size-5" />

@@ -89,7 +89,8 @@ export const addressKindLabel: Record<AddressKind, string> = {
   other: 'Outro',
 }
 
-export type Role = 'customer' | 'provider' | 'admin'
+/** sponsor: a store partner managing its own products and sales. */
+export type Role = 'customer' | 'provider' | 'admin' | 'sponsor'
 
 export const THEME_PREFERENCES = ['system', 'light', 'dark'] as const
 export type ThemePreference = (typeof THEME_PREFERENCES)[number]
@@ -338,6 +339,7 @@ export interface AppConfig {
 
 /** Landing page of each role; also the redirect target when a role opens another area. */
 export function homeFor(role: Role) {
+  if (role === 'sponsor') return '/sponsor'
   return role === 'admin' ? '/admin' : role === 'provider' ? '/washer' : '/home'
 }
 
@@ -345,8 +347,10 @@ export function homeFor(role: Role) {
 export function canAccess(role: Role, path: string) {
   const area = (...prefixes: string[]) => new RegExp(`^/(${prefixes.join('|')})(/|$)`).test(path)
   if (role === 'admin') return area('admin', 'profile', 'info')
-  if (role === 'provider') return area('washer', 'profile', 'info')
-  return !area('washer', 'admin')
+  // Washers also buy in the store, so they keep delivery addresses.
+  if (role === 'provider') return area('washer', 'store', 'addresses', 'profile', 'info')
+  if (role === 'sponsor') return area('sponsor', 'profile', 'info')
+  return !area('washer', 'admin', 'sponsor')
 }
 
 // ---------------------------------------------------------------- Washer (provider)

@@ -95,10 +95,13 @@ export function BarChart({
               </div>
             ))}
           </div>
-          <div className="mt-2 flex gap-0.5 text-xs text-muted">
+          <div className="mt-2 flex h-4 gap-0.5 text-xs text-muted">
             {bars.map((bar, i) => (
-              <span key={bar.key} className="flex-1 truncate text-center">
-                {i % labelEvery === 0 ? bar.label : ''}
+              // Labels may be wider than a narrow bar: centre them over it instead of cutting them.
+              <span key={bar.key} className="relative min-w-0 flex-1">
+                {i % labelEvery === 0 && (
+                  <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">{bar.label}</span>
+                )}
               </span>
             ))}
           </div>

@@ -28,7 +28,8 @@ export function setUnauthorizedHandler(handler: () => void) {
   onUnauthorized = handler
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** whole keeps the full envelope ({ data, meta }) instead of unwrapping data. */
+async function request<T>(method: string, path: string, body?: unknown, whole = false): Promise<T> {
   let res: Response
   try {
     res = await fetch(`/api/${path.replace(/^\/+/, '')}`, {
@@ -60,6 +61,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     throw new ApiError(capitalize(message), res.status, payload?.error?.code)
   }
 
+  if (whole) return payload as T
   return (payload && 'data' in payload ? payload.data : payload) as T
 }
 
@@ -72,6 +74,20 @@ export const api = {
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   delete: <T = void>(path: string) => request<T>('DELETE', path),
   upload: <T>(path: string, form: FormData) => request<T>('POST', path, form),
+  /** Paginated list: items plus page metadata. */
+  page: <T>(path: string) => request<Page<T>>('GET', path, undefined, true),
+}
+
+export interface PageMeta {
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
+export interface Page<T> {
+  data: T[]
+  meta: PageMeta
 }
 
 /**

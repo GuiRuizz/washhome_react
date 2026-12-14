@@ -19,7 +19,7 @@ import { configQuery, keys, orderPaymentQuery, useCreatePaymentIntent } from '~/
 import { Button, Card, Skeleton, cx } from './ui'
 
 const stripeByKey = new Map<string, Promise<Stripe | null>>()
-const stripeFor = (key: string) => {
+export const stripeFor = (key: string) => {
   if (!stripeByKey.has(key)) stripeByKey.set(key, loadStripe(key, { locale: 'pt-BR' }))
   return stripeByKey.get(key)!
 }
@@ -151,7 +151,7 @@ export function PaymentPanel({ order, autoStart = false }: { order: Order; autoS
           options={{ clientSecret, appearance: appearance(), fonts: [{ cssSrc: FONT_CSS }], loader: 'auto' }}
         >
           <CheckoutForm
-            orderId={order.id}
+            returnUrl={`/orders/${order.id}`}
             amount={order.total}
             method={method}
             onConfirmed={() => {
@@ -175,13 +175,15 @@ export function PaymentPanel({ order, autoStart = false }: { order: Order; autoS
   )
 }
 
-function CheckoutForm({
-  orderId,
+/** Payment Element and its submit button; use inside <Elements>. */
+export function CheckoutForm({
+  returnUrl,
   amount,
   method,
   onConfirmed,
 }: {
-  orderId: string
+  /** App path the bank sends the buyer back to after a redirect. */
+  returnUrl: string
   amount: number
   method: OnlinePaymentMethod
   onConfirmed: () => void
@@ -202,7 +204,7 @@ function CheckoutForm({
     const result = await stripe.confirmPayment({
       elements,
       redirect: 'if_required',
-      confirmParams: { return_url: `${window.location.origin}/orders/${orderId}` },
+      confirmParams: { return_url: `${window.location.origin}${returnUrl}` },
     })
     setSubmitting(false)
     if (result.error) {
@@ -228,10 +230,10 @@ function CheckoutForm({
   )
 }
 
-const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap'
+export const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap'
 
 /** Payment Element styled with the app's tokens, light or dark. */
-function appearance(): Appearance {
+export function appearance(): Appearance {
   const dark = document.documentElement.classList.contains('dark')
   return {
     theme: dark ? 'night' : 'stripe',
