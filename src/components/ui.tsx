@@ -1,6 +1,6 @@
 // Design system: web port of lib/core/widgets (WHButton, WHCard, WHChip, ...).
 import { Link, useRouter } from '@tanstack/react-router'
-import { ArrowLeft, Droplet, Inbox, LoaderCircle, WifiOff, X } from 'lucide-react'
+import { ArrowLeft, Inbox, LoaderCircle, WifiOff, X } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -443,17 +443,16 @@ export function Badge({
 
 // ---------------------------------------------------------------- Misc
 
+/**
+ * The full artwork (white "Wash" over a dark glow) only works on dark
+ * backgrounds; elsewhere the yellow mark goes with the name in the theme color.
+ */
 export function Logo({ compact = false, onDark = false }: { compact?: boolean; onDark?: boolean }) {
+  if (onDark && !compact) return <img src="/logo.png" alt="Wash Home" width={174} height={40} className="h-10 w-auto" />
   return (
     <span className="inline-flex items-center gap-2.5">
-      <span className="grid size-9 place-items-center rounded-[9px] bg-signal text-ink">
-        <Droplet className="size-5" strokeWidth={2.5} />
-      </span>
-      {!compact && (
-        <span className={cx('font-display text-xl font-extrabold', onDark ? 'text-white' : 'text-fg')}>
-          Wash Home
-        </span>
-      )}
+      <img src="/logo-mark.png" alt={compact ? 'Wash Home' : ''} width={36} height={36} className="size-9" />
+      {!compact && <span className="font-display text-xl font-extrabold text-fg">Wash Home</span>}
     </span>
   )
 }
