@@ -8,7 +8,8 @@ import { useToast } from '~/components/providers'
 import { Badge, Button, Card, Dialog, EmptyState, ErrorState, PageHeader, Skeleton, TextArea, cx } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { fmt, masks } from '~/lib/format'
-import { disputeStatusLabel, shortAddress, vehicleDisplayName, type CompletionDispute } from '~/lib/models'
+import { OrderItemsList } from '~/components/domain'
+import { disputeStatusLabel, orderTitle, shortAddress, type CompletionDispute } from '~/lib/models'
 import { adminDisputesQuery, useReviewDispute } from '~/lib/queries'
 
 // Support queue: Washers who finished a wash but didn't get the customer's code.
@@ -85,7 +86,7 @@ function DisputeCard({ dispute: d }: { dispute: CompletionDispute }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-semibold">
-            Pedido {fmt.shortId(d.orderId)} · {o?.service?.name ?? 'Serviço'}
+            Pedido {fmt.shortId(d.orderId)} · {o ? orderTitle(o) : 'Serviço'}
           </p>
           <p className="text-sm text-muted">Enviada em {fmt.dateTime(d.createdAt)}</p>
         </div>
@@ -101,11 +102,11 @@ function DisputeCard({ dispute: d }: { dispute: CompletionDispute }) {
         <dd className="font-medium">
           {o?.customer?.name ?? '—'} {o?.customer?.phone && <span className="font-normal text-muted">· {masks.phone(o.customer.phone)}</span>}
         </dd>
-        {o?.vehicle && (
+        {o && o.items.length > 0 && (
           <>
-            <dt className="text-muted">Veículo</dt>
-            <dd className="font-medium">
-              {vehicleDisplayName(o.vehicle)} · {o.vehicle.color} · {o.vehicle.plate}
+            <dt className="text-muted">{o.items.length > 1 ? 'Carros' : 'Carro'}</dt>
+            <dd>
+              <OrderItemsList order={o} detail />
             </dd>
           </>
         )}
@@ -126,6 +127,21 @@ function DisputeCard({ dispute: d }: { dispute: CompletionDispute }) {
       <blockquote className="rounded-[var(--radius-control)] bg-elevated px-4 py-3 text-sm">“{d.reason}”</blockquote>
 
       <PhotoStrip photos={d.photos} size="lg" />
+
+      {(['before', 'after'] as const).map((stage) => {
+        const photos = o?.photos.filter((p) => p.stage === stage) ?? []
+        return (
+          <div key={stage} className="space-y-2">
+            <p className="text-sm font-medium">
+              Fotos de {stage === 'before' ? 'antes (cliente)' : 'depois (Washer)'}{' '}
+              <span className="font-normal text-muted">
+                {photos.length ? `· enviadas em ${fmt.dateTime(photos[photos.length - 1]!.createdAt)}` : '· nenhuma enviada'}
+              </span>
+            </p>
+            {photos.length > 0 && <PhotoStrip photos={photos.map((p) => p.url)} />}
+          </div>
+        )
+      })}
 
       {d.reviewNote && d.status !== 'pending' && (
         <p className="text-sm text-muted">

@@ -1,17 +1,18 @@
 // Finishing an order: the customer hands the Washer a 6-character code; if they
 // won't, the Washer sends photos and support decides.
-import { Camera, Check, Copy, ImagePlus, KeyRound, LifeBuoy, ShieldAlert, X } from 'lucide-react'
+import { Camera, Check, Copy, ImagePlus, Info, KeyRound, LifeBuoy, ShieldAlert, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { errorMessage, mediaUrl } from '~/lib/api'
 import { fmt } from '~/lib/format'
-import { disputeStatusLabel, type CompletionDispute, type Order } from '~/lib/models'
-import { useCompleteJob, useOpenDispute } from '~/lib/queries'
+import { disputeStatusLabel, vehicleDisplayName, type CompletionDispute, type Order, type ServicePhoto } from '~/lib/models'
+import { useAddServicePhotos, useCompleteJob, useOpenDispute } from '~/lib/queries'
 import { useToast } from './providers'
 import { Badge, Button, Card, Dialog, TextArea, cx } from './ui'
 
 const CODE_LENGTH = 6
 const MAX_PHOTOS = 6
 const MAX_PHOTO_MB = 5
+const MAX_STAGE_PHOTOS = 5
 const cleanCode = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH)
 
 // ---------------------------------------------------------------- customer
@@ -48,6 +49,154 @@ export function CompletionCodeCard({ order }: { order: Order }) {
         e o Washer recebe pelo trabalho.
       </p>
     </Card>
+  )
+}
+
+// ---------------------------------------------------------------- before/after photos
+
+const BEFORE_STATUSES: Order['status'][] = ['requested', 'accepted', 'onTheWay', 'arrived']
+
+/**
+ * Before photos (customer, until the wash starts) and after photos (Washer,
+ * while washing or once done): evidence in case of a complaint. The API keeps
+ * them forever and stamps the upload time itself.
+ */
+export function ServicePhotosCard({ order, viewer }: { order: Order; viewer: 'customer' | 'washer' }) {
+  const stage = viewer === 'customer' ? 'before' : 'after'
+  const open = viewer === 'customer' ? BEFORE_STATUSES.includes(order.status) : order.status === 'washing' || order.status === 'completed'
+  if (order.photos.length === 0 && !open) return null
+  // Photos from before multi-car orders have no car: they belong to the first one.
+  const carOf = (p: ServicePhoto) => p.orderItemId ?? order.items[0]?.id
+
+  return (
+    <Card className="space-y-4">
+      <p className="flex items-center gap-2 font-semibold">
+        <Camera className="size-4 text-primary dark:text-primary-light" /> Fotos do serviço
+      </p>
+      {open && (
+        <p className="flex gap-2 rounded-[var(--radius-control)] bg-warning/15 px-3 py-2.5 text-sm">
+          <Info className="mt-0.5 size-4 shrink-0 text-warning" />
+          {viewer === 'customer'
+            ? 'Opcional: sem fotos de antes, você não terá como provar o estado do carro se precisar reclamar.'
+            : 'Opcional: sem fotos de depois, você não terá como provar o serviço feito se o cliente reclamar.'}
+        </p>
+      )}
+      {order.items.map((item) => (
+        <CarPhotos
+          key={item.id}
+          orderId={order.id}
+          itemId={item.id}
+          title={order.items.length > 1 ? `${item.vehicle ? `${vehicleDisplayName(item.vehicle)} · ${item.vehicle.plate}` : 'Carro'}` : undefined}
+          photos={order.photos.filter((p) => carOf(p) === item.id)}
+          stage={stage}
+          open={open}
+        />
+      ))}
+      {open && (
+        <p className="text-xs text-muted">
+          Até {MAX_STAGE_PHOTOS} fotos {stage === 'before' ? 'de antes' : 'de depois'} por carro (JPG, PNG ou WebP, {MAX_PHOTO_MB} MB
+          cada). Depois de enviadas, as fotos não podem ser trocadas nem apagadas.
+        </p>
+      )}
+    </Card>
+  )
+}
+
+/** Photos of one car of the order, and the picker for the viewer's stage. */
+function CarPhotos({
+  orderId,
+  itemId,
+  title,
+  photos,
+  stage,
+  open,
+}: {
+  orderId: string
+  itemId: string
+  title?: string
+  photos: ServicePhoto[]
+  stage: 'before' | 'after'
+  open: boolean
+}) {
+  const add = useAddServicePhotos(orderId)
+  const [files, setFiles] = useState<File[]>([])
+  const [error, setError] = useState<string>()
+  const previews = usePreviews(files)
+
+  const sent = photos.filter((p) => p.stage === stage)
+  const room = MAX_STAGE_PHOTOS - sent.length - files.length
+  const canAdd = open && MAX_STAGE_PHOTOS - sent.length > 0
+  if (photos.length === 0 && !canAdd) return null
+
+  const pick = (list: FileList | null) => {
+    if (!list) return
+    const picked = [...files, ...Array.from(list)]
+    const tooBig = picked.find((f) => f.size > MAX_PHOTO_MB * 1024 * 1024)
+    if (tooBig) return setError(`"${tooBig.name}" tem mais de ${MAX_PHOTO_MB} MB.`)
+    if (picked.length > MAX_STAGE_PHOTOS - sent.length) return setError(`Cabem mais ${MAX_STAGE_PHOTOS - sent.length} fotos.`)
+    setError(undefined)
+    setFiles(picked)
+  }
+  const send = () => {
+    const form = new FormData()
+    form.append('itemId', itemId)
+    files.forEach((f) => form.append('photos', f))
+    add.mutate(form, { onSuccess: () => setFiles([]) })
+  }
+
+  return (
+    <div className={cx('space-y-3', title && 'border-t border-border pt-4')}>
+      {title && <p className="text-sm font-semibold">{title}</p>}
+      <PhotoGroup title="Antes" photos={photos.filter((p) => p.stage === 'before')} />
+      <PhotoGroup title="Depois" photos={photos.filter((p) => p.stage === 'after')} />
+      {canAdd && (
+        <>
+          <div className="flex flex-wrap gap-2">
+            {previews.map((url, i) => (
+              <div key={url} className="relative">
+                <img src={url} alt={`Foto ${i + 1} a enviar`} className="size-20 rounded-[8px] border border-border object-cover" />
+                <button
+                  type="button"
+                  aria-label={`Remover foto ${i + 1}`}
+                  onClick={() => setFiles(files.filter((_, j) => j !== i))}
+                  className="absolute -top-2 -right-2 grid size-6 cursor-pointer place-items-center rounded-full bg-ink text-white"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            ))}
+            {room > 0 && (
+              <>
+                <PhotoPicker capture icon={<Camera className="size-5" />} label="Tirar foto" onPick={pick} />
+                <PhotoPicker icon={<ImagePlus className="size-5" />} label="Galeria" onPick={pick} />
+              </>
+            )}
+          </div>
+          {(error || add.isError) && (
+            <p role="alert" className="text-sm text-error">
+              {error ?? errorMessage(add.error)}
+            </p>
+          )}
+          {files.length > 0 && (
+            <Button block size="md" loading={add.isPending} onClick={send}>
+              Enviar {files.length} {files.length === 1 ? 'foto' : 'fotos'}
+            </Button>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+function PhotoGroup({ title, photos }: { title: string; photos: ServicePhoto[] }) {
+  if (photos.length === 0) return null
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium">
+        {title} <span className="font-normal text-muted">· enviadas em {fmt.dateTime(photos[photos.length - 1]!.createdAt)}</span>
+      </p>
+      <PhotoStrip photos={photos.map((p) => p.url)} size="lg" />
+    </div>
   )
 }
 

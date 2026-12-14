@@ -1,17 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, Navigate } from '@tanstack/react-router'
 import { Car, ChevronRight, Clock, MapPin, Star } from 'lucide-react'
-import { OrderStatusBadge } from '~/components/domain'
+import { OrderItemsList, OrderStatusBadge, ResponseDeadline } from '~/components/domain'
 import { useToast } from '~/components/providers'
 import { Button, EmptyState, ErrorState, PageHeader, SectionHeader, Skeleton, Switch } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
-import { isActiveStatus, vehicleDisplayName, type Order } from '~/lib/models'
+import { isActiveStatus, orderTitle, vehicleDisplayName, type Order } from '~/lib/models'
 import {
   availableJobsQuery,
   earningsQuery,
   useAcceptJob,
   useSetAvailability,
+  walletQuery,
   washerJobsQuery,
   washerProfileQuery,
 } from '~/lib/queries'
@@ -26,14 +27,18 @@ function WasherHomePage() {
   const toast = useToast()
   const profile = useQuery(washerProfileQuery)
   const jobs = useQuery({ ...washerJobsQuery, refetchInterval: 15_000 })
-  const available = useQuery({ ...availableJobsQuery, refetchInterval: 10_000 })
+  // Without a Pix key the API refuses the list (and accepting): send them to add one.
+  const available = useQuery({ ...availableJobsQuery, refetchInterval: 10_000, enabled: profile.data?.hasPixKey === true })
   const earnings = useQuery(earningsQuery)
+  const wallet = useQuery({ ...walletQuery, enabled: profile.data?.hasPixKey === true })
   const setAvailability = useSetAvailability()
   const accept = useAcceptJob()
 
   const active = jobs.data?.filter((o) => isActiveStatus(o.status)) ?? []
   const history = jobs.data?.filter((o) => !isActiveStatus(o.status)).slice(0, 5) ?? []
   const isAvailable = profile.data?.isAvailable ?? false
+
+  if (profile.data && !profile.data.hasPixKey) return <Navigate to="/washer/wallet" replace />
 
   return (
     <div className="space-y-8">
@@ -71,7 +76,12 @@ function WasherHomePage() {
         ) : (
           <>
             <Stat label="Ganho total" value={fmt.currency(earnings.data.totalEarned)} />
-            <Stat label="A receber" value={fmt.currency(earnings.data.totalPending)} />
+            <Link to="/washer/wallet" className="block rounded-[var(--radius-card)] hover:opacity-90">
+              <Stat
+                label="Na carteira · ver"
+                value={wallet.data ? fmt.currency(wallet.data.balanceCents / 100) : '—'}
+              />
+            </Link>
             <Stat label="Serviços concluídos" value={String(earnings.data.completedOrders)} />
             <Stat label="Taxa da plataforma" value={fmt.currency(earnings.data.totalPlatformFee)} />
           </>
@@ -158,7 +168,7 @@ function WasherHomePage() {
                   className="flex items-center gap-3 p-4 text-sm hover:bg-border/40"
                 >
                   <span className="flex-1">
-                    <span className="block font-medium">{order.service?.name}</span>
+                    <span className="block font-medium">{orderTitle(order)}</span>
                     <span className="text-muted">{fmt.dateTime(order.scheduledAt)}</span>
                   </span>
                   <OrderStatusBadge status={order.status} />
@@ -186,25 +196,34 @@ function JobSummary({ order }: { order: Order }) {
   return (
     <div>
       <div className="flex items-start justify-between gap-2">
-        <p className="font-semibold">{order.service?.name ?? 'Lavagem'}</p>
+        <p className="font-semibold">{orderTitle(order)}</p>
         <OrderStatusBadge status={order.status} />
       </div>
-      {order.addOns.length > 0 && (
-        <p className="text-sm text-muted">+ {order.addOns.map((a) => a.name).join(', ')}</p>
+      {order.items.length > 1 ? (
+        <div className="mt-2 text-sm">
+          <OrderItemsList order={order} />
+        </div>
+      ) : (
+        order.addOns.length > 0 && <p className="text-sm text-muted">+ {order.addOns.map((a) => a.name).join(', ')}</p>
       )}
       <ul className="mt-3 space-y-1.5 text-sm text-muted">
         <li className="flex items-center gap-2">
-          <Clock className="size-4 shrink-0" /> {fmt.dateTime(order.scheduledAt)}
+          <Clock className="size-4 shrink-0" /> {order.kind === 'on_demand' ? 'Agora' : fmt.dateTime(order.scheduledAt)}
         </li>
-        <li className="flex items-center gap-2">
-          <Car className="size-4 shrink-0" />
-          {order.vehicle ? `${vehicleDisplayName(order.vehicle)} · ${order.vehicle.color}` : '—'}
-        </li>
+        {order.items.length <= 1 && (
+          <li className="flex items-center gap-2">
+            <Car className="size-4 shrink-0" />
+            {order.vehicle ? `${vehicleDisplayName(order.vehicle)} · ${order.vehicle.color}` : '—'}
+          </li>
+        )}
         <li className="flex items-center gap-2">
           <MapPin className="size-4 shrink-0" />
           {order.address ? `${order.address.district}, ${order.address.city}` : '—'}
         </li>
       </ul>
+      <div className="mt-3">
+        <ResponseDeadline order={order} viewer="washer" />
+      </div>
     </div>
   )
 }

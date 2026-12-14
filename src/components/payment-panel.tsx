@@ -9,6 +9,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ApiError, errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
 import {
+  isClosedStatus,
   ONLINE_PAYMENT_METHODS,
   paymentMethodLabel,
   type OnlinePaymentMethod,
@@ -29,7 +30,7 @@ const methodIcon = { creditCard: CreditCard, pix: QrCode } as const
 
 /** True when the order is paid online and still has something to pay. */
 export const needsOnlinePayment = (order: Order) =>
-  order.paymentMethod !== 'cash' && order.status !== 'cancelled' && order.paymentStatus !== 'paid' && order.paymentStatus !== 'refunded'
+  order.paymentMethod !== 'cash' && !isClosedStatus(order.status) && order.paymentStatus !== 'paid' && order.paymentStatus !== 'refunded'
 
 export function PaymentPanel({ order, autoStart = false }: { order: Order; autoStart?: boolean }) {
   const qc = useQueryClient()
@@ -68,7 +69,7 @@ export function PaymentPanel({ order, autoStart = false }: { order: Order; autoS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoStart, stripeReady, paid, payment.isFetched])
 
-  if (order.paymentMethod === 'cash' || order.status === 'cancelled') return null
+  if (order.paymentMethod === 'cash' || isClosedStatus(order.status)) return null
 
   if (paid) {
     return (

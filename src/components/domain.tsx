@@ -1,5 +1,6 @@
 // Domain widgets: ports of order_card, order_status_timeline, service_card.
 import { Link } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import {
   Car,
   Check,
@@ -17,11 +18,16 @@ import {
 } from 'lucide-react'
 import { fmt } from '~/lib/format'
 import {
+  isClosedStatus,
+  itemServiceLabel,
   ORDER_PROGRESSION,
+  orderTitle,
+  orderVehicles,
   orderStatusLabel,
   statusProgressIndex,
   statusTone,
   vehicleDisplayName,
+  vehicleTypeInfo,
   type Order,
   type OrderStatus,
   type WashService,
@@ -40,7 +46,7 @@ export const iconFor = (name: string) => serviceIcons[name] ?? Sparkles
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   const icon =
-    status === 'completed' ? <CircleCheck /> : status === 'cancelled' ? <OctagonX /> : <LoaderCircle />
+    status === 'completed' ? <CircleCheck /> : isClosedStatus(status) ? <OctagonX /> : <LoaderCircle />
   return (
     <Badge tone={statusTone(status)} icon={icon}>
       {orderStatusLabel[status]}
@@ -61,12 +67,10 @@ export function OrderCard({ order }: { order: Order }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <p className="truncate font-semibold">{order.service?.name ?? 'Lavagem'}</p>
+            <p className="truncate font-semibold">{orderTitle(order)}</p>
             <OrderStatusBadge status={order.status} />
           </div>
-          <p className="truncate text-sm text-muted">
-            {order.vehicle ? `${vehicleDisplayName(order.vehicle)} · ${order.vehicle.plate}` : '—'}
-          </p>
+          <p className="truncate text-sm text-muted">{orderVehicles(order)}</p>
           <div className="mt-3 flex items-center justify-between text-sm">
             <span className="flex items-center gap-1.5 text-muted">
               <Clock className="size-4" />
@@ -83,14 +87,43 @@ export function OrderCard({ order }: { order: Order }) {
   )
 }
 
+/** Every car of the order with its service; detail adds color and type. */
+export function OrderItemsList({ order, detail, prices }: { order: Order; detail?: boolean; prices?: boolean }) {
+  return (
+    <ul className="space-y-2">
+      {order.items.map((item) => (
+        <li key={item.id} className="flex items-start gap-2">
+          <Car className="mt-0.5 size-4 shrink-0 text-primary dark:text-primary-light" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">
+              {item.vehicle
+                ? [
+                    vehicleDisplayName(item.vehicle),
+                    detail && item.vehicle.color,
+                    item.vehicle.plate,
+                    detail && vehicleTypeInfo[item.vehicle.type].label,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : 'Carro'}
+            </span>
+            <span className="block text-muted">{itemServiceLabel(item)}</span>
+          </span>
+          {prices && <span className="font-medium">{fmt.currency(item.price)}</span>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function OrderStatusTimeline({ status }: { status: OrderStatus }) {
-  if (status === 'cancelled') {
+  if (isClosedStatus(status)) {
     return (
       <div className="flex items-center gap-3 text-error">
         <span className="grid size-8 place-items-center rounded-full bg-error/12">
           <OctagonX className="size-4" />
         </span>
-        <span className="font-semibold">Pedido cancelado</span>
+        <span className="font-semibold">Pedido {status === 'expired' ? 'expirado' : 'cancelado'}</span>
       </div>
     )
   }
@@ -186,5 +219,40 @@ export function ServiceCard({
         </span>
       </div>
     </button>
+  )
+}
+
+/**
+ * Reply deadline of an order still waiting for a Washer: a live countdown for
+ * on-demand orders (minutes), the time for scheduled ones (1h or 24h).
+ */
+export function ResponseDeadline({ order, viewer }: { order: Order; viewer: 'customer' | 'washer' }) {
+  const [now, setNow] = useState(() => Date.now())
+  const onDemand = order.kind === 'on_demand'
+  const waiting = order.status === 'requested' && Boolean(order.respondBy)
+  useEffect(() => {
+    if (!waiting || !onDemand) return
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [waiting, onDemand])
+  if (!waiting) return null
+
+  const left = Math.max(0, new Date(order.respondBy!).getTime() - now)
+  const clock = `${Math.floor(left / 60_000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`
+  const unpaid = onDemand && order.paymentStatus !== 'paid'
+  const text = onDemand
+    ? viewer === 'washer'
+      ? `Lavagem imediata · aceite em ${clock}`
+      : unpaid
+        ? `Conclua o pagamento em ${clock} para chamarmos um Washer`
+        : `Procurando um Washer · ${clock}`
+    : viewer === 'washer'
+      ? `Confirme até ${fmt.dateTime(order.respondBy!)}`
+      : `O Washer tem até ${fmt.dateTime(order.respondBy!)} para confirmar`
+
+  return (
+    <p role="timer" aria-live="off" className="flex items-center gap-2 text-sm font-medium text-warning">
+      <Clock className="size-4 shrink-0" /> {text}
+    </p>
   )
 }
