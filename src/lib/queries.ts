@@ -18,6 +18,11 @@ import type {
   EarningsSummary,
   OnlinePaymentMethod,
   Order,
+  PayoutPreview,
+  PayoutStatus,
+  PixKeyType,
+  WalletPayout,
+  WalletSummary,
   OrderStatus,
   Payment,
   PaymentIntentResponse,
@@ -368,6 +373,35 @@ export function useAddServicePhotos(id: string) {
   })
 }
 
+export const walletQuery = queryOptions({
+  queryKey: [...keys.washer, 'wallet'],
+  queryFn: () => api.get<WalletSummary>('provider/wallet'),
+})
+
+export const payoutPreviewQuery = (amountCents: number) =>
+  queryOptions({
+    queryKey: [...keys.washer, 'wallet', 'preview', amountCents],
+    queryFn: () => api.get<PayoutPreview>(`provider/wallet/preview?amountCents=${amountCents}`),
+  })
+
+export const useSetPixKey = () =>
+  useWasherMutation((input: { keyType: PixKeyType; key: string; password: string }) =>
+    api.put<WalletSummary>('provider/pix-key', input),
+  )
+
+/** Manual withdrawal; the Idempotency-Key makes a double click one withdrawal. */
+export function useRequestPayout() {
+  const idem = useIdempotencyKey()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (amountCents: number) => api.post<WalletPayout>('provider/wallet/payouts', { amountCents }, idem.headers),
+    onSuccess: () => {
+      idem.renew()
+      qc.invalidateQueries({ queryKey: keys.washer })
+    },
+  })
+}
+
 export const sendWasherLocation = (id: string, lat: number, lng: number) =>
   api.post<Order>(`orders/${id}/location`, { lat, lng })
 
@@ -388,6 +422,21 @@ export function useReviewDispute() {
       qc.invalidateQueries({ queryKey: ['admin'] })
       qc.invalidateQueries({ queryKey: keys.orders })
     },
+  })
+}
+
+export const adminPayoutsQuery = (status: PayoutStatus | '') =>
+  queryOptions({
+    queryKey: ['admin', 'payouts', status] as const,
+    queryFn: () => api.get<WalletPayout[]>(`admin/payouts?status=${status}`),
+  })
+
+export function useSetPayoutStatus() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string; status: 'sent' | 'failed'; ref?: string; reason?: string }) =>
+      api.post<WalletPayout>(`admin/payouts/${id}/status`, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'payouts'] }),
   })
 }
 

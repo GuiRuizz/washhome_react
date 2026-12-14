@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { ArrowRight, Droplet, LocateFixed, Navigation } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { ServicePhotosCard, WasherCompletionCard } from '~/components/completion'
-import { OrderStatusBadge, OrderStatusTimeline } from '~/components/domain'
+import { OrderItemsList, OrderStatusBadge, OrderStatusTimeline } from '~/components/domain'
 import { TrackingMap, type LatLng } from '~/components/map'
 import { useToast } from '~/components/providers'
 import { Badge, Button, Card, ErrorState, LoadingState, PageHeader } from '~/components/ui'
@@ -14,8 +14,6 @@ import {
   ORDER_PROGRESSION,
   orderStatusLabel,
   paymentMethodLabel,
-  vehicleDisplayName,
-  vehicleTypeInfo,
   type OrderStatus,
 } from '~/lib/models'
 import { orderQuery, sendWasherLocation, useAdvanceJob } from '~/lib/queries'
@@ -85,16 +83,9 @@ function WasherJobPage() {
 
           <Card>
             <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[140px_1fr]">
-              <dt className="text-muted">Serviço</dt>
-              <dd className="font-medium">
-                {o.service?.name}
-                {o.addOns.length > 0 && ` + ${o.addOns.map((a) => a.name).join(', ')}`}
-              </dd>
-              <dt className="text-muted">Veículo</dt>
-              <dd className="font-medium">
-                {o.vehicle
-                  ? `${vehicleDisplayName(o.vehicle)} · ${o.vehicle.color} · ${o.vehicle.plate} · ${vehicleTypeInfo[o.vehicle.type].label}`
-                  : '—'}
+              <dt className="text-muted">{o.items.length > 1 ? `${o.items.length} carros` : 'Carro'}</dt>
+              <dd>
+                <OrderItemsList order={o} detail />
               </dd>
               <dt className="text-muted">Agendado para</dt>
               <dd className="font-medium">{o.kind === 'on_demand' ? 'Agora (lavagem imediata)' : fmt.dateTime(o.scheduledAt)}</dd>

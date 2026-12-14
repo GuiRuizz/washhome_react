@@ -6,7 +6,7 @@ import { OrderStatusBadge, ServiceCard } from '~/components/domain'
 import { Avatar, Button, Card, Dialog, ErrorState, Progress, SectionHeader, Skeleton, Waterline, cx } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
-import { isActiveStatus, shortAddress, statusProgressIndex, type Order } from '~/lib/models'
+import { isActiveStatus, orderTitle, shortAddress, statusProgressIndex, type Order } from '~/lib/models'
 import { calculatePrice } from '~/lib/pricing'
 import { addressesQuery, catalogQuery, ordersQuery } from '~/lib/queries'
 
@@ -190,7 +190,7 @@ function ActiveOrderCard({ order }: { order: Order }) {
         <OrderStatusBadge status={order.status} />
         <span className="text-xs font-medium text-muted">{fmt.shortId(order.id)}</span>
       </div>
-      <p className="mt-4 font-semibold">{order.service?.name}</p>
+      <p className="mt-4 font-semibold">{orderTitle(order)}</p>
       <p className="text-sm text-muted">{fmt.dateTime(order.scheduledAt)}</p>
       <Progress className="mt-5" value={(statusProgressIndex(order.status) + 1) / 6} />
       <span className="mt-4 inline-flex items-center gap-1.5 font-semibold text-primary dark:text-primary-light">

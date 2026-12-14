@@ -1,6 +1,20 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router'
-import { ChartColumn, ClipboardList, House, Package, Plus, ShieldCheck, ShoppingBag, Store, Truck, User, Wrench } from 'lucide-react'
+import {
+  Banknote,
+  ChartColumn,
+  ClipboardList,
+  House,
+  Package,
+  Plus,
+  ShieldCheck,
+  ShoppingBag,
+  Store,
+  Truck,
+  User,
+  Wallet,
+  Wrench,
+} from 'lucide-react'
 import { useEffect } from 'react'
 import { Avatar, Logo } from '~/components/ui'
 import { setUnauthorizedHandler } from '~/lib/api'
@@ -31,12 +45,14 @@ const navByRole: Record<Role, ReadonlyArray<{ to: string; label: string; icon: t
   ],
   provider: [
     { to: '/washer', label: 'Serviços', icon: Wrench },
+    { to: '/washer/wallet', label: 'Carteira', icon: Wallet },
     { to: '/store', label: 'Loja', icon: ShoppingBag },
     profileItem,
   ],
   admin: [
     { to: '/admin', label: 'Painel', icon: ChartColumn },
     { to: '/admin/disputes', label: 'Análises', icon: ShieldCheck },
+    { to: '/admin/payouts', label: 'Repasses', icon: Banknote },
     { to: '/admin/store', label: 'Loja', icon: Store },
     profileItem,
   ],
@@ -49,7 +65,7 @@ const navByRole: Record<Role, ReadonlyArray<{ to: string; label: string; icon: t
 }
 
 /** Index pages are active only on themselves, not on their sub-pages. */
-const exactNav = new Set(['/admin', '/sponsor'])
+const exactNav = new Set(['/admin', '/sponsor', '/washer'])
 
 function AppLayout() {
   const { user } = Route.useRouteContext()

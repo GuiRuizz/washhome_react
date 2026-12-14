@@ -19,11 +19,15 @@ import {
 import { fmt } from '~/lib/format'
 import {
   isClosedStatus,
+  itemServiceLabel,
   ORDER_PROGRESSION,
+  orderTitle,
+  orderVehicles,
   orderStatusLabel,
   statusProgressIndex,
   statusTone,
   vehicleDisplayName,
+  vehicleTypeInfo,
   type Order,
   type OrderStatus,
   type WashService,
@@ -63,12 +67,10 @@ export function OrderCard({ order }: { order: Order }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <p className="truncate font-semibold">{order.service?.name ?? 'Lavagem'}</p>
+            <p className="truncate font-semibold">{orderTitle(order)}</p>
             <OrderStatusBadge status={order.status} />
           </div>
-          <p className="truncate text-sm text-muted">
-            {order.vehicle ? `${vehicleDisplayName(order.vehicle)} · ${order.vehicle.plate}` : '—'}
-          </p>
+          <p className="truncate text-sm text-muted">{orderVehicles(order)}</p>
           <div className="mt-3 flex items-center justify-between text-sm">
             <span className="flex items-center gap-1.5 text-muted">
               <Clock className="size-4" />
@@ -82,6 +84,35 @@ export function OrderCard({ order }: { order: Order }) {
         </div>
       </div>
     </Link>
+  )
+}
+
+/** Every car of the order with its service; detail adds color and type. */
+export function OrderItemsList({ order, detail, prices }: { order: Order; detail?: boolean; prices?: boolean }) {
+  return (
+    <ul className="space-y-2">
+      {order.items.map((item) => (
+        <li key={item.id} className="flex items-start gap-2">
+          <Car className="mt-0.5 size-4 shrink-0 text-primary dark:text-primary-light" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">
+              {item.vehicle
+                ? [
+                    vehicleDisplayName(item.vehicle),
+                    detail && item.vehicle.color,
+                    item.vehicle.plate,
+                    detail && vehicleTypeInfo[item.vehicle.type].label,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : 'Carro'}
+            </span>
+            <span className="block text-muted">{itemServiceLabel(item)}</span>
+          </span>
+          {prices && <span className="font-medium">{fmt.currency(item.price)}</span>}
+        </li>
+      ))}
+    </ul>
   )
 }
 

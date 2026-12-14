@@ -56,6 +56,7 @@ export function statusTone(status: OrderStatus): 'success' | 'error' | 'warning'
   return 'primary'
 }
 
+/** 'cash' only appears on old orders: new orders are paid online. */
 export const PAYMENT_METHODS = ['pix', 'creditCard', 'cash'] as const
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 
@@ -213,6 +214,8 @@ export interface Washer {
   lng: number
   isAvailable: boolean
   isVerified: boolean
+  /** Only on the Washer's own profile: without a Pix key they can't work. */
+  hasPixKey?: boolean
 }
 
 export interface OrderAddOn {
@@ -284,14 +287,31 @@ export type OrderKind = 'scheduled' | 'on_demand'
 export interface ServicePhoto {
   id: string
   stage: 'before' | 'after'
+  /** The car in the photo (missing on photos from before multi-car orders). */
+  orderItemId?: string
   uploaderId: string
   url: string
   createdAt: string
 }
 
+/** At most this many cars per order (the API enforces it). */
+export const MAX_ORDER_ITEMS = 5
+
+/** One car of an order with its own service; price is before the coupon. */
+export interface OrderItem {
+  id: string
+  vehicle: Vehicle | null
+  service: WashService | null
+  addOns: OrderAddOn[]
+  price: number
+  priceCents: number
+}
+
 export interface Order {
   id: string
   customerId: string
+  /** Every car of the order; vehicle/service below repeat the first one. */
+  items: OrderItem[]
   kind: OrderKind
   /** While requested: when the order expires if no Washer accepts it. */
   respondBy?: string
@@ -331,11 +351,24 @@ export interface Order {
   customer?: { id: string; name: string; phone: string }
 }
 
+/** Order headline: its service, or how many cars it has. */
+export const orderTitle = (o: Pick<Order, 'items' | 'service'>) =>
+  o.items.length > 1 ? `Lavagem de ${o.items.length} carros` : (o.service?.name ?? 'Lavagem')
+
+/** The order's cars on one line. */
+export const orderVehicles = (o: Pick<Order, 'items' | 'vehicle'>) =>
+  o.items.length > 1
+    ? o.items.map((i) => (i.vehicle ? vehicleDisplayName(i.vehicle) : 'Carro')).join(', ')
+    : o.vehicle
+      ? `${vehicleDisplayName(o.vehicle)} · ${o.vehicle.plate}`
+      : '—'
+
+/** One car's service and add-ons, e.g. "Lavagem Completa + Limpeza de motor". */
+export const itemServiceLabel = (i: OrderItem) => [i.service?.name ?? 'Serviço', ...i.addOns.map((a) => a.name)].join(' + ')
+
 export interface CreateOrderInput {
-  vehicleId: string
+  items: { vehicleId: string; serviceId: string; addOnIds: string[] }[]
   addressId: string
-  serviceId: string
-  addOnIds: string[]
   /** Omitted for on-demand orders. */
   scheduledAt?: string
   kind: OrderKind
@@ -395,6 +428,78 @@ export interface EarningsSummary {
   completedOrders: number
   currency: string
   payments: EarningsItem[]
+}
+
+// ---------------------------------------------------------------- Wallet
+
+export type PixKeyType = 'cpf' | 'cnpj' | 'email' | 'phone' | 'random'
+
+export const pixKeyTypeLabel: Record<PixKeyType, string> = {
+  cpf: 'CPF',
+  cnpj: 'CNPJ',
+  email: 'E-mail',
+  phone: 'Celular',
+  random: 'Chave aleatória',
+}
+
+export type WalletEntryKind = 'service_credit' | 'payout' | 'payout_fee' | 'payout_reversal' | 'adjustment'
+
+export interface WalletEntry {
+  id: string
+  kind: WalletEntryKind
+  amountCents: number
+  availableAt: string
+  orderId?: string
+  payoutId?: string
+  note: string
+  createdAt: string
+}
+
+export type PayoutStatus = 'pending' | 'sent' | 'failed'
+
+export interface WalletPayout {
+  id: string
+  providerId: string
+  kind: 'auto' | 'manual'
+  status: PayoutStatus
+  amountCents: number
+  feeCents: number
+  netCents: number
+  pixKeyType: PixKeyType
+  pixKey: string
+  retryOf?: string
+  providerRef: string
+  failureReason: string
+  sentAt?: string
+  failedAt?: string
+  createdAt: string
+  provider?: { id: string; name: string; email: string; phone: string }
+}
+
+/** All amounts in cents. */
+export interface WalletSummary {
+  balanceCents: number
+  availableCents: number
+  pendingCents: number
+  hasPixKey: boolean
+  pixKeyType: PixKeyType | ''
+  /** Masked. */
+  pixKey: string
+  freeWithdrawalsLeft: number
+  freeWithdrawalsPerWeek: number
+  withdrawalFeePercent: number
+  minWithdrawalCents: number
+  weekStartsAt: string
+  nextAutoPayoutAt: string
+  entries: WalletEntry[]
+  payouts: WalletPayout[]
+}
+
+export interface PayoutPreview {
+  amountCents: number
+  feeCents: number
+  netCents: number
+  freeWithdrawalsLeft: number
 }
 
 // ---------------------------------------------------------------- Admin
