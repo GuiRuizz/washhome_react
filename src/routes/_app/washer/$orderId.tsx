@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { ArrowRight, Droplet, LocateFixed, Navigation } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { WasherCompletionCard } from '~/components/completion'
+import { ServicePhotosCard, WasherCompletionCard } from '~/components/completion'
 import { OrderStatusBadge, OrderStatusTimeline } from '~/components/domain'
 import { TrackingMap, type LatLng } from '~/components/map'
 import { useToast } from '~/components/providers'
@@ -97,7 +97,7 @@ function WasherJobPage() {
                   : '—'}
               </dd>
               <dt className="text-muted">Agendado para</dt>
-              <dd className="font-medium">{fmt.dateTime(o.scheduledAt)}</dd>
+              <dd className="font-medium">{o.kind === 'on_demand' ? 'Agora (lavagem imediata)' : fmt.dateTime(o.scheduledAt)}</dd>
               <dt className="text-muted">Pagamento</dt>
               <dd className="font-medium">
                 {paymentMethodLabel[o.paymentMethod]} · {fmt.currency(o.total)}
@@ -114,6 +114,7 @@ function WasherJobPage() {
 
         <div className="space-y-4">
           {o.status === 'washing' && <WasherCompletionCard order={o} />}
+          <ServicePhotosCard order={o} viewer="washer" />
           {label && next && (
             <Card className="space-y-3">
               <Button

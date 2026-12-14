@@ -2,14 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { MessageCircle, Phone, Search, Star } from 'lucide-react'
 import { useState } from 'react'
-import { CompletionCodeCard } from '~/components/completion'
-import { OrderStatusBadge, OrderStatusTimeline } from '~/components/domain'
+import { CompletionCodeCard, ServicePhotosCard } from '~/components/completion'
+import { OrderStatusBadge, OrderStatusTimeline, ResponseDeadline } from '~/components/domain'
 import { TrackingMap } from '~/components/map'
 import { useToast } from '~/components/providers'
 import { Avatar, Button, Card, ConfirmDialog, ErrorState, LoadingState, PageHeader, Progress } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
-import { isActiveStatus, ORDER_PROGRESSION, statusProgressIndex, type Order } from '~/lib/models'
+import { isActiveStatus, isClosedStatus, ORDER_PROGRESSION, paymentStateLabel, statusProgressIndex, type Order } from '~/lib/models'
 import { orderQuery, useCancelOrder } from '~/lib/queries'
 
 const POLL_MS = 5_000
@@ -41,7 +41,7 @@ function TrackingPage() {
   if (order.isError) return <ErrorState message={errorMessage(order.error)} onRetry={() => order.refetch()} />
 
   const o = order.data
-  const progress = o.status === 'cancelled' ? 1 : (statusProgressIndex(o.status) + 1) / ORDER_PROGRESSION.length
+  const progress = isClosedStatus(o.status) ? 1 : (statusProgressIndex(o.status) + 1) / ORDER_PROGRESSION.length
   const canCancel = o.status === 'requested' || o.status === 'accepted'
   const washerPos = washerPosition(o)
 
@@ -57,7 +57,9 @@ function TrackingPage() {
               <OrderStatusBadge status={o.status} />
             </div>
             <Progress className="mt-4 h-2" value={progress} />
-            <p className="mt-3 text-sm text-muted">Chegada prevista: {fmt.dateTime(o.scheduledAt)}</p>
+            <p className="mt-3 text-sm text-muted">
+              {o.kind === 'on_demand' ? 'Lavagem imediata' : `Chegada prevista: ${fmt.dateTime(o.scheduledAt)}`}
+            </p>
           </Card>
 
           {o.address && (
@@ -93,10 +95,19 @@ function TrackingPage() {
                   </Button>
                 </div>
               </>
-            ) : o.status === 'cancelled' ? (
-              <p className="text-sm text-muted">
-                Pedido cancelado{o.cancellationReason ? `: ${o.cancellationReason}` : '.'}
-              </p>
+            ) : isClosedStatus(o.status) ? (
+              <div className="space-y-1 text-sm">
+                <p className="font-semibold">
+                  Pedido {o.status === 'expired' ? 'expirado' : 'cancelado'}
+                  {o.cancellationReason ? `: ${o.cancellationReason}` : '.'}
+                </p>
+                {(o.paymentStatus === 'refunded' || o.paymentStatus === 'cancelled') && (
+                  <p className="text-muted">
+                    Pagamento {paymentStateLabel[o.paymentStatus].toLowerCase()}
+                    {o.paymentStatus === 'refunded' ? ': o valor volta integralmente pela mesma forma de pagamento.' : ': nada foi cobrado.'}
+                  </p>
+                )}
+              </div>
             ) : (
               <div className="flex items-center gap-3">
                 <span className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
@@ -105,6 +116,9 @@ function TrackingPage() {
                 <div>
                   <p className="font-semibold">Procurando um Washer</p>
                   <p className="text-sm text-muted">Você será avisado assim que alguém aceitar.</p>
+                  <div className="mt-1">
+                    <ResponseDeadline order={o} viewer="customer" />
+                  </div>
                 </div>
               </div>
             )}
@@ -113,6 +127,7 @@ function TrackingPage() {
 
         <div className="space-y-4">
           <CompletionCodeCard order={o} />
+          <ServicePhotosCard order={o} viewer="customer" />
           <Card>
             <p className="mb-5 font-semibold">Linha do tempo</p>
             <OrderStatusTimeline status={o.status} />

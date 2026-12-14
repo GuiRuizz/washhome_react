@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Calendar, Car, Check, MapPin, Sparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { ResponseDeadline } from '~/components/domain'
 import { needsOnlinePayment, PaymentPanel } from '~/components/payment-panel'
 import { Button, Card, ErrorState, LoadingState } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
@@ -29,6 +30,9 @@ function BookingSuccessPage() {
       </div>
       <h1 className="font-display mt-8 text-3xl font-extrabold">Pedido confirmado</h1>
       <p className="mt-2 text-muted">Estamos procurando um Washer perto de você. Você será avisado quando ele aceitar.</p>
+      <div className="mt-3 flex justify-center">
+        <ResponseDeadline order={o} viewer="customer" />
+      </div>
 
       <Card className="mt-8 space-y-3 text-left">
         <div className="flex items-center justify-between text-sm">
@@ -37,7 +41,7 @@ function BookingSuccessPage() {
         </div>
         <Row icon={<Sparkles />} text={o.service?.name ?? '-'} />
         <Row icon={<Car />} text={o.vehicle ? `${vehicleDisplayName(o.vehicle)} · ${o.vehicle.plate}` : '-'} />
-        <Row icon={<Calendar />} text={fmt.dateTime(o.scheduledAt)} />
+        <Row icon={<Calendar />} text={o.kind === 'on_demand' ? 'Agora (lavagem imediata)' : fmt.dateTime(o.scheduledAt)} />
         <Row icon={<MapPin />} text={o.address ? shortAddress(o.address) : '-'} />
         <div className="flex items-center justify-between border-t border-border pt-3">
           <span className="text-sm text-muted">{paymentMethodLabel[o.paymentMethod]}</span>

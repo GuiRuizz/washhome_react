@@ -127,6 +127,21 @@ function DisputeCard({ dispute: d }: { dispute: CompletionDispute }) {
 
       <PhotoStrip photos={d.photos} size="lg" />
 
+      {(['before', 'after'] as const).map((stage) => {
+        const photos = o?.photos.filter((p) => p.stage === stage) ?? []
+        return (
+          <div key={stage} className="space-y-2">
+            <p className="text-sm font-medium">
+              Fotos de {stage === 'before' ? 'antes (cliente)' : 'depois (Washer)'}{' '}
+              <span className="font-normal text-muted">
+                {photos.length ? `· enviadas em ${fmt.dateTime(photos[photos.length - 1]!.createdAt)}` : '· nenhuma enviada'}
+              </span>
+            </p>
+            {photos.length > 0 && <PhotoStrip photos={photos.map((p) => p.url)} />}
+          </div>
+        )
+      })}
+
       {d.reviewNote && d.status !== 'pending' && (
         <p className="text-sm text-muted">
           Nota do suporte: <span className="text-fg">“{d.reviewNote}”</span>

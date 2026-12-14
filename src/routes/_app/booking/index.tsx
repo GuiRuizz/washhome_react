@@ -13,6 +13,7 @@ import {
   QrCode,
   Sparkles,
   Tag,
+  Zap,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { z } from 'zod'
@@ -53,6 +54,8 @@ import {
 
 const STEPS = ['Veículo', 'Serviço', 'Endereço', 'Data e horário', 'Resumo'] as const
 const DAYS_AHEAD = 14
+/** Slot value for an on-demand wash (a Washer comes as soon as one accepts). */
+const NOW = 'now'
 
 export const Route = createFileRoute('/_app/booking/')({
   validateSearch: z.object({
@@ -133,6 +136,14 @@ function BookingPage() {
         })
       : undefined
 
+  const onDemand = slot === NOW
+  const when = onDemand ? 'Agora (lavagem imediata)' : slot ? fmt.dateTime(slot) : undefined
+  // Cash can't be refunded if no Washer accepts in time, so "Agora" is paid online.
+  const paymentMethods = onDemand ? PAYMENT_METHODS.filter((m) => m !== 'cash') : PAYMENT_METHODS
+  useEffect(() => {
+    if (onDemand && paymentMethod === 'cash') setPaymentMethod('pix')
+  }, [onDemand, paymentMethod])
+
   const canContinue = [Boolean(vehicle), Boolean(service), Boolean(address), Boolean(slot), true][step]
 
   const applyCoupon = async () => {
@@ -164,7 +175,9 @@ function BookingPage() {
         serviceId: service.id,
         addOnIds,
         addressId: address.id,
-        scheduledAt: slot,
+        kind: onDemand ? 'on_demand' : 'scheduled',
+        scheduledAt: onDemand ? undefined : slot,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         paymentMethod,
         couponCode: coupon?.code,
         notes: notes.trim() || undefined,
@@ -331,7 +344,7 @@ function BookingPage() {
               <Card className="space-y-3">
                 <SummaryRow icon={<Car />} label="Veículo" value={vehicle ? vehicleDisplayName(vehicle) : '-'} />
                 <SummaryRow icon={<Sparkles />} label="Serviço" value={service?.name ?? '-'} />
-                <SummaryRow icon={<Calendar />} label="Quando" value={slot ? fmt.dateTime(slot) : '-'} />
+                <SummaryRow icon={<Calendar />} label="Quando" value={when ?? '-'} />
                 <SummaryRow icon={<MapPin />} label="Endereço" value={address ? shortAddress(address) : '-'} />
               </Card>
 
@@ -358,7 +371,7 @@ function BookingPage() {
 
               <h3 className="mt-6 mb-2 font-semibold">Forma de pagamento</h3>
               <div className="grid gap-2 sm:grid-cols-3">
-                {PAYMENT_METHODS.map((m) => (
+                {paymentMethods.map((m) => (
                   <OptionCard key={m} selected={m === paymentMethod} onClick={() => setPaymentMethod(m)}>
                     <span className="text-primary">{paymentIcons[m]}</span>
                     <span className="text-sm font-medium">{paymentMethodLabel[m]}</span>
@@ -388,7 +401,7 @@ function BookingPage() {
               {addOns.map((a) => (
                 <li key={a.id}>+ {a.name}</li>
               ))}
-              <li>{slot ? fmt.dateTime(slot) : 'Escolha o horário'}</li>
+              <li>{when ?? 'Escolha o horário'}</li>
             </ul>
             {breakdown && <PriceBreakdown breakdown={breakdown} />}
             <NavButtons
@@ -495,6 +508,25 @@ function DateTimeStep({
 
   return (
     <div className="space-y-6">
+      <button
+        type="button"
+        onClick={() => onSlotChange(NOW)}
+        aria-pressed={slot === NOW}
+        className={cx(
+          'flex w-full cursor-pointer items-center gap-3 rounded-[var(--radius-card)] border p-4 text-left transition',
+          slot === NOW ? 'border-primary bg-primary/10' : 'border-border bg-surface hover:border-primary/50',
+        )}
+      >
+        <Zap className="size-6 shrink-0 text-primary" />
+        <span>
+          <span className="block font-semibold">Agora</span>
+          <span className="block text-sm text-muted">
+            Chamamos os Washers disponíveis assim que o pagamento for confirmado. Se ninguém aceitar em 5 minutos, o
+            valor é estornado.
+          </span>
+        </span>
+      </button>
+      <p className="text-sm font-medium text-muted">Ou agende um horário:</p>
       <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
         {days.map(({ iso, date: d, isSunday }) => (
           <button

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Car, ChevronRight, Clock, MapPin, Star } from 'lucide-react'
-import { OrderStatusBadge } from '~/components/domain'
+import { OrderStatusBadge, ResponseDeadline } from '~/components/domain'
 import { useToast } from '~/components/providers'
 import { Button, EmptyState, ErrorState, PageHeader, SectionHeader, Skeleton, Switch } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
@@ -194,7 +194,7 @@ function JobSummary({ order }: { order: Order }) {
       )}
       <ul className="mt-3 space-y-1.5 text-sm text-muted">
         <li className="flex items-center gap-2">
-          <Clock className="size-4 shrink-0" /> {fmt.dateTime(order.scheduledAt)}
+          <Clock className="size-4 shrink-0" /> {order.kind === 'on_demand' ? 'Agora' : fmt.dateTime(order.scheduledAt)}
         </li>
         <li className="flex items-center gap-2">
           <Car className="size-4 shrink-0" />
@@ -205,6 +205,9 @@ function JobSummary({ order }: { order: Order }) {
           {order.address ? `${order.address.district}, ${order.address.city}` : '—'}
         </li>
       </ul>
+      <div className="mt-3">
+        <ResponseDeadline order={order} viewer="washer" />
+      </div>
     </div>
   )
 }

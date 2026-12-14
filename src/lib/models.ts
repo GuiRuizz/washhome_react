@@ -23,7 +23,7 @@ export const ORDER_PROGRESSION = [
   'washing',
   'completed',
 ] as const
-export type OrderStatus = (typeof ORDER_PROGRESSION)[number] | 'cancelled'
+export type OrderStatus = (typeof ORDER_PROGRESSION)[number] | 'cancelled' | 'expired'
 
 export const orderStatusLabel: Record<OrderStatus, string> = {
   requested: 'Solicitado',
@@ -33,10 +33,14 @@ export const orderStatusLabel: Record<OrderStatus, string> = {
   washing: 'Lavando',
   completed: 'Concluído',
   cancelled: 'Cancelado',
+  expired: 'Expirado',
 }
 
+/** Cancelled by someone, or expired with no Washer (or payment) in time. */
+export const isClosedStatus = (status: OrderStatus) => status === 'cancelled' || status === 'expired'
+
 export function isActiveStatus(status: OrderStatus) {
-  return status !== 'completed' && status !== 'cancelled'
+  return status !== 'completed' && !isClosedStatus(status)
 }
 
 export function statusProgressIndex(status: OrderStatus) {
@@ -47,7 +51,7 @@ export function statusProgressIndex(status: OrderStatus) {
 /** Semantic tone used by badges: mirrors OrderStatus.color in Flutter. */
 export function statusTone(status: OrderStatus): 'success' | 'error' | 'warning' | 'primary' {
   if (status === 'completed') return 'success'
-  if (status === 'cancelled') return 'error'
+  if (isClosedStatus(status)) return 'error'
   if (status === 'requested') return 'warning'
   return 'primary'
 }
@@ -274,9 +278,24 @@ export interface PaymentIntentResponse {
 export const ONLINE_PAYMENT_METHODS = ['creditCard', 'pix'] as const satisfies readonly PaymentMethod[]
 export type OnlinePaymentMethod = (typeof ONLINE_PAYMENT_METHODS)[number]
 
+export type OrderKind = 'scheduled' | 'on_demand'
+
+/** Before (customer) or after (Washer) evidence photo; url is an API path. */
+export interface ServicePhoto {
+  id: string
+  stage: 'before' | 'after'
+  uploaderId: string
+  url: string
+  createdAt: string
+}
+
 export interface Order {
   id: string
   customerId: string
+  kind: OrderKind
+  /** While requested: when the order expires if no Washer accepts it. */
+  respondBy?: string
+  photos: ServicePhoto[]
   vehicle: Vehicle | null
   service: WashService | null
   addOns: OrderAddOn[]
@@ -317,7 +336,11 @@ export interface CreateOrderInput {
   addressId: string
   serviceId: string
   addOnIds: string[]
-  scheduledAt: string
+  /** Omitted for on-demand orders. */
+  scheduledAt?: string
+  kind: OrderKind
+  /** IANA zone, so the API counts "days ahead" in the customer's calendar. */
+  timeZone: string
   paymentMethod: PaymentMethod
   couponCode?: string
   notes?: string

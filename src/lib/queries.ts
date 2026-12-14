@@ -29,6 +29,7 @@ import type {
   VehicleInput,
   Washer,
 } from './models'
+import { isActiveStatus, isClosedStatus } from './models'
 
 export const keys = {
   session: ['session'] as const,
@@ -301,9 +302,9 @@ export type OrdersTab = 'active' | 'completed' | 'cancelled'
 
 export function filterOrders(orders: Order[], tab: OrdersTab) {
   const match: Record<OrdersTab, (s: OrderStatus) => boolean> = {
-    active: (s) => s !== 'completed' && s !== 'cancelled',
+    active: isActiveStatus,
     completed: (s) => s === 'completed',
-    cancelled: (s) => s === 'cancelled',
+    cancelled: isClosedStatus,
   }
   return orders.filter((o) => match[tab](o.status))
 }
@@ -354,6 +355,18 @@ export const useCompleteJob = (id: string) =>
 
 export const useOpenDispute = (id: string) =>
   useWasherMutation((form: FormData) => api.upload<CompletionDispute>(`orders/${id}/completion-dispute`, form))
+
+/** Before photos (customer) or after photos (Washer); returns the order. */
+export function useAddServicePhotos(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (form: FormData) => api.upload<Order>(`orders/${id}/photos`, form),
+    onSuccess: (order) => {
+      qc.setQueryData(keys.order(id), order)
+      qc.invalidateQueries({ queryKey: keys.orders })
+    },
+  })
+}
 
 export const sendWasherLocation = (id: string, lat: number, lng: number) =>
   api.post<Order>(`orders/${id}/location`, { lat, lng })

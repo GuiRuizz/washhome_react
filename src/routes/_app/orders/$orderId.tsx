@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { MapPinned, Printer, RotateCcw, Star } from 'lucide-react'
 import { useState } from 'react'
-import { OrderStatusBadge, OrderStatusTimeline } from '~/components/domain'
-import { CompletionCodeCard } from '~/components/completion'
+import { OrderStatusBadge, OrderStatusTimeline, ResponseDeadline } from '~/components/domain'
+import { CompletionCodeCard, ServicePhotosCard } from '~/components/completion'
 import { PaymentPanel } from '~/components/payment-panel'
 import { useToast } from '~/components/providers'
 import { Button, Card, Chip, Dialog, ErrorState, LoadingState, PageHeader, TextArea, cx } from '~/components/ui'
@@ -71,8 +71,10 @@ function OrderDetailPage() {
 
         <div className="space-y-4">
           <div className="space-y-4 print:hidden">
+            <ResponseDeadline order={o} viewer="customer" />
             <CompletionCodeCard order={o} />
             <PaymentPanel order={o} />
+            <ServicePhotosCard order={o} viewer="customer" />
           </div>
           <Card>
             <p className="mb-5 font-semibold">Linha do tempo</p>
@@ -115,12 +117,13 @@ function Receipt({ order: o }: { order: Order }) {
   const rows: Array<[string, string]> = [
     ['Serviço', o.service?.name ?? '-'],
     ['Veículo', o.vehicle ? `${vehicleDisplayName(o.vehicle)} · ${o.vehicle.plate}` : '-'],
-    ['Agendado para', fmt.dateTime(o.scheduledAt)],
+    [o.kind === 'on_demand' ? 'Solicitado para' : 'Agendado para', o.kind === 'on_demand' ? 'Agora (lavagem imediata)' : fmt.dateTime(o.scheduledAt)],
     ['Endereço', o.address ? fullAddress(o.address) : '-'],
     ['Washer', o.washer?.name ?? 'Aguardando'],
     ['Pagamento', `${paymentMethodLabel[o.paymentMethod]} · ${paymentStateLabel[o.paymentStatus] ?? o.paymentStatus}`],
   ]
   if (o.notes) rows.push(['Observações', o.notes])
+  if (o.cancellationReason) rows.push(['Motivo', o.cancellationReason])
 
   return (
     <div>
