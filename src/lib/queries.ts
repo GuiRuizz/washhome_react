@@ -183,8 +183,21 @@ export function useLogout() {
 export function useUpdateProfile() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (input: { name?: string; phone?: string; photoUrl?: string }) =>
-      api.patch<User>('users/me', input),
+    mutationFn: (input: { name?: string; phone?: string }) => api.patch<User>('users/me', input),
+    onSuccess: (user) => qc.setQueryData(keys.session, user),
+  })
+}
+
+/** Uploads (File) or removes (null) the profile photo. */
+export function useProfilePhoto() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (file: File | null) => {
+      if (!file) return api.delete<User>('users/me/photo')
+      const form = new FormData()
+      form.append('photo', file)
+      return api.put<User>('users/me/photo', form)
+    },
     onSuccess: (user) => qc.setQueryData(keys.session, user),
   })
 }

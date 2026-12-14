@@ -61,9 +61,12 @@ async function proxy(request: Request, splat: string) {
     return json({ data: { user: payload.data.user } }, upstream.status)
   }
 
+  // Only headers that describe the body; photos need their caching rules.
   const headers = new Headers()
-  const upstreamType = upstream.headers.get('content-type')
-  if (upstreamType) headers.set('Content-Type', upstreamType)
+  for (const name of ['content-type', 'cache-control', 'x-content-type-options']) {
+    const value = upstream.headers.get(name)
+    if (value) headers.set(name, value)
+  }
   return new Response(upstream.status === 204 ? null : await upstream.arrayBuffer(), {
     status: upstream.status,
     headers,

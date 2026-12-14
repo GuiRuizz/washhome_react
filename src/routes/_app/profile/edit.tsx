@@ -1,11 +1,11 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Image, Mail, Phone, User } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
+import { Camera, LoaderCircle, Mail, Phone, Trash2, User } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useToast } from '~/components/providers'
 import { Avatar, Button, PageHeader, TextField } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { masks, validate, validators } from '~/lib/format'
-import { useUpdateProfile } from '~/lib/queries'
+import { useProfilePhoto, useUpdateProfile } from '~/lib/queries'
 
 export const Route = createFileRoute('/_app/profile/edit')({
   head: () => ({ meta: [{ title: 'Editar perfil · Wash Home' }] }),
@@ -20,7 +20,6 @@ function ProfileEditPage() {
   const [values, setValues] = useState({
     name: user.name,
     phone: masks.phone(user.phone),
-    photoUrl: user.photoUrl ?? '',
   })
   const [errors, setErrors] = useState<Partial<typeof values>>({})
 
@@ -33,15 +32,6 @@ function ProfileEditPage() {
     const found = validate(values, {
       name: validators.name,
       phone: validators.phone,
-      photoUrl: (v) => {
-        if (!v.trim()) return
-        try {
-          const url = new URL(v.trim())
-          if (url.protocol !== 'https:' && url.protocol !== 'http:') return 'Informe uma URL válida'
-        } catch {
-          return 'Informe uma URL válida'
-        }
-      },
     })
     setErrors(found)
     if (Object.keys(found).length) return
@@ -49,7 +39,6 @@ function ProfileEditPage() {
       {
         name: values.name.trim(),
         phone: values.phone.replace(/\D/g, ''),
-        ...(values.photoUrl.trim() ? { photoUrl: values.photoUrl.trim() } : {}),
       },
       {
         onSuccess: () => {
@@ -64,7 +53,7 @@ function ProfileEditPage() {
     <div className="max-w-xl">
       <PageHeader title="Editar perfil" back="/profile" />
       <div className="mb-8 flex justify-center">
-        <Avatar name={values.name || user.name} photoUrl={values.photoUrl.trim() || undefined} size={96} />
+        <PhotoPicker name={values.name || user.name} photoUrl={user.photoUrl} />
       </div>
       <form onSubmit={submit} className="space-y-4" noValidate>
         <TextField label="Nome" icon={<User />} value={values.name} onChange={set('name')} error={errors.name} />
@@ -77,20 +66,87 @@ function ProfileEditPage() {
           onChange={set('phone', masks.phone)}
           error={errors.phone}
         />
-        <TextField
-          label="URL da foto (opcional)"
-          type="url"
-          icon={<Image />}
-          placeholder="https://..."
-          value={values.photoUrl}
-          onChange={set('photoUrl')}
-          error={errors.photoUrl}
-        />
         {update.isError && <p className="text-sm text-error">{errorMessage(update.error)}</p>}
         <Button type="submit" block loading={update.isPending}>
           Salvar
         </Button>
       </form>
+    </div>
+  )
+}
+
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024
+
+/** Profile photo: saved as soon as it is picked, apart from the form. */
+function PhotoPicker({ name, photoUrl }: { name: string; photoUrl?: string }) {
+  const router = useRouter()
+  const toast = useToast()
+  const photo = useProfilePhoto()
+  const input = useRef<HTMLInputElement>(null)
+  const [current, setCurrent] = useState(photoUrl)
+  const [preview, setPreview] = useState<string>()
+
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview)
+    },
+    [preview],
+  )
+
+  const save = (file: File | null) => {
+    photo.mutate(file, {
+      onSuccess: (user) => {
+        setCurrent(user.photoUrl)
+        // The layout reads the user from the route context: refresh it.
+        router.invalidate()
+        toast(file ? 'Foto atualizada' : 'Foto removida', 'success')
+      },
+      onSettled: () => setPreview(undefined),
+    })
+  }
+
+  const pick = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!PHOTO_TYPES.includes(file.type)) return toast('Escolha uma foto JPG, PNG ou WebP', 'error')
+    if (file.size > MAX_PHOTO_BYTES) return toast('A foto pode ter no máximo 5 MB', 'error')
+    setPreview(URL.createObjectURL(file))
+    save(file)
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <div className="relative">
+        <Avatar name={name} photoUrl={preview ?? current} size={96} />
+        {photo.isPending && (
+          <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white">
+            <LoaderCircle className="size-6 animate-spin" aria-label="Salvando foto" />
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
+          disabled={photo.isPending}
+          className="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full border-2 border-bg bg-primary text-white shadow-sm transition hover:bg-primary-dark focus-visible:ring-3 focus-visible:ring-primary/40 focus-visible:outline-none disabled:opacity-60"
+          aria-label={current ? 'Trocar foto' : 'Adicionar foto'}
+        >
+          <Camera className="size-4" />
+        </button>
+        <input ref={input} type="file" accept={PHOTO_TYPES.join(',')} className="sr-only" tabIndex={-1} aria-hidden onChange={pick} />
+      </div>
+      {current && !photo.isPending && (
+        <button
+          type="button"
+          onClick={() => save(null)}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-error"
+        >
+          <Trash2 className="size-3.5" />
+          Remover foto
+        </button>
+      )}
+      {photo.isError && <p className="text-sm text-error">{errorMessage(photo.error)}</p>}
     </div>
   )
 }

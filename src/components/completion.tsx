@@ -2,7 +2,7 @@
 // won't, the Washer sends photos and support decides.
 import { Camera, Check, Copy, ImagePlus, KeyRound, LifeBuoy, ShieldAlert, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { errorMessage } from '~/lib/api'
+import { errorMessage, mediaUrl } from '~/lib/api'
 import { fmt } from '~/lib/format'
 import { disputeStatusLabel, type CompletionDispute, type Order } from '~/lib/models'
 import { useCompleteJob, useOpenDispute } from '~/lib/queries'
@@ -169,7 +169,7 @@ export function PhotoStrip({ photos, size = 'sm' }: { photos: string[]; size?: '
       {photos.map((p, i) => (
         <a key={p} href={`/api/${p}`} target="_blank" rel="noreferrer" className="block">
           <img
-            src={`/api/${p}`}
+            src={mediaUrl(p)}
             alt={`Foto ${i + 1} do serviço`}
             loading="lazy"
             className={cx('rounded-[8px] border border-border object-cover', size === 'lg' ? 'size-28' : 'size-14')}
