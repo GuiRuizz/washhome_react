@@ -234,7 +234,44 @@ export interface Payment {
   status: PaymentState
   paidAt?: string
   refundedAt?: string
+  clientSecret?: string
 }
+
+export type DisputeStatus = 'pending' | 'approved' | 'rejected' | 'closed'
+
+export const disputeStatusLabel: Record<DisputeStatus, string> = {
+  pending: 'Em análise',
+  approved: 'Aprovada',
+  rejected: 'Recusada',
+  closed: 'Encerrada',
+}
+
+/** Washer's request to finish an order without the customer's code. */
+export interface CompletionDispute {
+  id: string
+  orderId: string
+  reason: string
+  /** API paths; load them through the BFF at /api/<path>. */
+  photos: string[]
+  status: DisputeStatus
+  reviewNote?: string
+  reviewedAt?: string
+  createdAt: string
+  order?: Order
+  washer?: { id: string; name: string; phone: string; photoUrl?: string }
+}
+
+/** POST /orders/:id/payment-intent */
+export interface PaymentIntentResponse {
+  payment: Payment
+  paymentIntentId?: string
+  clientSecret?: string
+  publishableKey?: string
+}
+
+/** Payment methods charged online through Stripe. */
+export const ONLINE_PAYMENT_METHODS = ['creditCard', 'pix'] as const satisfies readonly PaymentMethod[]
+export type OnlinePaymentMethod = (typeof ONLINE_PAYMENT_METHODS)[number]
 
 export interface Order {
   id: string
@@ -266,6 +303,12 @@ export interface Order {
   cancellationReason?: string
   review?: Review
   payment?: Payment
+  /** Customer only, while washing: the code the Washer needs to finish. */
+  completionCode?: string
+  /** Washer/admin only, while washing. 0 = locked, support review only. */
+  completionAttemptsLeft?: number
+  completionDispute?: CompletionDispute
+  customer?: { id: string; name: string; phone: string }
 }
 
 export interface CreateOrderInput {
@@ -288,6 +331,7 @@ export interface PageMeta {
 
 export interface AppConfig {
   stripeEnabled: boolean
+  stripePublishableKey: string
   googleEnabled: boolean
   paymentMethods: PaymentMethod[]
 }

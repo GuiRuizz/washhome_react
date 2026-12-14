@@ -22,6 +22,7 @@ import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as AppAddressesIndexRouteImport } from './routes/_app/addresses/index'
 import { Route as AppAddressesAddressIdRouteImport } from './routes/_app/addresses/$addressId'
 import { Route as AppAddressesNewRouteImport } from './routes/_app/addresses/new'
+import { Route as AppAdminDisputesRouteImport } from './routes/_app/admin_.disputes'
 import { Route as AppBookingIndexRouteImport } from './routes/_app/booking/index'
 import { Route as AppInfoKindRouteImport } from './routes/_app/info.$kind'
 import { Route as AppOrdersIndexRouteImport } from './routes/_app/orders/index'
@@ -97,6 +98,11 @@ const AppAddressesAddressIdRoute = AppAddressesAddressIdRouteImport.update({
 const AppAddressesNewRoute = AppAddressesNewRouteImport.update({
   id: '/addresses/new',
   path: '/addresses/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminDisputesRoute = AppAdminDisputesRouteImport.update({
+  id: '/admin_/disputes',
+  path: '/admin/disputes',
   getParentRoute: () => AppRoute,
 } as any)
 const AppBookingIndexRoute = AppBookingIndexRouteImport.update({
@@ -177,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/api/$': typeof ApiSplatRoute
   '/addresses/$addressId': typeof AppAddressesAddressIdRoute
   '/addresses/new': typeof AppAddressesNewRoute
+  '/admin/disputes': typeof AppAdminDisputesRoute
   '/info/$kind': typeof AppInfoKindRoute
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
   '/profile/edit': typeof AppProfileEditRoute
@@ -203,6 +210,7 @@ export interface FileRoutesByTo {
   '/api/$': typeof ApiSplatRoute
   '/addresses/$addressId': typeof AppAddressesAddressIdRoute
   '/addresses/new': typeof AppAddressesNewRoute
+  '/admin/disputes': typeof AppAdminDisputesRoute
   '/info/$kind': typeof AppInfoKindRoute
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
   '/profile/edit': typeof AppProfileEditRoute
@@ -232,6 +240,7 @@ export interface FileRoutesById {
   '/api/$': typeof ApiSplatRoute
   '/_app/addresses/$addressId': typeof AppAddressesAddressIdRoute
   '/_app/addresses/new': typeof AppAddressesNewRoute
+  '/_app/admin_/disputes': typeof AppAdminDisputesRoute
   '/_app/info/$kind': typeof AppInfoKindRoute
   '/_app/orders/$orderId': typeof AppOrdersOrderIdRoute
   '/_app/profile/edit': typeof AppProfileEditRoute
@@ -260,6 +269,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/addresses/$addressId'
     | '/addresses/new'
+    | '/admin/disputes'
     | '/info/$kind'
     | '/orders/$orderId'
     | '/profile/edit'
@@ -286,6 +296,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/addresses/$addressId'
     | '/addresses/new'
+    | '/admin/disputes'
     | '/info/$kind'
     | '/orders/$orderId'
     | '/profile/edit'
@@ -314,6 +325,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/_app/addresses/$addressId'
     | '/_app/addresses/new'
+    | '/_app/admin_/disputes'
     | '/_app/info/$kind'
     | '/_app/orders/$orderId'
     | '/_app/profile/edit'
@@ -430,6 +442,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAddressesNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin_/disputes': {
+      id: '/_app/admin_/disputes'
+      path: '/admin/disputes'
+      fullPath: '/admin/disputes'
+      preLoaderRoute: typeof AppAdminDisputesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/booking/': {
       id: '/_app/booking/'
       path: '/booking'
@@ -530,6 +549,7 @@ interface AppRouteChildren {
   AppServicesRoute: typeof AppServicesRoute
   AppAddressesAddressIdRoute: typeof AppAddressesAddressIdRoute
   AppAddressesNewRoute: typeof AppAddressesNewRoute
+  AppAdminDisputesRoute: typeof AppAdminDisputesRoute
   AppInfoKindRoute: typeof AppInfoKindRoute
   AppOrdersOrderIdRoute: typeof AppOrdersOrderIdRoute
   AppProfileEditRoute: typeof AppProfileEditRoute
@@ -552,6 +572,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppServicesRoute: AppServicesRoute,
   AppAddressesAddressIdRoute: AppAddressesAddressIdRoute,
   AppAddressesNewRoute: AppAddressesNewRoute,
+  AppAdminDisputesRoute: AppAdminDisputesRoute,
   AppInfoKindRoute: AppInfoKindRoute,
   AppOrdersOrderIdRoute: AppOrdersOrderIdRoute,
   AppProfileEditRoute: AppProfileEditRoute,

@@ -11,11 +11,15 @@ import type {
   AppConfig,
   Catalog,
   CepInfo,
+  CompletionDispute,
   CouponResult,
   CreateOrderInput,
   EarningsSummary,
+  OnlinePaymentMethod,
   Order,
   OrderStatus,
+  Payment,
+  PaymentIntentResponse,
   Review,
   StatsGroupBy,
   TimeSlot,
@@ -101,6 +105,21 @@ export const orderQuery = (id: string) =>
     queryKey: keys.order(id),
     queryFn: () => api.get<Order>(`orders/${id}`),
   })
+
+/** Order payment; the API refreshes an open Stripe intent before answering. */
+export const orderPaymentQuery = (orderId: string) =>
+  queryOptions({
+    queryKey: [...keys.order(orderId), 'payment'] as const,
+    queryFn: () => api.get<Payment>(`orders/${orderId}/payment`),
+    retry: false,
+  })
+
+export function useCreatePaymentIntent(orderId: string) {
+  return useMutation({
+    mutationFn: (method: OnlinePaymentMethod) =>
+      api.post<PaymentIntentResponse>(`orders/${orderId}/payment-intent`, { method }),
+  })
+}
 
 export const lookupCep = (cep: string) => api.get<CepInfo>(`cep/${cep.replace(/\D/g, '')}`)
 
@@ -305,10 +324,34 @@ export const useAcceptJob = () => useWasherMutation((id: string) => api.post<Ord
 
 export const useAdvanceJob = () => useWasherMutation((id: string) => api.post<Order>(`orders/${id}/advance`))
 
+export const useCompleteJob = (id: string) =>
+  useWasherMutation((code: string) => api.post<Order>(`orders/${id}/complete`, { code }))
+
+export const useOpenDispute = (id: string) =>
+  useWasherMutation((form: FormData) => api.upload<CompletionDispute>(`orders/${id}/completion-dispute`, form))
+
 export const sendWasherLocation = (id: string, lat: number, lng: number) =>
   api.post<Order>(`orders/${id}/location`, { lat, lng })
 
 // ---------------------------------------------------------------- Admin
+
+export const adminDisputesQuery = (status: 'pending' | 'all') =>
+  queryOptions({
+    queryKey: ['admin', 'disputes', status] as const,
+    queryFn: () => api.get<CompletionDispute[]>(`admin/disputes?status=${status}`),
+  })
+
+export function useReviewDispute() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, approve, note }: { id: string; approve: boolean; note: string }) =>
+      api.post<CompletionDispute>(`admin/disputes/${id}/${approve ? 'approve' : 'reject'}`, { note }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin'] })
+      qc.invalidateQueries({ queryKey: keys.orders })
+    },
+  })
+}
 
 export const adminStatsQuery = (from: string, to: string, groupBy: StatsGroupBy) =>
   queryOptions({

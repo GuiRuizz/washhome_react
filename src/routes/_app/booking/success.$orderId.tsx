@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Calendar, Car, Check, MapPin, Sparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { needsOnlinePayment, PaymentPanel } from '~/components/payment-panel'
 import { Button, Card, ErrorState, LoadingState } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
@@ -43,6 +44,12 @@ function BookingSuccessPage() {
           <span className="text-lg font-semibold">{fmt.currency(o.total)}</span>
         </div>
       </Card>
+
+      {needsOnlinePayment(o) && (
+        <div className="mt-4">
+          <PaymentPanel order={o} autoStart />
+        </div>
+      )}
 
       <div className="mt-8 space-y-2">
         <Link to="/tracking/$orderId" params={{ orderId: o.id }} className="block">

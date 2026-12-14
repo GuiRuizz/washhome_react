@@ -3,6 +3,8 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { MapPinned, Printer, RotateCcw, Star } from 'lucide-react'
 import { useState } from 'react'
 import { OrderStatusBadge, OrderStatusTimeline } from '~/components/domain'
+import { CompletionCodeCard } from '~/components/completion'
+import { PaymentPanel } from '~/components/payment-panel'
 import { useToast } from '~/components/providers'
 import { Button, Card, Chip, Dialog, ErrorState, LoadingState, PageHeader, TextArea, cx } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
@@ -68,6 +70,10 @@ function OrderDetailPage() {
         </div>
 
         <div className="space-y-4">
+          <div className="space-y-4 print:hidden">
+            <CompletionCodeCard order={o} />
+            <PaymentPanel order={o} />
+          </div>
           <Card>
             <p className="mb-5 font-semibold">Linha do tempo</p>
             <OrderStatusTimeline status={o.status} />
