@@ -29,16 +29,17 @@ export function setUnauthorizedHandler(handler: () => void) {
 }
 
 /** whole keeps the full envelope ({ data, meta }) instead of unwrapping data. */
-async function request<T>(method: string, path: string, body?: unknown, whole = false): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, whole = false, extraHeaders?: Record<string, string>): Promise<T> {
   let res: Response
   try {
     res = await fetch(`/api/${path.replace(/^\/+/, '')}`, {
       method,
       // FormData sets its own multipart boundary header.
-      headers:
-        body === undefined || body instanceof FormData
-          ? { Accept: 'application/json' }
-          : { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        ...(body === undefined || body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+        ...extraHeaders,
+      },
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
       credentials: 'same-origin',
     })
@@ -69,7 +70,7 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
-  post: <T>(path: string, body: unknown = {}) => request<T>('POST', path, body),
+  post: <T>(path: string, body: unknown = {}, headers?: Record<string, string>) => request<T>('POST', path, body, false, headers),
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   delete: <T = void>(path: string) => request<T>('DELETE', path),

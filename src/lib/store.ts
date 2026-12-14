@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-query'
 import { api } from './api'
 import { fmt } from './format'
+import { useIdempotencyKey } from './queries'
 import type { OnlinePaymentMethod, PaymentState, Role } from './models'
 
 // ---------------------------------------------------------------- types
@@ -367,10 +368,12 @@ export function useClearCart() {
 
 export function useCheckout() {
   const qc = useQueryClient()
+  const idem = useIdempotencyKey()
   return useMutation({
     mutationFn: (input: { addressId: string; paymentMethod: OnlinePaymentMethod }) =>
-      api.post<StoreCheckout>('store/checkout', input),
+      api.post<StoreCheckout>('store/checkout', input, idem.headers),
     onSuccess: (out) => {
+      idem.renew()
       qc.invalidateQueries({ queryKey: storeKeys.cart })
       qc.invalidateQueries({ queryKey: storeKeys.orders })
       qc.invalidateQueries({ queryKey: ['store', 'products'] })
