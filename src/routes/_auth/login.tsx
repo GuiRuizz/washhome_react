@@ -104,20 +104,6 @@ function LoginPage() {
           Criar conta
         </Link>
       </p>
-
-      <div className="mt-8 rounded-[var(--radius-card)] border border-dashed border-border p-4 text-sm text-muted">
-        <p className="font-medium text-fg">Conta de demonstração</p>
-        <p className="mt-1">
-          demo@washhome.com · 123456{' '}
-          <button
-            type="button"
-            className="cursor-pointer font-semibold text-primary hover:underline"
-            onClick={() => setValues({ email: 'demo@washhome.com', password: '123456' })}
-          >
-            Preencher
-          </button>
-        </p>
-      </div>
     </div>
   )
 }
