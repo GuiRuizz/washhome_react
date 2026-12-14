@@ -1,5 +1,6 @@
 // TanStack Query definitions: the web counterpart of the Flutter repositories
 // and Riverpod controllers (features/*/data/api_*.dart).
+import { useState } from 'react'
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchFipeBrands, fetchFipeModels } from '~/server/fipe'
 import { fetchSessionUser } from '~/server/session'
@@ -250,11 +251,22 @@ export function useDeleteAddress() {
 
 // ---------------------------------------------------------------- orders
 
+/**
+ * One Idempotency-Key per attempt: a retry after a lost response (or a double
+ * submit) returns the order already created; a new key comes after a success.
+ */
+export function useIdempotencyKey() {
+  const [key, setKey] = useState(() => crypto.randomUUID())
+  return { headers: { 'Idempotency-Key': key }, renew: () => setKey(crypto.randomUUID()) }
+}
+
 export function useCreateOrder() {
   const qc = useQueryClient()
+  const idem = useIdempotencyKey()
   return useMutation({
-    mutationFn: (input: CreateOrderInput) => api.post<Order>('orders', input),
+    mutationFn: (input: CreateOrderInput) => api.post<Order>('orders', input, idem.headers),
     onSuccess: (order) => {
+      idem.renew()
       qc.setQueryData(keys.order(order.id), order)
       qc.invalidateQueries({ queryKey: keys.orders })
     },

@@ -28,16 +28,18 @@ export function setUnauthorizedHandler(handler: () => void) {
   onUnauthorized = handler
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** whole keeps the full envelope ({ data, meta }) instead of unwrapping data. */
+async function request<T>(method: string, path: string, body?: unknown, whole = false, extraHeaders?: Record<string, string>): Promise<T> {
   let res: Response
   try {
     res = await fetch(`/api/${path.replace(/^\/+/, '')}`, {
       method,
       // FormData sets its own multipart boundary header.
-      headers:
-        body === undefined || body instanceof FormData
-          ? { Accept: 'application/json' }
-          : { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        ...(body === undefined || body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+        ...extraHeaders,
+      },
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
       credentials: 'same-origin',
     })
@@ -60,6 +62,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     throw new ApiError(capitalize(message), res.status, payload?.error?.code)
   }
 
+  if (whole) return payload as T
   return (payload && 'data' in payload ? payload.data : payload) as T
 }
 
@@ -67,11 +70,25 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
-  post: <T>(path: string, body: unknown = {}) => request<T>('POST', path, body),
+  post: <T>(path: string, body: unknown = {}, headers?: Record<string, string>) => request<T>('POST', path, body, false, headers),
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   delete: <T = void>(path: string) => request<T>('DELETE', path),
   upload: <T>(path: string, form: FormData) => request<T>('POST', path, form),
+  /** Paginated list: items plus page metadata. */
+  page: <T>(path: string) => request<Page<T>>('GET', path, undefined, true),
+}
+
+export interface PageMeta {
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
+export interface Page<T> {
+  data: T[]
+  meta: PageMeta
 }
 
 /**

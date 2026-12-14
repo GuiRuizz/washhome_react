@@ -23,19 +23,40 @@ import { Route as AppAddressesIndexRouteImport } from './routes/_app/addresses/i
 import { Route as AppAddressesAddressIdRouteImport } from './routes/_app/addresses/$addressId'
 import { Route as AppAddressesNewRouteImport } from './routes/_app/addresses/new'
 import { Route as AppAdminDisputesRouteImport } from './routes/_app/admin_.disputes'
+import { Route as AppAdminStoreRouteImport } from './routes/_app/admin_.store'
 import { Route as AppBookingIndexRouteImport } from './routes/_app/booking/index'
 import { Route as AppInfoKindRouteImport } from './routes/_app/info.$kind'
 import { Route as AppOrdersIndexRouteImport } from './routes/_app/orders/index'
 import { Route as AppOrdersOrderIdRouteImport } from './routes/_app/orders/$orderId'
 import { Route as AppProfileIndexRouteImport } from './routes/_app/profile/index'
 import { Route as AppProfileEditRouteImport } from './routes/_app/profile/edit'
+import { Route as AppSponsorIndexRouteImport } from './routes/_app/sponsor.index'
+import { Route as AppStoreIndexRouteImport } from './routes/_app/store.index'
+import { Route as AppStoreCartRouteImport } from './routes/_app/store.cart'
+import { Route as AppStoreCheckoutRouteImport } from './routes/_app/store.checkout'
 import { Route as AppTrackingOrderIdRouteImport } from './routes/_app/tracking.$orderId'
 import { Route as AppVehiclesIndexRouteImport } from './routes/_app/vehicles/index'
 import { Route as AppVehiclesVehicleIdRouteImport } from './routes/_app/vehicles/$vehicleId'
 import { Route as AppVehiclesNewRouteImport } from './routes/_app/vehicles/new'
 import { Route as AppWasherIndexRouteImport } from './routes/_app/washer/index'
 import { Route as AppWasherOrderIdRouteImport } from './routes/_app/washer/$orderId'
+import { Route as AppAdminStoreIndexRouteImport } from './routes/_app/admin_.store.index'
+import { Route as AppAdminStoreCategoriesRouteImport } from './routes/_app/admin_.store.categories'
+import { Route as AppAdminStoreSellersRouteImport } from './routes/_app/admin_.store.sellers'
 import { Route as AppBookingSuccessOrderIdRouteImport } from './routes/_app/booking/success.$orderId'
+import { Route as AppSponsorOrdersIndexRouteImport } from './routes/_app/sponsor.orders.index'
+import { Route as AppSponsorOrdersDeliveryIdRouteImport } from './routes/_app/sponsor.orders.$deliveryId'
+import { Route as AppSponsorProductsIndexRouteImport } from './routes/_app/sponsor.products.index'
+import { Route as AppSponsorProductsProductIdRouteImport } from './routes/_app/sponsor.products.$productId'
+import { Route as AppSponsorProductsNewRouteImport } from './routes/_app/sponsor.products.new'
+import { Route as AppStoreOrdersIndexRouteImport } from './routes/_app/store.orders.index'
+import { Route as AppStoreOrdersOrderIdRouteImport } from './routes/_app/store.orders.$orderId'
+import { Route as AppStoreProductsSlugRouteImport } from './routes/_app/store.products.$slug'
+import { Route as AppAdminStoreOrdersIndexRouteImport } from './routes/_app/admin_.store.orders.index'
+import { Route as AppAdminStoreOrdersOrderIdRouteImport } from './routes/_app/admin_.store.orders.$orderId'
+import { Route as AppAdminStoreProductsIndexRouteImport } from './routes/_app/admin_.store.products.index'
+import { Route as AppAdminStoreProductsProductIdRouteImport } from './routes/_app/admin_.store.products.$productId'
+import { Route as AppAdminStoreProductsNewRouteImport } from './routes/_app/admin_.store.products.new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -105,6 +126,11 @@ const AppAdminDisputesRoute = AppAdminDisputesRouteImport.update({
   path: '/admin/disputes',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminStoreRoute = AppAdminStoreRouteImport.update({
+  id: '/admin_/store',
+  path: '/admin/store',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppBookingIndexRoute = AppBookingIndexRouteImport.update({
   id: '/booking/',
   path: '/booking/',
@@ -133,6 +159,26 @@ const AppProfileIndexRoute = AppProfileIndexRouteImport.update({
 const AppProfileEditRoute = AppProfileEditRouteImport.update({
   id: '/profile/edit',
   path: '/profile/edit',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSponsorIndexRoute = AppSponsorIndexRouteImport.update({
+  id: '/sponsor/',
+  path: '/sponsor/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStoreIndexRoute = AppStoreIndexRouteImport.update({
+  id: '/store/',
+  path: '/store/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStoreCartRoute = AppStoreCartRouteImport.update({
+  id: '/store/cart',
+  path: '/store/cart',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStoreCheckoutRoute = AppStoreCheckoutRouteImport.update({
+  id: '/store/checkout',
+  path: '/store/checkout',
   getParentRoute: () => AppRoute,
 } as any)
 const AppTrackingOrderIdRoute = AppTrackingOrderIdRouteImport.update({
@@ -165,11 +211,98 @@ const AppWasherOrderIdRoute = AppWasherOrderIdRouteImport.update({
   path: '/washer/$orderId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminStoreIndexRoute = AppAdminStoreIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAdminStoreRoute,
+} as any)
+const AppAdminStoreCategoriesRoute = AppAdminStoreCategoriesRouteImport.update({
+  id: '/categories',
+  path: '/categories',
+  getParentRoute: () => AppAdminStoreRoute,
+} as any)
+const AppAdminStoreSellersRoute = AppAdminStoreSellersRouteImport.update({
+  id: '/sellers',
+  path: '/sellers',
+  getParentRoute: () => AppAdminStoreRoute,
+} as any)
 const AppBookingSuccessOrderIdRoute =
   AppBookingSuccessOrderIdRouteImport.update({
     id: '/booking/success/$orderId',
     path: '/booking/success/$orderId',
     getParentRoute: () => AppRoute,
+  } as any)
+const AppSponsorOrdersIndexRoute = AppSponsorOrdersIndexRouteImport.update({
+  id: '/sponsor/orders/',
+  path: '/sponsor/orders/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSponsorOrdersDeliveryIdRoute =
+  AppSponsorOrdersDeliveryIdRouteImport.update({
+    id: '/sponsor/orders/$deliveryId',
+    path: '/sponsor/orders/$deliveryId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSponsorProductsIndexRoute = AppSponsorProductsIndexRouteImport.update({
+  id: '/sponsor/products/',
+  path: '/sponsor/products/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSponsorProductsProductIdRoute =
+  AppSponsorProductsProductIdRouteImport.update({
+    id: '/sponsor/products/$productId',
+    path: '/sponsor/products/$productId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSponsorProductsNewRoute = AppSponsorProductsNewRouteImport.update({
+  id: '/sponsor/products/new',
+  path: '/sponsor/products/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStoreOrdersIndexRoute = AppStoreOrdersIndexRouteImport.update({
+  id: '/store/orders/',
+  path: '/store/orders/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStoreOrdersOrderIdRoute = AppStoreOrdersOrderIdRouteImport.update({
+  id: '/store/orders/$orderId',
+  path: '/store/orders/$orderId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStoreProductsSlugRoute = AppStoreProductsSlugRouteImport.update({
+  id: '/store/products/$slug',
+  path: '/store/products/$slug',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminStoreOrdersIndexRoute =
+  AppAdminStoreOrdersIndexRouteImport.update({
+    id: '/orders/',
+    path: '/orders/',
+    getParentRoute: () => AppAdminStoreRoute,
+  } as any)
+const AppAdminStoreOrdersOrderIdRoute =
+  AppAdminStoreOrdersOrderIdRouteImport.update({
+    id: '/orders/$orderId',
+    path: '/orders/$orderId',
+    getParentRoute: () => AppAdminStoreRoute,
+  } as any)
+const AppAdminStoreProductsIndexRoute =
+  AppAdminStoreProductsIndexRouteImport.update({
+    id: '/products/',
+    path: '/products/',
+    getParentRoute: () => AppAdminStoreRoute,
+  } as any)
+const AppAdminStoreProductsProductIdRoute =
+  AppAdminStoreProductsProductIdRouteImport.update({
+    id: '/products/$productId',
+    path: '/products/$productId',
+    getParentRoute: () => AppAdminStoreRoute,
+  } as any)
+const AppAdminStoreProductsNewRoute =
+  AppAdminStoreProductsNewRouteImport.update({
+    id: '/products/new',
+    path: '/products/new',
+    getParentRoute: () => AppAdminStoreRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -184,9 +317,12 @@ export interface FileRoutesByFullPath {
   '/addresses/$addressId': typeof AppAddressesAddressIdRoute
   '/addresses/new': typeof AppAddressesNewRoute
   '/admin/disputes': typeof AppAdminDisputesRoute
+  '/admin/store': typeof AppAdminStoreRouteWithChildren
   '/info/$kind': typeof AppInfoKindRoute
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
   '/profile/edit': typeof AppProfileEditRoute
+  '/store/cart': typeof AppStoreCartRoute
+  '/store/checkout': typeof AppStoreCheckoutRoute
   '/tracking/$orderId': typeof AppTrackingOrderIdRoute
   '/vehicles/$vehicleId': typeof AppVehiclesVehicleIdRoute
   '/vehicles/new': typeof AppVehiclesNewRoute
@@ -195,9 +331,27 @@ export interface FileRoutesByFullPath {
   '/booking/': typeof AppBookingIndexRoute
   '/orders/': typeof AppOrdersIndexRoute
   '/profile/': typeof AppProfileIndexRoute
+  '/sponsor/': typeof AppSponsorIndexRoute
+  '/store/': typeof AppStoreIndexRoute
   '/vehicles/': typeof AppVehiclesIndexRoute
   '/washer/': typeof AppWasherIndexRoute
+  '/admin/store/categories': typeof AppAdminStoreCategoriesRoute
+  '/admin/store/sellers': typeof AppAdminStoreSellersRoute
   '/booking/success/$orderId': typeof AppBookingSuccessOrderIdRoute
+  '/sponsor/orders/$deliveryId': typeof AppSponsorOrdersDeliveryIdRoute
+  '/sponsor/products/$productId': typeof AppSponsorProductsProductIdRoute
+  '/sponsor/products/new': typeof AppSponsorProductsNewRoute
+  '/store/orders/$orderId': typeof AppStoreOrdersOrderIdRoute
+  '/store/products/$slug': typeof AppStoreProductsSlugRoute
+  '/admin/store/': typeof AppAdminStoreIndexRoute
+  '/sponsor/orders/': typeof AppSponsorOrdersIndexRoute
+  '/sponsor/products/': typeof AppSponsorProductsIndexRoute
+  '/store/orders/': typeof AppStoreOrdersIndexRoute
+  '/admin/store/orders/$orderId': typeof AppAdminStoreOrdersOrderIdRoute
+  '/admin/store/products/$productId': typeof AppAdminStoreProductsProductIdRoute
+  '/admin/store/products/new': typeof AppAdminStoreProductsNewRoute
+  '/admin/store/orders/': typeof AppAdminStoreOrdersIndexRoute
+  '/admin/store/products/': typeof AppAdminStoreProductsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -214,6 +368,8 @@ export interface FileRoutesByTo {
   '/info/$kind': typeof AppInfoKindRoute
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
   '/profile/edit': typeof AppProfileEditRoute
+  '/store/cart': typeof AppStoreCartRoute
+  '/store/checkout': typeof AppStoreCheckoutRoute
   '/tracking/$orderId': typeof AppTrackingOrderIdRoute
   '/vehicles/$vehicleId': typeof AppVehiclesVehicleIdRoute
   '/vehicles/new': typeof AppVehiclesNewRoute
@@ -222,9 +378,27 @@ export interface FileRoutesByTo {
   '/booking': typeof AppBookingIndexRoute
   '/orders': typeof AppOrdersIndexRoute
   '/profile': typeof AppProfileIndexRoute
+  '/sponsor': typeof AppSponsorIndexRoute
+  '/store': typeof AppStoreIndexRoute
   '/vehicles': typeof AppVehiclesIndexRoute
   '/washer': typeof AppWasherIndexRoute
+  '/admin/store/categories': typeof AppAdminStoreCategoriesRoute
+  '/admin/store/sellers': typeof AppAdminStoreSellersRoute
   '/booking/success/$orderId': typeof AppBookingSuccessOrderIdRoute
+  '/sponsor/orders/$deliveryId': typeof AppSponsorOrdersDeliveryIdRoute
+  '/sponsor/products/$productId': typeof AppSponsorProductsProductIdRoute
+  '/sponsor/products/new': typeof AppSponsorProductsNewRoute
+  '/store/orders/$orderId': typeof AppStoreOrdersOrderIdRoute
+  '/store/products/$slug': typeof AppStoreProductsSlugRoute
+  '/admin/store': typeof AppAdminStoreIndexRoute
+  '/sponsor/orders': typeof AppSponsorOrdersIndexRoute
+  '/sponsor/products': typeof AppSponsorProductsIndexRoute
+  '/store/orders': typeof AppStoreOrdersIndexRoute
+  '/admin/store/orders/$orderId': typeof AppAdminStoreOrdersOrderIdRoute
+  '/admin/store/products/$productId': typeof AppAdminStoreProductsProductIdRoute
+  '/admin/store/products/new': typeof AppAdminStoreProductsNewRoute
+  '/admin/store/orders': typeof AppAdminStoreOrdersIndexRoute
+  '/admin/store/products': typeof AppAdminStoreProductsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -241,9 +415,12 @@ export interface FileRoutesById {
   '/_app/addresses/$addressId': typeof AppAddressesAddressIdRoute
   '/_app/addresses/new': typeof AppAddressesNewRoute
   '/_app/admin_/disputes': typeof AppAdminDisputesRoute
+  '/_app/admin_/store': typeof AppAdminStoreRouteWithChildren
   '/_app/info/$kind': typeof AppInfoKindRoute
   '/_app/orders/$orderId': typeof AppOrdersOrderIdRoute
   '/_app/profile/edit': typeof AppProfileEditRoute
+  '/_app/store/cart': typeof AppStoreCartRoute
+  '/_app/store/checkout': typeof AppStoreCheckoutRoute
   '/_app/tracking/$orderId': typeof AppTrackingOrderIdRoute
   '/_app/vehicles/$vehicleId': typeof AppVehiclesVehicleIdRoute
   '/_app/vehicles/new': typeof AppVehiclesNewRoute
@@ -252,9 +429,27 @@ export interface FileRoutesById {
   '/_app/booking/': typeof AppBookingIndexRoute
   '/_app/orders/': typeof AppOrdersIndexRoute
   '/_app/profile/': typeof AppProfileIndexRoute
+  '/_app/sponsor/': typeof AppSponsorIndexRoute
+  '/_app/store/': typeof AppStoreIndexRoute
   '/_app/vehicles/': typeof AppVehiclesIndexRoute
   '/_app/washer/': typeof AppWasherIndexRoute
+  '/_app/admin_/store/categories': typeof AppAdminStoreCategoriesRoute
+  '/_app/admin_/store/sellers': typeof AppAdminStoreSellersRoute
   '/_app/booking/success/$orderId': typeof AppBookingSuccessOrderIdRoute
+  '/_app/sponsor/orders/$deliveryId': typeof AppSponsorOrdersDeliveryIdRoute
+  '/_app/sponsor/products/$productId': typeof AppSponsorProductsProductIdRoute
+  '/_app/sponsor/products/new': typeof AppSponsorProductsNewRoute
+  '/_app/store/orders/$orderId': typeof AppStoreOrdersOrderIdRoute
+  '/_app/store/products/$slug': typeof AppStoreProductsSlugRoute
+  '/_app/admin_/store/': typeof AppAdminStoreIndexRoute
+  '/_app/sponsor/orders/': typeof AppSponsorOrdersIndexRoute
+  '/_app/sponsor/products/': typeof AppSponsorProductsIndexRoute
+  '/_app/store/orders/': typeof AppStoreOrdersIndexRoute
+  '/_app/admin_/store/orders/$orderId': typeof AppAdminStoreOrdersOrderIdRoute
+  '/_app/admin_/store/products/$productId': typeof AppAdminStoreProductsProductIdRoute
+  '/_app/admin_/store/products/new': typeof AppAdminStoreProductsNewRoute
+  '/_app/admin_/store/orders/': typeof AppAdminStoreOrdersIndexRoute
+  '/_app/admin_/store/products/': typeof AppAdminStoreProductsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -270,9 +465,12 @@ export interface FileRouteTypes {
     | '/addresses/$addressId'
     | '/addresses/new'
     | '/admin/disputes'
+    | '/admin/store'
     | '/info/$kind'
     | '/orders/$orderId'
     | '/profile/edit'
+    | '/store/cart'
+    | '/store/checkout'
     | '/tracking/$orderId'
     | '/vehicles/$vehicleId'
     | '/vehicles/new'
@@ -281,9 +479,27 @@ export interface FileRouteTypes {
     | '/booking/'
     | '/orders/'
     | '/profile/'
+    | '/sponsor/'
+    | '/store/'
     | '/vehicles/'
     | '/washer/'
+    | '/admin/store/categories'
+    | '/admin/store/sellers'
     | '/booking/success/$orderId'
+    | '/sponsor/orders/$deliveryId'
+    | '/sponsor/products/$productId'
+    | '/sponsor/products/new'
+    | '/store/orders/$orderId'
+    | '/store/products/$slug'
+    | '/admin/store/'
+    | '/sponsor/orders/'
+    | '/sponsor/products/'
+    | '/store/orders/'
+    | '/admin/store/orders/$orderId'
+    | '/admin/store/products/$productId'
+    | '/admin/store/products/new'
+    | '/admin/store/orders/'
+    | '/admin/store/products/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -300,6 +516,8 @@ export interface FileRouteTypes {
     | '/info/$kind'
     | '/orders/$orderId'
     | '/profile/edit'
+    | '/store/cart'
+    | '/store/checkout'
     | '/tracking/$orderId'
     | '/vehicles/$vehicleId'
     | '/vehicles/new'
@@ -308,9 +526,27 @@ export interface FileRouteTypes {
     | '/booking'
     | '/orders'
     | '/profile'
+    | '/sponsor'
+    | '/store'
     | '/vehicles'
     | '/washer'
+    | '/admin/store/categories'
+    | '/admin/store/sellers'
     | '/booking/success/$orderId'
+    | '/sponsor/orders/$deliveryId'
+    | '/sponsor/products/$productId'
+    | '/sponsor/products/new'
+    | '/store/orders/$orderId'
+    | '/store/products/$slug'
+    | '/admin/store'
+    | '/sponsor/orders'
+    | '/sponsor/products'
+    | '/store/orders'
+    | '/admin/store/orders/$orderId'
+    | '/admin/store/products/$productId'
+    | '/admin/store/products/new'
+    | '/admin/store/orders'
+    | '/admin/store/products'
   id:
     | '__root__'
     | '/'
@@ -326,9 +562,12 @@ export interface FileRouteTypes {
     | '/_app/addresses/$addressId'
     | '/_app/addresses/new'
     | '/_app/admin_/disputes'
+    | '/_app/admin_/store'
     | '/_app/info/$kind'
     | '/_app/orders/$orderId'
     | '/_app/profile/edit'
+    | '/_app/store/cart'
+    | '/_app/store/checkout'
     | '/_app/tracking/$orderId'
     | '/_app/vehicles/$vehicleId'
     | '/_app/vehicles/new'
@@ -337,9 +576,27 @@ export interface FileRouteTypes {
     | '/_app/booking/'
     | '/_app/orders/'
     | '/_app/profile/'
+    | '/_app/sponsor/'
+    | '/_app/store/'
     | '/_app/vehicles/'
     | '/_app/washer/'
+    | '/_app/admin_/store/categories'
+    | '/_app/admin_/store/sellers'
     | '/_app/booking/success/$orderId'
+    | '/_app/sponsor/orders/$deliveryId'
+    | '/_app/sponsor/products/$productId'
+    | '/_app/sponsor/products/new'
+    | '/_app/store/orders/$orderId'
+    | '/_app/store/products/$slug'
+    | '/_app/admin_/store/'
+    | '/_app/sponsor/orders/'
+    | '/_app/sponsor/products/'
+    | '/_app/store/orders/'
+    | '/_app/admin_/store/orders/$orderId'
+    | '/_app/admin_/store/products/$productId'
+    | '/_app/admin_/store/products/new'
+    | '/_app/admin_/store/orders/'
+    | '/_app/admin_/store/products/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -449,6 +706,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminDisputesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin_/store': {
+      id: '/_app/admin_/store'
+      path: '/admin/store'
+      fullPath: '/admin/store'
+      preLoaderRoute: typeof AppAdminStoreRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/booking/': {
       id: '/_app/booking/'
       path: '/booking'
@@ -489,6 +753,34 @@ declare module '@tanstack/react-router' {
       path: '/profile/edit'
       fullPath: '/profile/edit'
       preLoaderRoute: typeof AppProfileEditRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sponsor/': {
+      id: '/_app/sponsor/'
+      path: '/sponsor'
+      fullPath: '/sponsor/'
+      preLoaderRoute: typeof AppSponsorIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/store/': {
+      id: '/_app/store/'
+      path: '/store'
+      fullPath: '/store/'
+      preLoaderRoute: typeof AppStoreIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/store/cart': {
+      id: '/_app/store/cart'
+      path: '/store/cart'
+      fullPath: '/store/cart'
+      preLoaderRoute: typeof AppStoreCartRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/store/checkout': {
+      id: '/_app/store/checkout'
+      path: '/store/checkout'
+      fullPath: '/store/checkout'
+      preLoaderRoute: typeof AppStoreCheckoutRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/tracking/$orderId': {
@@ -533,6 +825,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWasherOrderIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin_/store/': {
+      id: '/_app/admin_/store/'
+      path: '/'
+      fullPath: '/admin/store/'
+      preLoaderRoute: typeof AppAdminStoreIndexRouteImport
+      parentRoute: typeof AppAdminStoreRoute
+    }
+    '/_app/admin_/store/categories': {
+      id: '/_app/admin_/store/categories'
+      path: '/categories'
+      fullPath: '/admin/store/categories'
+      preLoaderRoute: typeof AppAdminStoreCategoriesRouteImport
+      parentRoute: typeof AppAdminStoreRoute
+    }
+    '/_app/admin_/store/sellers': {
+      id: '/_app/admin_/store/sellers'
+      path: '/sellers'
+      fullPath: '/admin/store/sellers'
+      preLoaderRoute: typeof AppAdminStoreSellersRouteImport
+      parentRoute: typeof AppAdminStoreRoute
+    }
     '/_app/booking/success/$orderId': {
       id: '/_app/booking/success/$orderId'
       path: '/booking/success/$orderId'
@@ -540,8 +853,125 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBookingSuccessOrderIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/sponsor/orders/': {
+      id: '/_app/sponsor/orders/'
+      path: '/sponsor/orders'
+      fullPath: '/sponsor/orders/'
+      preLoaderRoute: typeof AppSponsorOrdersIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sponsor/orders/$deliveryId': {
+      id: '/_app/sponsor/orders/$deliveryId'
+      path: '/sponsor/orders/$deliveryId'
+      fullPath: '/sponsor/orders/$deliveryId'
+      preLoaderRoute: typeof AppSponsorOrdersDeliveryIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sponsor/products/': {
+      id: '/_app/sponsor/products/'
+      path: '/sponsor/products'
+      fullPath: '/sponsor/products/'
+      preLoaderRoute: typeof AppSponsorProductsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sponsor/products/$productId': {
+      id: '/_app/sponsor/products/$productId'
+      path: '/sponsor/products/$productId'
+      fullPath: '/sponsor/products/$productId'
+      preLoaderRoute: typeof AppSponsorProductsProductIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sponsor/products/new': {
+      id: '/_app/sponsor/products/new'
+      path: '/sponsor/products/new'
+      fullPath: '/sponsor/products/new'
+      preLoaderRoute: typeof AppSponsorProductsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/store/orders/': {
+      id: '/_app/store/orders/'
+      path: '/store/orders'
+      fullPath: '/store/orders/'
+      preLoaderRoute: typeof AppStoreOrdersIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/store/orders/$orderId': {
+      id: '/_app/store/orders/$orderId'
+      path: '/store/orders/$orderId'
+      fullPath: '/store/orders/$orderId'
+      preLoaderRoute: typeof AppStoreOrdersOrderIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/store/products/$slug': {
+      id: '/_app/store/products/$slug'
+      path: '/store/products/$slug'
+      fullPath: '/store/products/$slug'
+      preLoaderRoute: typeof AppStoreProductsSlugRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/admin_/store/orders/': {
+      id: '/_app/admin_/store/orders/'
+      path: '/orders'
+      fullPath: '/admin/store/orders/'
+      preLoaderRoute: typeof AppAdminStoreOrdersIndexRouteImport
+      parentRoute: typeof AppAdminStoreRoute
+    }
+    '/_app/admin_/store/orders/$orderId': {
+      id: '/_app/admin_/store/orders/$orderId'
+      path: '/orders/$orderId'
+      fullPath: '/admin/store/orders/$orderId'
+      preLoaderRoute: typeof AppAdminStoreOrdersOrderIdRouteImport
+      parentRoute: typeof AppAdminStoreRoute
+    }
+    '/_app/admin_/store/products/': {
+      id: '/_app/admin_/store/products/'
+      path: '/products'
+      fullPath: '/admin/store/products/'
+      preLoaderRoute: typeof AppAdminStoreProductsIndexRouteImport
+      parentRoute: typeof AppAdminStoreRoute
+    }
+    '/_app/admin_/store/products/$productId': {
+      id: '/_app/admin_/store/products/$productId'
+      path: '/products/$productId'
+      fullPath: '/admin/store/products/$productId'
+      preLoaderRoute: typeof AppAdminStoreProductsProductIdRouteImport
+      parentRoute: typeof AppAdminStoreRoute
+    }
+    '/_app/admin_/store/products/new': {
+      id: '/_app/admin_/store/products/new'
+      path: '/products/new'
+      fullPath: '/admin/store/products/new'
+      preLoaderRoute: typeof AppAdminStoreProductsNewRouteImport
+      parentRoute: typeof AppAdminStoreRoute
+    }
   }
 }
+
+interface AppAdminStoreRouteChildren {
+  AppAdminStoreCategoriesRoute: typeof AppAdminStoreCategoriesRoute
+  AppAdminStoreSellersRoute: typeof AppAdminStoreSellersRoute
+  AppAdminStoreIndexRoute: typeof AppAdminStoreIndexRoute
+  AppAdminStoreOrdersOrderIdRoute: typeof AppAdminStoreOrdersOrderIdRoute
+  AppAdminStoreProductsProductIdRoute: typeof AppAdminStoreProductsProductIdRoute
+  AppAdminStoreProductsNewRoute: typeof AppAdminStoreProductsNewRoute
+  AppAdminStoreOrdersIndexRoute: typeof AppAdminStoreOrdersIndexRoute
+  AppAdminStoreProductsIndexRoute: typeof AppAdminStoreProductsIndexRoute
+}
+
+const AppAdminStoreRouteChildren: AppAdminStoreRouteChildren = {
+  AppAdminStoreCategoriesRoute: AppAdminStoreCategoriesRoute,
+  AppAdminStoreSellersRoute: AppAdminStoreSellersRoute,
+  AppAdminStoreIndexRoute: AppAdminStoreIndexRoute,
+  AppAdminStoreOrdersOrderIdRoute: AppAdminStoreOrdersOrderIdRoute,
+  AppAdminStoreProductsProductIdRoute: AppAdminStoreProductsProductIdRoute,
+  AppAdminStoreProductsNewRoute: AppAdminStoreProductsNewRoute,
+  AppAdminStoreOrdersIndexRoute: AppAdminStoreOrdersIndexRoute,
+  AppAdminStoreProductsIndexRoute: AppAdminStoreProductsIndexRoute,
+}
+
+const AppAdminStoreRouteWithChildren = AppAdminStoreRoute._addFileChildren(
+  AppAdminStoreRouteChildren,
+)
 
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
@@ -550,9 +980,12 @@ interface AppRouteChildren {
   AppAddressesAddressIdRoute: typeof AppAddressesAddressIdRoute
   AppAddressesNewRoute: typeof AppAddressesNewRoute
   AppAdminDisputesRoute: typeof AppAdminDisputesRoute
+  AppAdminStoreRoute: typeof AppAdminStoreRouteWithChildren
   AppInfoKindRoute: typeof AppInfoKindRoute
   AppOrdersOrderIdRoute: typeof AppOrdersOrderIdRoute
   AppProfileEditRoute: typeof AppProfileEditRoute
+  AppStoreCartRoute: typeof AppStoreCartRoute
+  AppStoreCheckoutRoute: typeof AppStoreCheckoutRoute
   AppTrackingOrderIdRoute: typeof AppTrackingOrderIdRoute
   AppVehiclesVehicleIdRoute: typeof AppVehiclesVehicleIdRoute
   AppVehiclesNewRoute: typeof AppVehiclesNewRoute
@@ -561,9 +994,19 @@ interface AppRouteChildren {
   AppBookingIndexRoute: typeof AppBookingIndexRoute
   AppOrdersIndexRoute: typeof AppOrdersIndexRoute
   AppProfileIndexRoute: typeof AppProfileIndexRoute
+  AppSponsorIndexRoute: typeof AppSponsorIndexRoute
+  AppStoreIndexRoute: typeof AppStoreIndexRoute
   AppVehiclesIndexRoute: typeof AppVehiclesIndexRoute
   AppWasherIndexRoute: typeof AppWasherIndexRoute
   AppBookingSuccessOrderIdRoute: typeof AppBookingSuccessOrderIdRoute
+  AppSponsorOrdersDeliveryIdRoute: typeof AppSponsorOrdersDeliveryIdRoute
+  AppSponsorProductsProductIdRoute: typeof AppSponsorProductsProductIdRoute
+  AppSponsorProductsNewRoute: typeof AppSponsorProductsNewRoute
+  AppStoreOrdersOrderIdRoute: typeof AppStoreOrdersOrderIdRoute
+  AppStoreProductsSlugRoute: typeof AppStoreProductsSlugRoute
+  AppSponsorOrdersIndexRoute: typeof AppSponsorOrdersIndexRoute
+  AppSponsorProductsIndexRoute: typeof AppSponsorProductsIndexRoute
+  AppStoreOrdersIndexRoute: typeof AppStoreOrdersIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -573,9 +1016,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppAddressesAddressIdRoute: AppAddressesAddressIdRoute,
   AppAddressesNewRoute: AppAddressesNewRoute,
   AppAdminDisputesRoute: AppAdminDisputesRoute,
+  AppAdminStoreRoute: AppAdminStoreRouteWithChildren,
   AppInfoKindRoute: AppInfoKindRoute,
   AppOrdersOrderIdRoute: AppOrdersOrderIdRoute,
   AppProfileEditRoute: AppProfileEditRoute,
+  AppStoreCartRoute: AppStoreCartRoute,
+  AppStoreCheckoutRoute: AppStoreCheckoutRoute,
   AppTrackingOrderIdRoute: AppTrackingOrderIdRoute,
   AppVehiclesVehicleIdRoute: AppVehiclesVehicleIdRoute,
   AppVehiclesNewRoute: AppVehiclesNewRoute,
@@ -584,9 +1030,19 @@ const AppRouteChildren: AppRouteChildren = {
   AppBookingIndexRoute: AppBookingIndexRoute,
   AppOrdersIndexRoute: AppOrdersIndexRoute,
   AppProfileIndexRoute: AppProfileIndexRoute,
+  AppSponsorIndexRoute: AppSponsorIndexRoute,
+  AppStoreIndexRoute: AppStoreIndexRoute,
   AppVehiclesIndexRoute: AppVehiclesIndexRoute,
   AppWasherIndexRoute: AppWasherIndexRoute,
   AppBookingSuccessOrderIdRoute: AppBookingSuccessOrderIdRoute,
+  AppSponsorOrdersDeliveryIdRoute: AppSponsorOrdersDeliveryIdRoute,
+  AppSponsorProductsProductIdRoute: AppSponsorProductsProductIdRoute,
+  AppSponsorProductsNewRoute: AppSponsorProductsNewRoute,
+  AppStoreOrdersOrderIdRoute: AppStoreOrdersOrderIdRoute,
+  AppStoreProductsSlugRoute: AppStoreProductsSlugRoute,
+  AppSponsorOrdersIndexRoute: AppSponsorOrdersIndexRoute,
+  AppSponsorProductsIndexRoute: AppSponsorProductsIndexRoute,
+  AppStoreOrdersIndexRoute: AppStoreOrdersIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
