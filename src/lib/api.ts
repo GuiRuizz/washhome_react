@@ -74,5 +74,12 @@ export const api = {
   upload: <T>(path: string, form: FormData) => request<T>('POST', path, form),
 }
 
+/**
+ * Photos uploaded to the API come as paths ("media/avatars/..."); load them
+ * through the BFF. Absolute URLs (Google account picture) pass through.
+ */
+export const mediaUrl = (url?: string) =>
+  !url ? undefined : /^(https?:|data:|blob:)/.test(url) ? url : `/api/${url.replace(/^\/+/, '')}`
+
 export const errorMessage = (error: unknown, fallback = 'Algo deu errado. Tente novamente.') =>
   error instanceof Error && error.message ? error.message : fallback

@@ -13,6 +13,7 @@ import {
   type ReactNode,
   type TextareaHTMLAttributes,
 } from 'react'
+import { mediaUrl } from '~/lib/api'
 
 export const cx = (...classes: Array<string | false | 0 | 0n | null | undefined>) =>
   classes.filter(Boolean).join(' ')
@@ -483,7 +484,7 @@ export function Avatar({ name, photoUrl, size = 48 }: { name: string; photoUrl?:
     .join('')
   return photoUrl ? (
     <img
-      src={photoUrl}
+      src={mediaUrl(photoUrl)}
       alt={name}
       width={size}
       height={size}
