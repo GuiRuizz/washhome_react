@@ -75,7 +75,7 @@ export function GoogleButton({ redirect, text = 'continue_with' }: { redirect?: 
         gsi.initialize({ client_id: CLIENT_ID, ux_mode: 'popup', callback: (r) => onCredential.current(r.credential) })
         gsi.renderButton(el, {
           type: 'standard',
-          theme: document.documentElement.classList.contains('dark') ? 'filled_black' : 'outline',
+          theme: 'outline',
           size: 'large',
           text,
           shape: 'rectangular',
