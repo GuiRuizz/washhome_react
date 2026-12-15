@@ -242,5 +242,8 @@ const EFFECTS: Record<string, (car: CarModel) => Effect> = {
   'srv-detalhamento': polish,
 }
 
-/** Any other service gets the foam. */
-export const createEffect = (serviceId: string, car: CarModel) => (EFFECTS[serviceId] ?? foam)(car)
+const plain: Effect = { update: () => {}, dispose: () => {} }
+
+/** Any other service gets the foam; with no service chosen, it is just the car. */
+export const createEffect = (serviceId: string, car: CarModel) =>
+  serviceId ? (EFFECTS[serviceId] ?? foam)(car) : plain
