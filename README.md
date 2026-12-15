@@ -85,6 +85,7 @@ src/
     ui.tsx           design system (port de core/widgets: botão, card, chip, dialog...)
     domain.tsx       card de pedido, timeline de status, card de serviço
     map*.tsx         mapas Leaflet/OpenStreetMap, carregados só no cliente
+    service-car/     carrinho 3D (three.js) dos cards de serviço, carregado só no cliente
     vehicle-form.tsx, address-form.tsx
   routes/
     _auth/           login, cadastro e recuperação de senha

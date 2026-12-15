@@ -45,6 +45,7 @@ function ServicesPage() {
               <Link key={service.id} to="/booking" search={{ serviceId: service.id }}>
                 <ServiceCard
                   service={service}
+                  vehicleType={type}
                   price={
                     calculatePrice({ service, vehicleType: type, multipliers: catalog.data.vehicleMultipliers })
                       .total

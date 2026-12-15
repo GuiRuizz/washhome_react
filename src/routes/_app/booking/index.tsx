@@ -312,6 +312,8 @@ function BookingPage() {
                   <ServiceCard
                     key={s.id}
                     service={s}
+                    vehicleType={activeLine?.vehicle?.type}
+                    vehicleColor={activeLine?.vehicle?.color}
                     selected={s.id === activeLine?.car.serviceId}
                     onClick={() => updateActive({ serviceId: s.id })}
                     price={
