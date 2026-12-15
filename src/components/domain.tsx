@@ -30,8 +30,10 @@ import {
   vehicleTypeInfo,
   type Order,
   type OrderStatus,
+  type VehicleType,
   type WashService,
 } from '~/lib/models'
+import { paintFor, ServiceCar } from './service-car'
 import { Badge, cx } from './ui'
 
 const serviceIcons: Record<string, LucideIcon> = {
@@ -177,12 +179,17 @@ export function ServiceCard({
   selected,
   onClick,
   compact,
+  vehicleType = 'hatch',
+  vehicleColor,
 }: {
   service: WashService
   price: number
   selected?: boolean
   onClick?: () => void
   compact?: boolean
+  /** Car drawn on the card. */
+  vehicleType?: VehicleType
+  vehicleColor?: string
 }) {
   const Icon = iconFor(service.icon)
   return (
@@ -191,17 +198,31 @@ export function ServiceCard({
       onClick={onClick}
       aria-pressed={selected}
       className={cx(
-        'shadow-card flex w-full cursor-pointer flex-col rounded-[var(--radius-card)] border bg-surface p-4 text-left transition-colors',
+        'shadow-card flex w-full cursor-pointer flex-col overflow-hidden rounded-[var(--radius-card)] border bg-surface p-4 text-left select-none transition-colors',
         selected ? 'border-primary ring-2 ring-primary/25' : 'border-border hover:border-primary/50',
         compact && 'h-full',
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <span className="grid size-11 place-items-center rounded-[var(--radius-control)] bg-primary/10 text-primary dark:text-primary-light">
-          <Icon className="size-5" />
-        </span>
+      {/* Sideways swipes turn the car, except on compact cards: there they scroll the carousel. */}
+      <div
+        className={cx(
+          'relative -mx-4 -mt-4 w-[calc(100%+2rem)] bg-elevated',
+          compact ? 'h-36' : 'h-44 touch-pan-y',
+        )}
+      >
+        <ServiceCar
+          serviceId={service.id}
+          vehicleType={vehicleType}
+          color={paintFor(vehicleColor)}
+          selected={selected}
+          fallback={
+            <span className="grid size-full place-items-center text-primary dark:text-primary-light">
+              <Icon className="size-8" />
+            </span>
+          }
+        />
         {selected && (
-          <span className="grid size-6 place-items-center rounded-full bg-primary text-white">
+          <span className="absolute top-3 right-3 grid size-6 place-items-center rounded-full bg-primary text-white">
             <Check className="size-4" />
           </span>
         )}
