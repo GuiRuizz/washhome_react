@@ -65,6 +65,7 @@ opção "Quero ser Washer" cria a conta como prestador.
 | ------------------- | ------------------------------------------------------- |
 | `npm run dev`       | Dev server com SSR e HMR                                |
 | `npm run build`     | Build de produção em `dist/`                            |
+| `npm run build:flutter` | Gera o carro 3D usado pelo app em `../washhome_flutter/assets/service_car` |
 | `npm start`         | Serve o build com `srvx` (lê o `.env`)                  |
 | `npm run typecheck` | `tsc --noEmit`                                          |
 

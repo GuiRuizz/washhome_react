@@ -155,7 +155,7 @@ interface Vertex {
   clamped: boolean
 }
 
-/** Cuts a door out of the body rows: painted outside, lined inside, with some thickness. */
+/** Cuts a door out of the body rows: painted outside and on the edges, lined inside. */
 function doorPanel(rows: Vertex[][], ring: number, from: number, side: 1 | -1) {
   const surface = new Surface()
   const height = DOOR_RINGS
@@ -173,8 +173,8 @@ function doorPanel(rows: Vertex[][], ring: number, from: number, side: 1 | -1) {
     ![at(i, j), at(i, j + 1), at(i + 1, j), at(i + 1, j + 1)].every((v) => v.clamped)
   const rim = (i: number, j: number, k: number, l: number) => {
     const [a, b, c, d] = [outer[i]![j]!, outer[k]![l]!, inner[k]![l]!, inner[i]![j]!]
-    surface.quad(a, b, c, d, false)
-    surface.quad(d, c, b, a, false)
+    surface.quad(a, b, c, d, true)
+    surface.quad(d, c, b, a, true)
   }
   for (let i = 0; i < rows.length - 1; i++) {
     for (let j = 0; j < height; j++) {

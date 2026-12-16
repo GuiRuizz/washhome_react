@@ -33,7 +33,8 @@ import {
   type VehicleType,
   type WashService,
 } from '~/lib/models'
-import { paintFor, ServiceCar } from './service-car'
+import { ServiceCar } from './service-car'
+import { paintFor } from './service-car/paint'
 import { Badge, cx } from './ui'
 
 const serviceIcons: Record<string, LucideIcon> = {
