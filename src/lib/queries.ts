@@ -165,13 +165,13 @@ export function useGoogleLogin() {
 export function useForgotPassword() {
   return useMutation({
     mutationFn: (email: string) =>
-      api.post<{ message: string; resetToken?: string }>('auth/forgot-password', { email }),
+      api.post<{ message: string; resetCode?: string }>('auth/forgot-password', { email }),
   })
 }
 
 export function useResetPassword() {
   return useMutation({
-    mutationFn: (input: { token: string; newPassword: string }) =>
+    mutationFn: (input: { email: string; code: string; newPassword: string }) =>
       api.post('auth/reset-password', input),
   })
 }
