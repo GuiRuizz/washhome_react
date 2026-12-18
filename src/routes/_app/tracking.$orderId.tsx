@@ -11,6 +11,7 @@ import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
 import { isActiveStatus, isClosedStatus, ORDER_PROGRESSION, paymentStateLabel, statusProgressIndex, type Order } from '~/lib/models'
 import { orderQuery, useCancelOrder } from '~/lib/queries'
+import { useFeature } from '~/lib/features'
 
 const POLL_MS = 5_000
 
@@ -27,6 +28,7 @@ function washerPosition(order: Order) {
 }
 
 function TrackingPage() {
+  const reviewsOn = useFeature('reviews')
   const { orderId } = Route.useParams()
   const toast = useToast()
   const cancel = useCancelOrder()
@@ -136,7 +138,7 @@ function TrackingPage() {
           {o.status === 'completed' && (
             <Link to="/orders/$orderId" params={{ orderId: o.id }} className="block">
               <Button block icon={<Star className="size-5" />}>
-                {o.review ? 'Ver recibo' : 'Avaliar atendimento'}
+                {o.review || !reviewsOn ? 'Ver recibo' : 'Avaliar atendimento'}
               </Button>
             </Link>
           )}

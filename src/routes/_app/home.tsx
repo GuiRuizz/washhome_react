@@ -9,6 +9,7 @@ import { fmt } from '~/lib/format'
 import { isActiveStatus, orderTitle, shortAddress, statusProgressIndex, type Order } from '~/lib/models'
 import { calculatePrice } from '~/lib/pricing'
 import { addressesQuery, catalogQuery, ordersQuery } from '~/lib/queries'
+import { useFeature } from '~/lib/features'
 
 export const Route = createFileRoute('/_app/home')({
   head: () => ({ meta: [{ title: 'Início · Wash Home' }] }),
@@ -17,6 +18,7 @@ export const Route = createFileRoute('/_app/home')({
 
 function HomePage() {
   const { user } = Route.useRouteContext()
+  const bookingOn = useFeature('booking')
   const addresses = useQuery(addressesQuery)
   const orders = useQuery(ordersQuery)
   const catalog = useQuery(catalogQuery)
@@ -64,25 +66,29 @@ function HomePage() {
         </Link>
       )}
 
-      <div className={cx('grid gap-4', activeOrder && 'lg:grid-cols-2')}>
-        {activeOrder && <ActiveOrderCard order={activeOrder} />}
-        <Link
-          to="/booking"
-          search={{ addressId: selected?.id }}
-          className="group relative block overflow-hidden rounded-[var(--radius-card)] bg-ink p-6 text-white sm:p-8"
-        >
-          <p className="font-display relative z-10 max-w-sm text-2xl leading-tight font-extrabold sm:text-3xl">
-            Solicitar lavagem
-          </p>
-          <p className="relative z-10 mt-2 max-w-sm text-white/70">
-            Escolha o serviço e o horário. O Washer vai até você.
-          </p>
-          <span className="relative z-10 mt-6 inline-flex h-11 items-center gap-2 rounded-[var(--radius-control)] bg-signal px-5 font-semibold text-ink transition-colors group-hover:bg-signal-dark">
-            Pedir agora <ArrowRight className="size-4" />
-          </span>
-          <Waterline className="!-right-56 !-bottom-64" />
-        </Link>
-      </div>
+      {(activeOrder || bookingOn) && (
+        <div className={cx('grid gap-4', activeOrder && bookingOn && 'lg:grid-cols-2')}>
+          {activeOrder && <ActiveOrderCard order={activeOrder} />}
+          {bookingOn && (
+            <Link
+              to="/booking"
+              search={{ addressId: selected?.id }}
+              className="group relative block overflow-hidden rounded-[var(--radius-card)] bg-ink p-6 text-white sm:p-8"
+            >
+              <p className="font-display relative z-10 max-w-sm text-2xl leading-tight font-extrabold sm:text-3xl">
+                Solicitar lavagem
+              </p>
+              <p className="relative z-10 mt-2 max-w-sm text-white/70">
+                Escolha o serviço e o horário. O Washer vai até você.
+              </p>
+              <span className="relative z-10 mt-6 inline-flex h-11 items-center gap-2 rounded-[var(--radius-control)] bg-signal px-5 font-semibold text-ink transition-colors group-hover:bg-signal-dark">
+                Pedir agora <ArrowRight className="size-4" />
+              </span>
+              <Waterline className="!-right-56 !-bottom-64" />
+            </Link>
+          )}
+        </div>
+      )}
 
       <section className="space-y-3">
         <SectionHeader
@@ -180,9 +186,10 @@ function HomePage() {
 }
 
 function ActiveOrderCard({ order }: { order: Order }) {
+  const trackingOn = useFeature('tracking')
   return (
     <Link
-      to="/tracking/$orderId"
+      to={trackingOn ? '/tracking/$orderId' : '/orders/$orderId'}
       params={{ orderId: order.id }}
       className="shadow-card block rounded-[var(--radius-card)] border border-border bg-surface p-5 transition-colors hover:border-primary/50"
     >

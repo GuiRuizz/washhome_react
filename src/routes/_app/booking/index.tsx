@@ -50,6 +50,7 @@ import {
   validateCoupon,
   vehiclesQuery,
 } from '~/lib/queries'
+import { useFeature } from '~/lib/features'
 
 const STEPS = ['Veículos', 'Serviços', 'Endereço', 'Data e horário', 'Resumo'] as const
 const DAYS_AHEAD = 14
@@ -97,6 +98,7 @@ function BookingPage() {
   const [slot, setSlot] = useState<string>()
   const [paymentMethod, setPaymentMethod] = useState<OnlinePaymentMethod>('pix')
   const [notes, setNotes] = useState('')
+  const couponsOn = useFeature('coupons')
   const [couponInput, setCouponInput] = useState('')
   const [coupon, setCoupon] = useState<{ code: string; rate: number }>()
   const [couponMessage, setCouponMessage] = useState<{ text: string; ok: boolean }>()
@@ -147,7 +149,7 @@ function BookingPage() {
   )
   const priced = lines.length > 0 && lines.every((l) => l.price !== undefined)
   const subtotalCents = lines.reduce((sum, l) => sum + Math.round((l.price ?? 0) * 100), 0)
-  const discountCents = Math.round(subtotalCents * Math.min(Math.max(coupon?.rate ?? 0, 0), 1))
+  const discountCents = couponsOn ? Math.round(subtotalCents * Math.min(Math.max(coupon?.rate ?? 0, 0), 1)) : 0
   const breakdown = priced
     ? { lines, subtotal: subtotalCents / 100, discount: discountCents / 100, total: (subtotalCents - discountCents) / 100 }
     : undefined
@@ -200,7 +202,7 @@ function BookingPage() {
         scheduledAt: onDemand ? undefined : slot,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         paymentMethod,
-        couponCode: coupon?.code,
+        couponCode: couponsOn ? coupon?.code : undefined,
         notes: notes.trim() || undefined,
       },
       {
@@ -405,25 +407,29 @@ function BookingPage() {
                 <SummaryRow icon={<MapPin />} label="Endereço" value={address ? shortAddress(address) : '-'} />
               </Card>
 
-              <h3 className="mt-6 mb-2 font-semibold">Cupom de desconto</h3>
-              <div className="flex items-start gap-2">
-                <div className="flex-1">
-                  <TextField
-                    placeholder="BEMVINDO10"
-                    icon={<Tag />}
-                    value={couponInput}
-                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                    onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), applyCoupon())}
-                  />
-                </div>
-                <Button variant="secondary" className="!h-14" loading={checkingCoupon} onClick={applyCoupon}>
-                  Aplicar
-                </Button>
-              </div>
-              {couponMessage && (
-                <p className={cx('mt-2 text-sm font-medium', couponMessage.ok ? 'text-success' : 'text-error')}>
-                  {couponMessage.text}
-                </p>
+              {couponsOn && (
+                <>
+                  <h3 className="mt-6 mb-2 font-semibold">Cupom de desconto</h3>
+                  <div className="flex items-start gap-2">
+                    <div className="flex-1">
+                      <TextField
+                        placeholder="BEMVINDO10"
+                        icon={<Tag />}
+                        value={couponInput}
+                        onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), applyCoupon())}
+                      />
+                    </div>
+                    <Button variant="secondary" className="!h-14" loading={checkingCoupon} onClick={applyCoupon}>
+                      Aplicar
+                    </Button>
+                  </div>
+                  {couponMessage && (
+                    <p className={cx('mt-2 text-sm font-medium', couponMessage.ok ? 'text-success' : 'text-error')}>
+                      {couponMessage.text}
+                    </p>
+                  )}
+                </>
               )}
 
               <h3 className="mt-6 mb-2 font-semibold">Forma de pagamento</h3>

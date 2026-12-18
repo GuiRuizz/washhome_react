@@ -5,6 +5,7 @@ import { GoogleButton, googleSignInEnabled, OrDivider } from '~/components/googl
 import { Button, Switch, TextField } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { masks, safeRedirect, validate, validators } from '~/lib/format'
+import { useFeature } from '~/lib/features'
 import { homeFor } from '~/lib/models'
 import { useRegister } from '~/lib/queries'
 
@@ -17,6 +18,7 @@ function RegisterPage() {
   const navigate = useNavigate()
   const { redirect } = Route.useSearch()
   const register = useRegister()
+  const googleOn = useFeature('google_login')
   const [values, setValues] = useState({ name: '', email: '', phone: '', password: '', confirm: '' })
   const [errors, setErrors] = useState<Partial<typeof values>>({})
   const [asWasher, setAsWasher] = useState(false)
@@ -121,7 +123,7 @@ function RegisterPage() {
         </Button>
       </form>
 
-      {googleSignInEnabled && (
+      {googleSignInEnabled && googleOn && (
         <div className="mt-6 space-y-6">
           <OrDivider />
           {asWasher ? (

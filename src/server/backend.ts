@@ -81,7 +81,8 @@ export interface BackendInit {
 export async function backendFetch(path: string, init: BackendInit = {}): Promise<Response> {
   const url = `${API_URL}/${path.replace(/^\/+/, '')}`
   const send = (accessToken?: string) => {
-    const headers: Record<string, string> = { Accept: 'application/json' }
+    // The API applies the website's feature flags to these requests.
+    const headers: Record<string, string> = { Accept: 'application/json', 'X-Client-Platform': 'web' }
     if (init.contentType) headers['Content-Type'] = init.contentType
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`
     return fetch(url, { method: init.method ?? 'GET', headers, body: init.body ?? undefined })

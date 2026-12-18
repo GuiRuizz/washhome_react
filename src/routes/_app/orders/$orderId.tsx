@@ -19,6 +19,7 @@ import {
   type Order,
 } from '~/lib/models'
 import { orderQuery, useReviewOrder } from '~/lib/queries'
+import { useFeature } from '~/lib/features'
 
 const QUICK_TAGS = ['Pontual', 'Cuidadoso', 'Educado']
 
@@ -31,6 +32,9 @@ function OrderDetailPage() {
   const { orderId } = Route.useParams()
   const order = useQuery(orderQuery(orderId))
   const [rating, setRating] = useState(false)
+  const trackingOn = useFeature('tracking')
+  const reviewsOn = useFeature('reviews')
+  const bookingOn = useFeature('booking')
 
   if (order.isPending) return <LoadingState />
   if (order.isError) return <ErrorState message={errorMessage(order.error)} onRetry={() => order.refetch()} />
@@ -83,19 +87,19 @@ function OrderDetailPage() {
           </Card>
 
           <div className="space-y-2 print:hidden">
-            {isActiveStatus(o.status) && (
+            {isActiveStatus(o.status) && trackingOn && (
               <Link to="/tracking/$orderId" params={{ orderId: o.id }} className="block">
                 <Button block icon={<MapPinned className="size-5" />}>
                   Acompanhar pedido
                 </Button>
               </Link>
             )}
-            {o.status === 'completed' && !o.review && (
+            {o.status === 'completed' && !o.review && reviewsOn && (
               <Button block icon={<Star className="size-5" />} onClick={() => setRating(true)}>
                 Avaliar atendimento
               </Button>
             )}
-            {!isActiveStatus(o.status) && (
+            {!isActiveStatus(o.status) && bookingOn && (
               <Link to="/booking" search={{ repeat: o.id }} className="block">
                 <Button block variant="secondary" icon={<RotateCcw className="size-5" />}>
                   Repetir pedido

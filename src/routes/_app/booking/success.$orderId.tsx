@@ -9,6 +9,7 @@ import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
 import { itemServiceLabel, paymentMethodLabel, shortAddress, vehicleDisplayName } from '~/lib/models'
 import { orderQuery } from '~/lib/queries'
+import { useFeature } from '~/lib/features'
 
 export const Route = createFileRoute('/_app/booking/success/$orderId')({
   head: () => ({ meta: [{ title: 'Pedido confirmado · Wash Home' }] }),
@@ -16,6 +17,7 @@ export const Route = createFileRoute('/_app/booking/success/$orderId')({
 })
 
 function BookingSuccessPage() {
+  const trackingOn = useFeature('tracking')
   const { orderId } = Route.useParams()
   const order = useQuery(orderQuery(orderId))
 
@@ -61,9 +63,15 @@ function BookingSuccessPage() {
       )}
 
       <div className="mt-8 space-y-2">
-        <Link to="/tracking/$orderId" params={{ orderId: o.id }} className="block">
-          <Button block>Acompanhar pedido</Button>
-        </Link>
+        {trackingOn ? (
+          <Link to="/tracking/$orderId" params={{ orderId: o.id }} className="block">
+            <Button block>Acompanhar pedido</Button>
+          </Link>
+        ) : (
+          <Link to="/orders/$orderId" params={{ orderId: o.id }} className="block">
+            <Button block>Ver pedido</Button>
+          </Link>
+        )}
         <Link to="/home" className="block">
           <Button block variant="outline">
             Voltar ao início

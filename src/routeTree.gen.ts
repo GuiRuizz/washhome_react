@@ -23,6 +23,7 @@ import { Route as AppAddressesIndexRouteImport } from './routes/_app/addresses/i
 import { Route as AppAddressesAddressIdRouteImport } from './routes/_app/addresses/$addressId'
 import { Route as AppAddressesNewRouteImport } from './routes/_app/addresses/new'
 import { Route as AppAdminDisputesRouteImport } from './routes/_app/admin_.disputes'
+import { Route as AppAdminFeaturesRouteImport } from './routes/_app/admin_.features'
 import { Route as AppAdminPayoutsRouteImport } from './routes/_app/admin_.payouts'
 import { Route as AppAdminStoreRouteImport } from './routes/_app/admin_.store'
 import { Route as AppBookingIndexRouteImport } from './routes/_app/booking/index'
@@ -126,6 +127,11 @@ const AppAddressesNewRoute = AppAddressesNewRouteImport.update({
 const AppAdminDisputesRoute = AppAdminDisputesRouteImport.update({
   id: '/admin_/disputes',
   path: '/admin/disputes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminFeaturesRoute = AppAdminFeaturesRouteImport.update({
+  id: '/admin_/features',
+  path: '/admin/features',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAdminPayoutsRoute = AppAdminPayoutsRouteImport.update({
@@ -329,6 +335,7 @@ export interface FileRoutesByFullPath {
   '/addresses/$addressId': typeof AppAddressesAddressIdRoute
   '/addresses/new': typeof AppAddressesNewRoute
   '/admin/disputes': typeof AppAdminDisputesRoute
+  '/admin/features': typeof AppAdminFeaturesRoute
   '/admin/payouts': typeof AppAdminPayoutsRoute
   '/admin/store': typeof AppAdminStoreRouteWithChildren
   '/info/$kind': typeof AppInfoKindRoute
@@ -379,6 +386,7 @@ export interface FileRoutesByTo {
   '/addresses/$addressId': typeof AppAddressesAddressIdRoute
   '/addresses/new': typeof AppAddressesNewRoute
   '/admin/disputes': typeof AppAdminDisputesRoute
+  '/admin/features': typeof AppAdminFeaturesRoute
   '/admin/payouts': typeof AppAdminPayoutsRoute
   '/info/$kind': typeof AppInfoKindRoute
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
@@ -431,6 +439,7 @@ export interface FileRoutesById {
   '/_app/addresses/$addressId': typeof AppAddressesAddressIdRoute
   '/_app/addresses/new': typeof AppAddressesNewRoute
   '/_app/admin_/disputes': typeof AppAdminDisputesRoute
+  '/_app/admin_/features': typeof AppAdminFeaturesRoute
   '/_app/admin_/payouts': typeof AppAdminPayoutsRoute
   '/_app/admin_/store': typeof AppAdminStoreRouteWithChildren
   '/_app/info/$kind': typeof AppInfoKindRoute
@@ -483,6 +492,7 @@ export interface FileRouteTypes {
     | '/addresses/$addressId'
     | '/addresses/new'
     | '/admin/disputes'
+    | '/admin/features'
     | '/admin/payouts'
     | '/admin/store'
     | '/info/$kind'
@@ -533,6 +543,7 @@ export interface FileRouteTypes {
     | '/addresses/$addressId'
     | '/addresses/new'
     | '/admin/disputes'
+    | '/admin/features'
     | '/admin/payouts'
     | '/info/$kind'
     | '/orders/$orderId'
@@ -584,6 +595,7 @@ export interface FileRouteTypes {
     | '/_app/addresses/$addressId'
     | '/_app/addresses/new'
     | '/_app/admin_/disputes'
+    | '/_app/admin_/features'
     | '/_app/admin_/payouts'
     | '/_app/admin_/store'
     | '/_app/info/$kind'
@@ -728,6 +740,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/disputes'
       fullPath: '/admin/disputes'
       preLoaderRoute: typeof AppAdminDisputesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/admin_/features': {
+      id: '/_app/admin_/features'
+      path: '/admin/features'
+      fullPath: '/admin/features'
+      preLoaderRoute: typeof AppAdminFeaturesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/admin_/payouts': {
@@ -1018,6 +1037,7 @@ interface AppRouteChildren {
   AppAddressesAddressIdRoute: typeof AppAddressesAddressIdRoute
   AppAddressesNewRoute: typeof AppAddressesNewRoute
   AppAdminDisputesRoute: typeof AppAdminDisputesRoute
+  AppAdminFeaturesRoute: typeof AppAdminFeaturesRoute
   AppAdminPayoutsRoute: typeof AppAdminPayoutsRoute
   AppAdminStoreRoute: typeof AppAdminStoreRouteWithChildren
   AppInfoKindRoute: typeof AppInfoKindRoute
@@ -1056,6 +1076,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAddressesAddressIdRoute: AppAddressesAddressIdRoute,
   AppAddressesNewRoute: AppAddressesNewRoute,
   AppAdminDisputesRoute: AppAdminDisputesRoute,
+  AppAdminFeaturesRoute: AppAdminFeaturesRoute,
   AppAdminPayoutsRoute: AppAdminPayoutsRoute,
   AppAdminStoreRoute: AppAdminStoreRouteWithChildren,
   AppInfoKindRoute: AppInfoKindRoute,
