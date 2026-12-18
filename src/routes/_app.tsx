@@ -1,5 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { createFileRoute, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate } from '@tanstack/react-router'
 import {
   Banknote,
   ChartColumn,
@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Store,
+  ToggleRight,
   Truck,
   User,
   Wallet,
@@ -19,6 +20,7 @@ import { useEffect } from 'react'
 import { Avatar, Logo } from '~/components/ui'
 import { setUnauthorizedHandler } from '~/lib/api'
 import { canAccess, homeFor, type Role } from '~/lib/models'
+import { FeatureUnavailable, featureOfPath, featuresQuery, isOn, type FeatureKey } from '~/lib/features'
 import { keys } from '~/lib/queries'
 
 export const Route = createFileRoute('/_app')({
@@ -36,17 +38,17 @@ export const Route = createFileRoute('/_app')({
 })
 
 const profileItem = { to: '/profile', label: 'Perfil', icon: User } as const
-const navByRole: Record<Role, ReadonlyArray<{ to: string; label: string; icon: typeof House }>> = {
+const navByRole: Record<Role, ReadonlyArray<{ to: string; label: string; icon: typeof House; feature?: FeatureKey }>> = {
   customer: [
     { to: '/home', label: 'Início', icon: House },
     { to: '/orders', label: 'Pedidos', icon: ClipboardList },
-    { to: '/store', label: 'Loja', icon: ShoppingBag },
+    { to: '/store', label: 'Loja', icon: ShoppingBag, feature: 'store' },
     profileItem,
   ],
   provider: [
     { to: '/washer', label: 'Serviços', icon: Wrench },
     { to: '/washer/wallet', label: 'Carteira', icon: Wallet },
-    { to: '/store', label: 'Loja', icon: ShoppingBag },
+    { to: '/store', label: 'Loja', icon: ShoppingBag, feature: 'store' },
     profileItem,
   ],
   admin: [
@@ -54,6 +56,7 @@ const navByRole: Record<Role, ReadonlyArray<{ to: string; label: string; icon: t
     { to: '/admin/disputes', label: 'Análises', icon: ShieldCheck },
     { to: '/admin/payouts', label: 'Repasses', icon: Banknote },
     { to: '/admin/store', label: 'Loja', icon: Store },
+    { to: '/admin/features', label: 'Recursos', icon: ToggleRight },
     profileItem,
   ],
   sponsor: [
@@ -71,7 +74,10 @@ function AppLayout() {
   const { user } = Route.useRouteContext()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const nav = navByRole[user.role]
+  const features = useQuery(featuresQuery).data
+  const nav = navByRole[user.role].filter((item) => !item.feature || isOn(features, item.feature))
+  const pageFeature = featureOfPath(useLocation({ select: (l) => l.pathname }))
+  const pageOff = pageFeature !== undefined && !isOn(features, pageFeature)
 
   // The BFF already tried to refresh; a 401 here means the session is gone.
   useEffect(() => {
@@ -88,7 +94,7 @@ function AppLayout() {
         <Link to={homeFor(user.role)} className="mb-8 px-2 pt-1">
           <Logo onDark />
         </Link>
-        {user.role === 'customer' && (
+        {user.role === 'customer' && isOn(features, 'booking') && (
           <Link
             to="/booking"
             search={{}}
@@ -126,7 +132,7 @@ function AppLayout() {
       </aside>
 
       <main className="mx-auto w-full max-w-5xl px-5 pt-6 pb-28 sm:px-8 lg:pt-10 lg:pb-12">
-        <Outlet />
+        {pageOff ? <FeatureUnavailable home={homeFor(user.role)} /> : <Outlet />}
       </main>
 
       {/* Mobile bottom navigation */}

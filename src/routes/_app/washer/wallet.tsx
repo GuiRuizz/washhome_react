@@ -8,6 +8,7 @@ import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
 import { pixKeyTypeLabel, type PayoutStatus, type PixKeyType, type WalletEntryKind, type WalletSummary } from '~/lib/models'
 import { payoutPreviewQuery, useRequestPayout, useSetPixKey, walletQuery } from '~/lib/queries'
+import { useFeature } from '~/lib/features'
 
 export const Route = createFileRoute('/_app/washer/wallet')({
   head: () => ({ meta: [{ title: 'Carteira · Wash Home' }] }),
@@ -32,6 +33,7 @@ const payoutStatus: Record<PayoutStatus, { label: string; tone: 'warning' | 'suc
 
 function WalletPage() {
   const wallet = useQuery(walletQuery)
+  const payoutsOn = useFeature('wallet_payouts')
 
   return (
     <div className="space-y-8">
@@ -46,7 +48,16 @@ function WalletPage() {
           {wallet.data.hasPixKey && (
             <>
               <Balances wallet={wallet.data} />
-              <Withdraw wallet={wallet.data} />
+              {payoutsOn ? (
+                <Withdraw wallet={wallet.data} />
+              ) : (
+                <Card>
+                  <p className="font-semibold">Saques pausados</p>
+                  <p className="mt-1 text-sm text-muted">
+                    Os saques avulsos estão desativados no momento. O repasse automático continua na data acima.
+                  </p>
+                </Card>
+              )}
             </>
           )}
           <Statement wallet={wallet.data} />

@@ -5,6 +5,7 @@ import { GoogleButton, googleSignInEnabled, OrDivider } from '~/components/googl
 import { Button, TextField } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { safeRedirect, validate, validators } from '~/lib/format'
+import { useFeature } from '~/lib/features'
 import { homeFor } from '~/lib/models'
 import { useLogin } from '~/lib/queries'
 
@@ -17,6 +18,8 @@ function LoginPage() {
   const navigate = useNavigate()
   const { redirect } = Route.useSearch()
   const login = useLogin()
+  const passwordReset = useFeature('password_reset')
+  const googleOn = useFeature('google_login')
   const [values, setValues] = useState({ email: '', password: '' })
   const [errors, setErrors] = useState<Partial<typeof values>>({})
   const [showPassword, setShowPassword] = useState(false)
@@ -71,11 +74,13 @@ function LoginPage() {
             </button>
           }
         />
-        <div className="text-right">
-          <Link to="/forgot-password" className="text-sm font-semibold text-primary hover:underline">
-            Esqueci minha senha
-          </Link>
-        </div>
+        {passwordReset && (
+          <div className="text-right">
+            <Link to="/forgot-password" className="text-sm font-semibold text-primary hover:underline">
+              Esqueci minha senha
+            </Link>
+          </div>
+        )}
 
         {login.isError && (
           <p role="alert" className="rounded-[var(--radius-control)] bg-error/10 px-4 py-3 text-sm text-error">
@@ -88,7 +93,7 @@ function LoginPage() {
         </Button>
       </form>
 
-      {googleSignInEnabled && (
+      {googleSignInEnabled && googleOn && (
         <div className="mt-6 space-y-6">
           <OrDivider />
           <GoogleButton redirect={redirect} />

@@ -1,7 +1,9 @@
-import { createFileRoute, Link, Outlet, redirect } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { createFileRoute, Link, Outlet, redirect, useLocation } from '@tanstack/react-router'
 import { CalendarClock, MapPinned, Sparkles } from 'lucide-react'
 import { z } from 'zod'
 import { Logo, Waterline } from '~/components/ui'
+import { FeatureUnavailable, featureOfPath, featuresQuery, isOn } from '~/lib/features'
 import { homeFor } from '~/lib/models'
 
 // Public auth area. The left panel replaces the Flutter onboarding carousel.
@@ -32,6 +34,9 @@ export const Route = createFileRoute('/_auth')({
 })
 
 function AuthLayout() {
+  const features = useQuery(featuresQuery).data
+  const pageFeature = featureOfPath(useLocation({ select: (l) => l.pathname }))
+  const pageOff = pageFeature !== undefined && !isOn(features, pageFeature)
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1fr_1fr]">
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-ink p-12 text-white lg:flex">
@@ -64,7 +69,7 @@ function AuthLayout() {
           <Link to="/" className="mb-10 inline-block lg:hidden">
             <Logo />
           </Link>
-          <Outlet />
+          {pageOff ? <FeatureUnavailable /> : <Outlet />}
         </div>
       </main>
     </div>

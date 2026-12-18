@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from 'react'
 import { themeBootScript, ToastProvider } from '~/components/providers'
 import { Button, EmptyState } from '~/components/ui'
+import { featuresQuery } from '~/lib/features'
 import { sessionQuery } from '~/lib/queries'
 import appCss from '~/styles.css?url'
 
@@ -35,8 +36,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
   }),
   // Session is resolved once here; _app and _auth layouts redirect based on it.
+  // Feature flags load with it (refreshed after a minute) so pages render
+  // without the switched-off features from the start.
   beforeLoad: async ({ context }) => {
-    const user = await context.queryClient.ensureQueryData(sessionQuery)
+    const [user] = await Promise.all([
+      context.queryClient.ensureQueryData(sessionQuery),
+      context.queryClient.fetchQuery(featuresQuery),
+    ])
     return { user }
   },
   shellComponent: RootDocument,
