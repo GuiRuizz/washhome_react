@@ -33,9 +33,9 @@ export function CompletionCodeCard({ order }: { order: Order }) {
       <div className="flex items-center gap-2 text-sm font-semibold">
         <KeyRound className="size-4 text-primary dark:text-primary-light" /> Código de conclusão
       </div>
-      <div className="mt-3 flex items-center gap-3">
+      <div className="mt-3 flex flex-wrap items-center gap-3">
         <p
-          className="font-display flex-1 text-4xl font-extrabold tracking-[0.25em] tabular-nums"
+          className="font-display min-w-0 flex-1 text-4xl font-extrabold tracking-[0.25em] tabular-nums"
           aria-label={`Código ${order.completionCode.split('').join(' ')}`}
         >
           {order.completionCode}

@@ -55,9 +55,12 @@ function scrollToSection(e: MouseEvent<HTMLAnchorElement>) {
   e.preventDefault()
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
-  // Keep the router's history state: replacing it with null makes TanStack Router
-  // treat this as a new location and jump (no animation) to restore the scroll.
-  history.replaceState(history.state, '', `#${id}`)
+  // Update the hash only after the scroll ends: TanStack Router reacts to
+  // replaceState by restoring the scroll, which cancels the smooth animation.
+  // Keep the router's history state: replacing it with null makes it treat this as a new location.
+  const setHash = () => history.replaceState(history.state, '', `#${id}`)
+  if (reduce) setHash()
+  else window.addEventListener('scrollend', setHash, { once: true })
   target.focus({ preventScroll: true })
 }
 
