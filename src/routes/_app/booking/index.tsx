@@ -27,6 +27,7 @@ import {
   Stepper,
   TextArea,
   TextField,
+  Waterline,
   cx,
 } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
@@ -578,23 +579,46 @@ function DateTimeStep({
 
   return (
     <div className="space-y-6">
+      {/* Same look as the home "Solicitar lavagem" card: the main way to order. */}
       <button
         type="button"
         onClick={() => onSlotChange(NOW)}
         aria-pressed={slot === NOW}
         className={cx(
-          'flex w-full cursor-pointer items-center gap-3 rounded-[var(--radius-card)] border p-4 text-left transition',
-          slot === NOW ? 'border-primary bg-primary/10' : 'border-border bg-surface hover:border-primary/50',
+          'group relative flex w-full cursor-pointer items-center gap-4 overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-ink to-primary-dark p-5 text-left text-white shadow-lg ring-2 transition hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 sm:p-6',
+          slot === NOW ? 'ring-signal' : 'ring-transparent',
         )}
       >
-        <Zap className="size-6 shrink-0 text-primary" />
-        <span>
-          <span className="block font-semibold">Agora</span>
-          <span className="block text-sm text-muted">
+        <span className="relative z-10 grid size-12 shrink-0 place-items-center rounded-full bg-signal text-ink">
+          <Zap className="size-6" fill="currentColor" />
+        </span>
+        <span className="relative z-10 min-w-0 flex-1">
+          <span className="block text-lg font-bold">Lavar agora</span>
+          <span className="mt-0.5 block text-sm text-white/70">
             Chamamos os Washers disponíveis assim que o pagamento for confirmado. Se ninguém aceitar em 5 minutos, o
             valor é estornado.
           </span>
         </span>
+        <span
+          className={cx(
+            'relative z-10 hidden h-11 shrink-0 items-center gap-2 rounded-[var(--radius-control)] px-5 font-semibold transition-colors sm:inline-flex',
+            slot === NOW ? 'bg-white text-ink' : 'bg-signal text-ink group-hover:bg-signal-dark',
+          )}
+        >
+          {slot === NOW ? (
+            <>
+              <Check className="size-4" /> Selecionado
+            </>
+          ) : (
+            <>
+              Pedir agora <ArrowRight className="size-4" />
+            </>
+          )}
+        </span>
+        <span className="relative z-10 grid size-9 shrink-0 place-items-center rounded-full bg-signal text-ink sm:hidden">
+          {slot === NOW ? <Check className="size-5" /> : <ArrowRight className="size-5" />}
+        </span>
+        <Waterline className="!-right-56 !-bottom-64" />
       </button>
       <p className="text-sm font-medium text-muted">Ou agende um horário:</p>
       <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
