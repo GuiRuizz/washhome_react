@@ -339,9 +339,11 @@ export interface Order {
   addOns: OrderAddOn[]
   address: Address | null
   scheduledAt: string
+  /** Prices are zero for Washers: they get `earnings` (their share) instead. */
   price: number
   discount: number
   total: number
+  earnings?: number
   priceCents: number
   discountCents: number
   totalCents: number
@@ -431,8 +433,6 @@ export function canAccess(role: Role, path: string) {
 
 export interface EarningsItem {
   orderId: string
-  amount: number
-  platformFee: number
   providerAmount: number
   status: string
   completedAt?: string
@@ -442,7 +442,6 @@ export interface EarningsItem {
 export interface EarningsSummary {
   totalEarned: number
   totalPending: number
-  totalPlatformFee: number
   completedOrders: number
   currency: string
   payments: EarningsItem[]
@@ -460,7 +459,7 @@ export const pixKeyTypeLabel: Record<PixKeyType, string> = {
   random: 'Chave aleatória',
 }
 
-export type WalletEntryKind = 'service_credit' | 'payout' | 'payout_fee' | 'payout_reversal' | 'adjustment'
+export type WalletEntryKind = 'service_credit' | 'payout' | 'payout_fee' | 'payout_reversal' | 'adjustment' | 'goal_bonus'
 
 export interface WalletEntry {
   id: string
@@ -556,4 +555,65 @@ export interface AdminStats {
     completedOrders: number
     revenue: number
   }>
+}
+
+// ---------------------------------------------------------------- Goals (Washer)
+
+export type GoalMetric = 'washes' | 'earnings'
+export type GoalPeriod = 'weekly' | 'monthly' | 'lifetime'
+
+export const goalPeriodLabel: Record<GoalPeriod, string> = {
+  weekly: 'Semanal',
+  monthly: 'Mensal',
+  lifetime: 'Única (não renova)',
+}
+
+/** Target is a count of washes or cents, by the goal's metric. */
+export interface GoalLevel {
+  level: number
+  target: number
+  bonusCents: number
+  achieved?: boolean
+}
+
+export interface Goal {
+  id: string
+  title: string
+  metric: GoalMetric
+  period: GoalPeriod
+  active: boolean
+  levels: GoalLevel[]
+}
+
+export interface GoalInput {
+  title: string
+  metric: GoalMetric
+  period: GoalPeriod
+  active: boolean
+  levels: { target: number; bonusCents: number }[]
+}
+
+export interface GoalAchievement {
+  goalId: string
+  title: string
+  metric: GoalMetric
+  level: number
+  target: number
+  bonusCents: number
+  achievedAt: string
+}
+
+export interface ProviderGoal {
+  id: string
+  title: string
+  metric: GoalMetric
+  period: GoalPeriod
+  progress: number
+  periodEndsAt?: string
+  levels: GoalLevel[]
+}
+
+export interface ProviderGoals {
+  lastAchievement: GoalAchievement | null
+  goals: ProviderGoal[]
 }
