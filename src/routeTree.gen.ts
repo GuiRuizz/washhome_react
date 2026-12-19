@@ -22,6 +22,7 @@ import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as AppAddressesIndexRouteImport } from './routes/_app/addresses/index'
 import { Route as AppAddressesAddressIdRouteImport } from './routes/_app/addresses/$addressId'
 import { Route as AppAddressesNewRouteImport } from './routes/_app/addresses/new'
+import { Route as AppAdminCouponsRouteImport } from './routes/_app/admin_.coupons'
 import { Route as AppAdminDisputesRouteImport } from './routes/_app/admin_.disputes'
 import { Route as AppAdminFeaturesRouteImport } from './routes/_app/admin_.features'
 import { Route as AppAdminPayoutsRouteImport } from './routes/_app/admin_.payouts'
@@ -122,6 +123,11 @@ const AppAddressesAddressIdRoute = AppAddressesAddressIdRouteImport.update({
 const AppAddressesNewRoute = AppAddressesNewRouteImport.update({
   id: '/addresses/new',
   path: '/addresses/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminCouponsRoute = AppAdminCouponsRouteImport.update({
+  id: '/admin_/coupons',
+  path: '/admin/coupons',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAdminDisputesRoute = AppAdminDisputesRouteImport.update({
@@ -334,6 +340,7 @@ export interface FileRoutesByFullPath {
   '/api/$': typeof ApiSplatRoute
   '/addresses/$addressId': typeof AppAddressesAddressIdRoute
   '/addresses/new': typeof AppAddressesNewRoute
+  '/admin/coupons': typeof AppAdminCouponsRoute
   '/admin/disputes': typeof AppAdminDisputesRoute
   '/admin/features': typeof AppAdminFeaturesRoute
   '/admin/payouts': typeof AppAdminPayoutsRoute
@@ -385,6 +392,7 @@ export interface FileRoutesByTo {
   '/api/$': typeof ApiSplatRoute
   '/addresses/$addressId': typeof AppAddressesAddressIdRoute
   '/addresses/new': typeof AppAddressesNewRoute
+  '/admin/coupons': typeof AppAdminCouponsRoute
   '/admin/disputes': typeof AppAdminDisputesRoute
   '/admin/features': typeof AppAdminFeaturesRoute
   '/admin/payouts': typeof AppAdminPayoutsRoute
@@ -438,6 +446,7 @@ export interface FileRoutesById {
   '/api/$': typeof ApiSplatRoute
   '/_app/addresses/$addressId': typeof AppAddressesAddressIdRoute
   '/_app/addresses/new': typeof AppAddressesNewRoute
+  '/_app/admin_/coupons': typeof AppAdminCouponsRoute
   '/_app/admin_/disputes': typeof AppAdminDisputesRoute
   '/_app/admin_/features': typeof AppAdminFeaturesRoute
   '/_app/admin_/payouts': typeof AppAdminPayoutsRoute
@@ -491,6 +500,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/addresses/$addressId'
     | '/addresses/new'
+    | '/admin/coupons'
     | '/admin/disputes'
     | '/admin/features'
     | '/admin/payouts'
@@ -542,6 +552,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/addresses/$addressId'
     | '/addresses/new'
+    | '/admin/coupons'
     | '/admin/disputes'
     | '/admin/features'
     | '/admin/payouts'
@@ -594,6 +605,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/_app/addresses/$addressId'
     | '/_app/addresses/new'
+    | '/_app/admin_/coupons'
     | '/_app/admin_/disputes'
     | '/_app/admin_/features'
     | '/_app/admin_/payouts'
@@ -733,6 +745,13 @@ declare module '@tanstack/react-router' {
       path: '/addresses/new'
       fullPath: '/addresses/new'
       preLoaderRoute: typeof AppAddressesNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/admin_/coupons': {
+      id: '/_app/admin_/coupons'
+      path: '/admin/coupons'
+      fullPath: '/admin/coupons'
+      preLoaderRoute: typeof AppAdminCouponsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/admin_/disputes': {
@@ -1036,6 +1055,7 @@ interface AppRouteChildren {
   AppServicesRoute: typeof AppServicesRoute
   AppAddressesAddressIdRoute: typeof AppAddressesAddressIdRoute
   AppAddressesNewRoute: typeof AppAddressesNewRoute
+  AppAdminCouponsRoute: typeof AppAdminCouponsRoute
   AppAdminDisputesRoute: typeof AppAdminDisputesRoute
   AppAdminFeaturesRoute: typeof AppAdminFeaturesRoute
   AppAdminPayoutsRoute: typeof AppAdminPayoutsRoute
@@ -1075,6 +1095,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppServicesRoute: AppServicesRoute,
   AppAddressesAddressIdRoute: AppAddressesAddressIdRoute,
   AppAddressesNewRoute: AppAddressesNewRoute,
+  AppAdminCouponsRoute: AppAdminCouponsRoute,
   AppAdminDisputesRoute: AppAdminDisputesRoute,
   AppAdminFeaturesRoute: AppAdminFeaturesRoute,
   AppAdminPayoutsRoute: AppAdminPayoutsRoute,

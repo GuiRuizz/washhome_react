@@ -13,6 +13,8 @@ import type {
   Catalog,
   CepInfo,
   CompletionDispute,
+  Coupon,
+  CouponInput,
   CouponResult,
   CreateOrderInput,
   EarningsSummary,
@@ -406,6 +408,28 @@ export const sendWasherLocation = (id: string, lat: number, lng: number) =>
   api.post<Order>(`orders/${id}/location`, { lat, lng })
 
 // ---------------------------------------------------------------- Admin
+
+export const adminCouponsQuery = queryOptions({
+  queryKey: ['admin', 'coupons'] as const,
+  queryFn: () => api.get<Coupon[]>('admin/coupons'),
+})
+
+export function useCreateCoupon() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: CouponInput) => api.post<Coupon>('admin/coupons', input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: adminCouponsQuery.queryKey }),
+  })
+}
+
+export function useSetCouponActive() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, active }: { id: string; active: boolean }) => api.patch<Coupon>(`admin/coupons/${id}`, { active }),
+    onSuccess: (coupon) =>
+      qc.setQueryData<Coupon[]>(adminCouponsQuery.queryKey, (list) => list?.map((c) => (c.id === coupon.id ? coupon : c))),
+  })
+}
 
 export const adminDisputesQuery = (status: 'pending' | 'all') =>
   queryOptions({

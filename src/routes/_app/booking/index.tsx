@@ -417,13 +417,24 @@ function BookingPage() {
                         placeholder="BEMVINDO10"
                         icon={<Tag />}
                         value={couponInput}
+                        readOnly={Boolean(coupon)}
                         onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                         onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), applyCoupon())}
                       />
                     </div>
-                    <Button variant="secondary" className="!h-14" loading={checkingCoupon} onClick={applyCoupon}>
-                      Aplicar
-                    </Button>
+                    {coupon ? (
+                      <Button
+                        variant="secondary"
+                        className="!h-14"
+                        onClick={() => (setCoupon(undefined), setCouponInput(''), setCouponMessage(undefined))}
+                      >
+                        Remover
+                      </Button>
+                    ) : (
+                      <Button variant="secondary" className="!h-14" loading={checkingCoupon} onClick={applyCoupon}>
+                        Aplicar
+                      </Button>
+                    )}
                   </div>
                   {couponMessage && (
                     <p className={cx('mt-2 text-sm font-medium', couponMessage.ok ? 'text-success' : 'text-error')}>
