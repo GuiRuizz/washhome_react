@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { ArrowDownToLine, KeyRound, Lock, Wallet } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { GoalsCard } from '~/components/goals'
 import { useToast } from '~/components/providers'
 import { Badge, Button, Card, Chip, Dialog, ErrorState, PageHeader, SectionHeader, Skeleton, TextField } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
@@ -23,6 +24,7 @@ const entryLabel: Record<WalletEntryKind, string> = {
   payout_fee: 'Taxa de saque',
   payout_reversal: 'Saque devolvido',
   adjustment: 'Ajuste',
+  goal_bonus: 'Bônus de meta',
 }
 
 const payoutStatus: Record<PayoutStatus, { label: string; tone: 'warning' | 'success' | 'error' }> = {
@@ -44,6 +46,7 @@ function WalletPage() {
         <ErrorState message={errorMessage(wallet.error)} onRetry={() => wallet.refetch()} />
       ) : (
         <>
+          <GoalsCard />
           <PixKeyCard wallet={wallet.data} />
           {wallet.data.hasPixKey && (
             <>

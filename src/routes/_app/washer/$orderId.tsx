@@ -13,7 +13,6 @@ import {
   fullAddress,
   ORDER_PROGRESSION,
   orderStatusLabel,
-  paymentMethodLabel,
   type OrderStatus,
 } from '~/lib/models'
 import { orderQuery, sendWasherLocation, useAdvanceJob } from '~/lib/queries'
@@ -91,7 +90,7 @@ function WasherJobPage() {
               <dd className="font-medium">{o.kind === 'on_demand' ? 'Agora (lavagem imediata)' : fmt.dateTime(o.scheduledAt)}</dd>
               <dt className="text-muted">Pagamento</dt>
               <dd className="font-medium">
-                {paymentMethodLabel[o.paymentMethod]} · {fmt.currency(o.total)}
+                Você recebe {fmt.currency(o.earnings ?? 0)}
               </dd>
               {o.notes && (
                 <>

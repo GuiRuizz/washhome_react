@@ -12,10 +12,12 @@ import {
   earningsQuery,
   useAcceptJob,
   useSetAvailability,
+  providerGoalsQuery,
   walletQuery,
   washerJobsQuery,
   washerProfileQuery,
 } from '~/lib/queries'
+import { closestGoal, goalFraction } from '~/components/goals'
 
 export const Route = createFileRoute('/_app/washer/')({
   head: () => ({ meta: [{ title: 'Área do Washer · Wash Home' }] }),
@@ -30,6 +32,8 @@ function WasherHomePage() {
   // Without a Pix key the API refuses the list (and accepting): send them to add one.
   const available = useQuery({ ...availableJobsQuery, refetchInterval: 10_000, enabled: profile.data?.hasPixKey === true })
   const earnings = useQuery(earningsQuery)
+  const goals = useQuery(providerGoalsQuery)
+  const closest = goals.data && closestGoal(goals.data.goals)
   const wallet = useQuery({ ...walletQuery, enabled: profile.data?.hasPixKey === true })
   const setAvailability = useSetAvailability()
   const accept = useAcceptJob()
@@ -83,7 +87,12 @@ function WasherHomePage() {
               />
             </Link>
             <Stat label="Serviços concluídos" value={String(earnings.data.completedOrders)} />
-            <Stat label="Taxa da plataforma" value={fmt.currency(earnings.data.totalPlatformFee)} />
+            <Link to="/washer/goals" className="block rounded-[var(--radius-card)] hover:opacity-90">
+              <Stat
+                label={closest ? `${closest.goal.title} · ver` : 'Metas · ver'}
+                value={closest ? goalFraction(closest.goal.metric, closest.goal.progress, closest.next.target) : '—'}
+              />
+            </Link>
           </>
         )}
       </section>
@@ -148,7 +157,7 @@ function WasherHomePage() {
                     })
                   }
                 >
-                  Aceitar · {fmt.currency(order.total)}
+                  Aceitar · {fmt.currency(order.earnings ?? 0)}
                 </Button>
               </div>
             ))}
@@ -172,7 +181,7 @@ function WasherHomePage() {
                     <span className="text-muted">{fmt.dateTime(order.scheduledAt)}</span>
                   </span>
                   <OrderStatusBadge status={order.status} />
-                  <span className="w-24 text-right font-semibold">{fmt.currency(order.total)}</span>
+                  <span className="w-24 text-right font-semibold">{fmt.currency(order.earnings ?? 0)}</span>
                 </Link>
               </li>
             ))}
@@ -186,8 +195,8 @@ function WasherHomePage() {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-4">
-      <p className="text-sm text-muted">{label}</p>
-      <p className="mt-2 text-2xl font-semibold tracking-tight">{value}</p>
+      <p className="truncate text-sm text-muted">{label}</p>
+      <p className="mt-2 truncate text-2xl font-semibold tracking-tight">{value}</p>
     </div>
   )
 }

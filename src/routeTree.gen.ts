@@ -25,6 +25,7 @@ import { Route as AppAddressesNewRouteImport } from './routes/_app/addresses/new
 import { Route as AppAdminCouponsRouteImport } from './routes/_app/admin_.coupons'
 import { Route as AppAdminDisputesRouteImport } from './routes/_app/admin_.disputes'
 import { Route as AppAdminFeaturesRouteImport } from './routes/_app/admin_.features'
+import { Route as AppAdminGoalsRouteImport } from './routes/_app/admin_.goals'
 import { Route as AppAdminPayoutsRouteImport } from './routes/_app/admin_.payouts'
 import { Route as AppAdminStoreRouteImport } from './routes/_app/admin_.store'
 import { Route as AppBookingIndexRouteImport } from './routes/_app/booking/index'
@@ -43,6 +44,7 @@ import { Route as AppVehiclesVehicleIdRouteImport } from './routes/_app/vehicles
 import { Route as AppVehiclesNewRouteImport } from './routes/_app/vehicles/new'
 import { Route as AppWasherIndexRouteImport } from './routes/_app/washer/index'
 import { Route as AppWasherOrderIdRouteImport } from './routes/_app/washer/$orderId'
+import { Route as AppWasherGoalsRouteImport } from './routes/_app/washer/goals'
 import { Route as AppWasherWalletRouteImport } from './routes/_app/washer/wallet'
 import { Route as AppAdminStoreIndexRouteImport } from './routes/_app/admin_.store.index'
 import { Route as AppAdminStoreCategoriesRouteImport } from './routes/_app/admin_.store.categories'
@@ -140,6 +142,11 @@ const AppAdminFeaturesRoute = AppAdminFeaturesRouteImport.update({
   path: '/admin/features',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminGoalsRoute = AppAdminGoalsRouteImport.update({
+  id: '/admin_/goals',
+  path: '/admin/goals',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAdminPayoutsRoute = AppAdminPayoutsRouteImport.update({
   id: '/admin_/payouts',
   path: '/admin/payouts',
@@ -228,6 +235,11 @@ const AppWasherIndexRoute = AppWasherIndexRouteImport.update({
 const AppWasherOrderIdRoute = AppWasherOrderIdRouteImport.update({
   id: '/washer/$orderId',
   path: '/washer/$orderId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWasherGoalsRoute = AppWasherGoalsRouteImport.update({
+  id: '/washer/goals',
+  path: '/washer/goals',
   getParentRoute: () => AppRoute,
 } as any)
 const AppWasherWalletRoute = AppWasherWalletRouteImport.update({
@@ -343,6 +355,7 @@ export interface FileRoutesByFullPath {
   '/admin/coupons': typeof AppAdminCouponsRoute
   '/admin/disputes': typeof AppAdminDisputesRoute
   '/admin/features': typeof AppAdminFeaturesRoute
+  '/admin/goals': typeof AppAdminGoalsRoute
   '/admin/payouts': typeof AppAdminPayoutsRoute
   '/admin/store': typeof AppAdminStoreRouteWithChildren
   '/info/$kind': typeof AppInfoKindRoute
@@ -354,6 +367,7 @@ export interface FileRoutesByFullPath {
   '/vehicles/$vehicleId': typeof AppVehiclesVehicleIdRoute
   '/vehicles/new': typeof AppVehiclesNewRoute
   '/washer/$orderId': typeof AppWasherOrderIdRoute
+  '/washer/goals': typeof AppWasherGoalsRoute
   '/washer/wallet': typeof AppWasherWalletRoute
   '/addresses/': typeof AppAddressesIndexRoute
   '/booking/': typeof AppBookingIndexRoute
@@ -395,6 +409,7 @@ export interface FileRoutesByTo {
   '/admin/coupons': typeof AppAdminCouponsRoute
   '/admin/disputes': typeof AppAdminDisputesRoute
   '/admin/features': typeof AppAdminFeaturesRoute
+  '/admin/goals': typeof AppAdminGoalsRoute
   '/admin/payouts': typeof AppAdminPayoutsRoute
   '/info/$kind': typeof AppInfoKindRoute
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
@@ -405,6 +420,7 @@ export interface FileRoutesByTo {
   '/vehicles/$vehicleId': typeof AppVehiclesVehicleIdRoute
   '/vehicles/new': typeof AppVehiclesNewRoute
   '/washer/$orderId': typeof AppWasherOrderIdRoute
+  '/washer/goals': typeof AppWasherGoalsRoute
   '/washer/wallet': typeof AppWasherWalletRoute
   '/addresses': typeof AppAddressesIndexRoute
   '/booking': typeof AppBookingIndexRoute
@@ -449,6 +465,7 @@ export interface FileRoutesById {
   '/_app/admin_/coupons': typeof AppAdminCouponsRoute
   '/_app/admin_/disputes': typeof AppAdminDisputesRoute
   '/_app/admin_/features': typeof AppAdminFeaturesRoute
+  '/_app/admin_/goals': typeof AppAdminGoalsRoute
   '/_app/admin_/payouts': typeof AppAdminPayoutsRoute
   '/_app/admin_/store': typeof AppAdminStoreRouteWithChildren
   '/_app/info/$kind': typeof AppInfoKindRoute
@@ -460,6 +477,7 @@ export interface FileRoutesById {
   '/_app/vehicles/$vehicleId': typeof AppVehiclesVehicleIdRoute
   '/_app/vehicles/new': typeof AppVehiclesNewRoute
   '/_app/washer/$orderId': typeof AppWasherOrderIdRoute
+  '/_app/washer/goals': typeof AppWasherGoalsRoute
   '/_app/washer/wallet': typeof AppWasherWalletRoute
   '/_app/addresses/': typeof AppAddressesIndexRoute
   '/_app/booking/': typeof AppBookingIndexRoute
@@ -503,6 +521,7 @@ export interface FileRouteTypes {
     | '/admin/coupons'
     | '/admin/disputes'
     | '/admin/features'
+    | '/admin/goals'
     | '/admin/payouts'
     | '/admin/store'
     | '/info/$kind'
@@ -514,6 +533,7 @@ export interface FileRouteTypes {
     | '/vehicles/$vehicleId'
     | '/vehicles/new'
     | '/washer/$orderId'
+    | '/washer/goals'
     | '/washer/wallet'
     | '/addresses/'
     | '/booking/'
@@ -555,6 +575,7 @@ export interface FileRouteTypes {
     | '/admin/coupons'
     | '/admin/disputes'
     | '/admin/features'
+    | '/admin/goals'
     | '/admin/payouts'
     | '/info/$kind'
     | '/orders/$orderId'
@@ -565,6 +586,7 @@ export interface FileRouteTypes {
     | '/vehicles/$vehicleId'
     | '/vehicles/new'
     | '/washer/$orderId'
+    | '/washer/goals'
     | '/washer/wallet'
     | '/addresses'
     | '/booking'
@@ -608,6 +630,7 @@ export interface FileRouteTypes {
     | '/_app/admin_/coupons'
     | '/_app/admin_/disputes'
     | '/_app/admin_/features'
+    | '/_app/admin_/goals'
     | '/_app/admin_/payouts'
     | '/_app/admin_/store'
     | '/_app/info/$kind'
@@ -619,6 +642,7 @@ export interface FileRouteTypes {
     | '/_app/vehicles/$vehicleId'
     | '/_app/vehicles/new'
     | '/_app/washer/$orderId'
+    | '/_app/washer/goals'
     | '/_app/washer/wallet'
     | '/_app/addresses/'
     | '/_app/booking/'
@@ -768,6 +792,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminFeaturesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin_/goals': {
+      id: '/_app/admin_/goals'
+      path: '/admin/goals'
+      fullPath: '/admin/goals'
+      preLoaderRoute: typeof AppAdminGoalsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/admin_/payouts': {
       id: '/_app/admin_/payouts'
       path: '/admin/payouts'
@@ -892,6 +923,13 @@ declare module '@tanstack/react-router' {
       path: '/washer/$orderId'
       fullPath: '/washer/$orderId'
       preLoaderRoute: typeof AppWasherOrderIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/washer/goals': {
+      id: '/_app/washer/goals'
+      path: '/washer/goals'
+      fullPath: '/washer/goals'
+      preLoaderRoute: typeof AppWasherGoalsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/washer/wallet': {
@@ -1058,6 +1096,7 @@ interface AppRouteChildren {
   AppAdminCouponsRoute: typeof AppAdminCouponsRoute
   AppAdminDisputesRoute: typeof AppAdminDisputesRoute
   AppAdminFeaturesRoute: typeof AppAdminFeaturesRoute
+  AppAdminGoalsRoute: typeof AppAdminGoalsRoute
   AppAdminPayoutsRoute: typeof AppAdminPayoutsRoute
   AppAdminStoreRoute: typeof AppAdminStoreRouteWithChildren
   AppInfoKindRoute: typeof AppInfoKindRoute
@@ -1069,6 +1108,7 @@ interface AppRouteChildren {
   AppVehiclesVehicleIdRoute: typeof AppVehiclesVehicleIdRoute
   AppVehiclesNewRoute: typeof AppVehiclesNewRoute
   AppWasherOrderIdRoute: typeof AppWasherOrderIdRoute
+  AppWasherGoalsRoute: typeof AppWasherGoalsRoute
   AppWasherWalletRoute: typeof AppWasherWalletRoute
   AppAddressesIndexRoute: typeof AppAddressesIndexRoute
   AppBookingIndexRoute: typeof AppBookingIndexRoute
@@ -1098,6 +1138,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminCouponsRoute: AppAdminCouponsRoute,
   AppAdminDisputesRoute: AppAdminDisputesRoute,
   AppAdminFeaturesRoute: AppAdminFeaturesRoute,
+  AppAdminGoalsRoute: AppAdminGoalsRoute,
   AppAdminPayoutsRoute: AppAdminPayoutsRoute,
   AppAdminStoreRoute: AppAdminStoreRouteWithChildren,
   AppInfoKindRoute: AppInfoKindRoute,
@@ -1109,6 +1150,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppVehiclesVehicleIdRoute: AppVehiclesVehicleIdRoute,
   AppVehiclesNewRoute: AppVehiclesNewRoute,
   AppWasherOrderIdRoute: AppWasherOrderIdRoute,
+  AppWasherGoalsRoute: AppWasherGoalsRoute,
   AppWasherWalletRoute: AppWasherWalletRoute,
   AppAddressesIndexRoute: AppAddressesIndexRoute,
   AppBookingIndexRoute: AppBookingIndexRoute,

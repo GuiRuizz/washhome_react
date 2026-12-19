@@ -14,6 +14,9 @@ import type {
   CepInfo,
   CompletionDispute,
   Coupon,
+  Goal,
+  GoalInput,
+  ProviderGoals,
   CouponInput,
   CouponResult,
   CreateOrderInput,
@@ -404,6 +407,11 @@ export function useRequestPayout() {
   })
 }
 
+export const providerGoalsQuery = queryOptions({
+  queryKey: [...keys.washer, 'goals'],
+  queryFn: () => api.get<ProviderGoals>('provider/goals'),
+})
+
 export const sendWasherLocation = (id: string, lat: number, lng: number) =>
   api.post<Order>(`orders/${id}/location`, { lat, lng })
 
@@ -428,6 +436,21 @@ export function useSetCouponActive() {
     mutationFn: ({ id, active }: { id: string; active: boolean }) => api.patch<Coupon>(`admin/coupons/${id}`, { active }),
     onSuccess: (coupon) =>
       qc.setQueryData<Coupon[]>(adminCouponsQuery.queryKey, (list) => list?.map((c) => (c.id === coupon.id ? coupon : c))),
+  })
+}
+
+export const adminGoalsQuery = queryOptions({
+  queryKey: ['admin', 'goals'] as const,
+  queryFn: () => api.get<Goal[]>('admin/goals'),
+})
+
+/** Creates a goal, or replaces it when `id` is given. */
+export function useSaveGoal() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: GoalInput }) =>
+      id ? api.put<Goal>(`admin/goals/${id}`, input) : api.post<Goal>('admin/goals', input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: adminGoalsQuery.queryKey }),
   })
 }
 
