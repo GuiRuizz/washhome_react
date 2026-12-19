@@ -194,6 +194,24 @@ export interface TimeSlot {
   available: boolean
 }
 
+export interface Coupon {
+  id: string
+  code: string
+  percent: number
+  active: boolean
+  maxUses: number
+  usedCount: number
+  expiresAt: string | null
+  createdAt: string
+}
+
+export interface CouponInput {
+  code: string
+  percent: number
+  maxUses: number
+  expiresAt: string | null
+}
+
 export interface CouponResult {
   valid: boolean
   rate: number
