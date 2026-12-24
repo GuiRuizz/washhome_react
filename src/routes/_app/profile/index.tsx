@@ -5,6 +5,7 @@ import {
   ChevronRight,
   CreditCard,
   FileText,
+  GraduationCap,
   LifeBuoy,
   LogOut,
   MapPin,
@@ -14,7 +15,8 @@ import {
   Shield,
   Sun,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { TutorialDialog } from '~/components/tutorial'
 import { useNotificationsPreference, useThemePreference } from '~/components/providers'
 import { Avatar, Button, PageHeader, Switch, cx } from '~/components/ui'
 import { THEME_PREFERENCES, themePreferenceLabel, type ThemePreference } from '~/lib/models'
@@ -37,6 +39,7 @@ function ProfilePage() {
   const logout = useLogout()
   const [theme, setTheme] = useThemePreference()
   const [notifications, setNotifications] = useNotificationsPreference()
+  const [tips, setTips] = useState(false)
 
   return (
     <div className="max-w-2xl">
@@ -93,6 +96,17 @@ function ProfilePage() {
       </Group>
 
       <Group title="Suporte">
+        {user.role === 'customer' && (
+          <button
+            type="button"
+            onClick={() => setTips(true)}
+            className="flex w-full cursor-pointer items-center gap-3 p-4 text-left text-sm font-medium transition hover:bg-border/40"
+          >
+            <GraduationCap className="size-5 text-primary" />
+            <span className="flex-1">Ver tutorial</span>
+            <ChevronRight className="size-4 text-muted" />
+          </button>
+        )}
         <NavRow to="/info/$kind" params={{ kind: 'help' }} icon={<LifeBuoy />} label="Ajuda e suporte" />
         <NavRow to="/info/$kind" params={{ kind: 'terms' }} icon={<FileText />} label="Termos de uso" />
         <NavRow to="/info/$kind" params={{ kind: 'privacy' }} icon={<Shield />} label="Política de privacidade" />
@@ -108,6 +122,7 @@ function ProfilePage() {
       >
         Sair da conta
       </Button>
+      <TutorialDialog role={user.role} open={tips} onClose={() => setTips(false)} />
     </div>
   )
 }

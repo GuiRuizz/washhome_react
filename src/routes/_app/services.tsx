@@ -8,7 +8,7 @@ import { Chip, ErrorState, PageHeader, SectionHeader, Skeleton } from '~/compone
 import { errorMessage } from '~/lib/api'
 import { useFeature } from '~/lib/features'
 import { fmt } from '~/lib/format'
-import { DETAIL_SERVICE, VEHICLE_TYPES, vehicleTypeInfo, type VehicleType } from '~/lib/models'
+import { DETAIL_SERVICE, VEHICLE_TYPES, fitsVehicle, vehicleTypeInfo, type VehicleType } from '~/lib/models'
 import { calculatePrice } from '~/lib/pricing'
 import { catalogQuery, detailShopsQuery } from '~/lib/queries'
 
@@ -46,7 +46,7 @@ function ServicesPage() {
       ) : (
         <div className="space-y-10">
           <div className="grid gap-3 sm:grid-cols-2">
-            {catalog.data.services.map((service) => (
+            {catalog.data.services.filter((service) => fitsVehicle(service, type)).map((service) => (
               <Link key={service.id} to="/booking" search={{ serviceId: service.id }}>
                 <ServiceCard
                   service={service}

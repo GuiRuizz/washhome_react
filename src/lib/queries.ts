@@ -39,8 +39,10 @@ import type {
   Payment,
   PaymentIntentResponse,
   Review,
+  Role,
   StatsGroupBy,
   TimeSlot,
+  Tutorial,
   User,
   Vehicle,
   VehicleInput,
@@ -74,6 +76,14 @@ export const configQuery = queryOptions({
   queryFn: () => api.get<AppConfig>('config'),
   staleTime: 60 * 60_000,
 })
+
+/** Keyed by role: a customer who becomes a Washer gets the Washer list. */
+export const tutorialsQuery = (role: Role) =>
+  queryOptions({
+    queryKey: ['tutorials', role] as const,
+    queryFn: () => api.get<Tutorial[]>('tutorials'),
+    staleTime: Infinity,
+  })
 
 export const catalogQuery = queryOptions({
   queryKey: keys.catalog,
@@ -202,7 +212,7 @@ export function useLogout() {
 export function useUpdateProfile() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (input: { name?: string; phone?: string }) => api.patch<User>('users/me', input),
+    mutationFn: (input: { name?: string; phone?: string; tutorialDone?: boolean }) => api.patch<User>('users/me', input),
     onSuccess: (user) => qc.setQueryData(keys.session, user),
   })
 }

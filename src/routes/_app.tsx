@@ -4,6 +4,7 @@ import {
   Banknote,
   ChartColumn,
   ClipboardList,
+  GraduationCap,
   House,
   Package,
   Plus,
@@ -19,12 +20,13 @@ import {
   Wallet,
   Wrench,
 } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { TutorialDialog } from '~/components/tutorial'
 import { Avatar, Logo } from '~/components/ui'
 import { setUnauthorizedHandler } from '~/lib/api'
 import { canAccess, homeFor, type Role } from '~/lib/models'
 import { FeatureUnavailable, featureOfPath, featuresQuery, isOn, type FeatureKey } from '~/lib/features'
-import { keys } from '~/lib/queries'
+import { keys, useUpdateProfile } from '~/lib/queries'
 
 export const Route = createFileRoute('/_app')({
   beforeLoad: ({ context, location }) => {
@@ -52,6 +54,7 @@ const navByRole: Record<Role, ReadonlyArray<{ to: string; label: string; icon: t
     { to: '/washer', label: 'Serviços', icon: Wrench },
     { to: '/washer/wallet', label: 'Carteira', icon: Wallet },
     { to: '/washer/shop', label: 'Detail', icon: Sparkles, feature: 'detail' },
+    { to: '/washer/tutorials', label: 'Tutoriais', icon: GraduationCap },
     { to: '/store', label: 'Loja', icon: ShoppingBag, feature: 'store' },
     profileItem,
   ],
@@ -85,6 +88,10 @@ function AppLayout() {
   const nav = navByRole[user.role].filter((item) => !item.feature || isOn(features, item.feature))
   const pageFeature = featureOfPath(useLocation({ select: (l) => l.pathname }))
   const pageOff = pageFeature !== undefined && !isOn(features, pageFeature)
+  // Tips right after login, until closed once (saved on the account).
+  const [tips, setTips] = useState(!user.tutorialDone && (user.role === 'customer' || user.role === 'provider'))
+  const updateProfile = useUpdateProfile()
+  const closeTips = () => (setTips(false), updateProfile.mutate({ tutorialDone: true }))
 
   // The BFF already tried to refresh; a 401 here means the session is gone.
   useEffect(() => {
@@ -140,6 +147,7 @@ function AppLayout() {
 
       <main className="mx-auto w-full max-w-5xl px-5 pt-6 pb-28 sm:px-8 lg:pt-10 lg:pb-12">
         {pageOff ? <FeatureUnavailable home={homeFor(user.role)} /> : <Outlet />}
+        {tips && <TutorialDialog role={user.role} open onClose={closeTips} />}
       </main>
 
       {/* Mobile bottom navigation */}
