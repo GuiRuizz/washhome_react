@@ -12,7 +12,7 @@ import { Button, Chip, Field, Switch, TextArea, TextField } from './ui'
 const kindIcons = { home: <House />, work: <Briefcase />, other: <Building /> }
 
 /** Best-effort geocoding (OpenStreetMap Nominatim) to center the map after a CEP lookup. */
-async function geocode(query: string): Promise<LatLng | null> {
+export async function geocode(query: string): Promise<LatLng | null> {
   try {
     const res = await fetch(
       `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(query)}`,

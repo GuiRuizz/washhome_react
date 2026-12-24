@@ -9,7 +9,7 @@ import { useToast } from '~/components/providers'
 import { Avatar, Button, Card, ConfirmDialog, ErrorState, LoadingState, PageHeader, Progress } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
-import { isActiveStatus, isClosedStatus, ORDER_PROGRESSION, paymentStateLabel, statusProgressIndex, type Order } from '~/lib/models'
+import { isActiveStatus, isClosedStatus, paymentStateLabel, progressionFor, statusProgressIndex, type Order } from '~/lib/models'
 import { orderQuery, useCancelOrder } from '~/lib/queries'
 import { useFeature } from '~/lib/features'
 
@@ -43,8 +43,9 @@ function TrackingPage() {
   if (order.isError) return <ErrorState message={errorMessage(order.error)} onRetry={() => order.refetch()} />
 
   const o = order.data
-  const progress = isClosedStatus(o.status) ? 1 : (statusProgressIndex(o.status) + 1) / ORDER_PROGRESSION.length
-  const canCancel = o.status === 'requested' || o.status === 'accepted'
+  const progress = isClosedStatus(o.status) ? 1 : (statusProgressIndex(o.status, o.kind) + 1) / progressionFor(o.kind).length
+  // A detail order is cancelled (or taken back) from its card on the order page.
+  const canCancel = o.kind !== 'detail' && (o.status === 'requested' || o.status === 'accepted')
   const washerPos = washerPosition(o)
 
   return (
@@ -60,7 +61,11 @@ function TrackingPage() {
             </div>
             <Progress className="mt-4 h-2" value={progress} />
             <p className="mt-3 text-sm text-muted">
-              {o.kind === 'on_demand' ? 'Lavagem imediata' : `Chegada prevista: ${fmt.dateTime(o.scheduledAt)}`}
+              {o.kind === 'on_demand'
+                ? 'Lavagem imediata'
+                : o.kind === 'detail'
+                  ? `Busca: ${fmt.dateTime(o.scheduledAt)}`
+                  : `Chegada prevista: ${fmt.dateTime(o.scheduledAt)}`}
             </p>
           </Card>
 
@@ -132,7 +137,7 @@ function TrackingPage() {
           <ServicePhotosCard order={o} viewer="customer" />
           <Card>
             <p className="mb-5 font-semibold">Linha do tempo</p>
-            <OrderStatusTimeline status={o.status} />
+            <OrderStatusTimeline status={o.status} kind={o.kind} />
           </Card>
 
           {o.status === 'completed' && (

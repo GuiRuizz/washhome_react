@@ -1,13 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { Sparkles } from 'lucide-react'
 import { useState } from 'react'
+import { ShopLine } from '~/components/detail'
 import { iconFor, ServiceCard } from '~/components/domain'
 import { Chip, ErrorState, PageHeader, SectionHeader, Skeleton } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
+import { useFeature } from '~/lib/features'
 import { fmt } from '~/lib/format'
-import { VEHICLE_TYPES, vehicleTypeInfo, type VehicleType } from '~/lib/models'
+import { DETAIL_SERVICE, VEHICLE_TYPES, vehicleTypeInfo, type VehicleType } from '~/lib/models'
 import { calculatePrice } from '~/lib/pricing'
-import { catalogQuery } from '~/lib/queries'
+import { catalogQuery, detailShopsQuery } from '~/lib/queries'
 
 export const Route = createFileRoute('/_app/services')({
   head: () => ({ meta: [{ title: 'Serviços · Wash Home' }] }),
@@ -17,6 +20,8 @@ export const Route = createFileRoute('/_app/services')({
 function ServicesPage() {
   const catalog = useQuery(catalogQuery)
   const [type, setType] = useState<VehicleType>('hatch')
+  const detailOn = useFeature('detail')
+  const shops = useQuery({ ...detailShopsQuery(), enabled: detailOn })
 
   return (
     <div>
@@ -54,6 +59,36 @@ function ServicesPage() {
               </Link>
             ))}
           </div>
+
+          {detailOn && (
+            <section className="space-y-3">
+              <SectionHeader title="Detail com orçamento" />
+              <Link
+                to="/booking"
+                search={{ serviceId: DETAIL_SERVICE }}
+                className="flex items-center gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-4 shadow-card hover:border-primary/50"
+              >
+                <Sparkles className="size-5 shrink-0 text-primary" />
+                <span className="flex-1 text-sm text-muted">
+                  Uma loja especializada busca o carro, faz o detalhamento e devolve. O preço vem no orçamento da loja,
+                  com os adicionais que você pedir.
+                </span>
+              </Link>
+              {shops.isPending ? (
+                <Skeleton className="h-16" />
+              ) : shops.data?.length ? (
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {shops.data.map((shop) => (
+                    <li key={shop.id} className="rounded-[var(--radius-card)] border border-border bg-surface p-3">
+                      <ShopLine shop={shop} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted">Nenhuma loja atendendo agora. No pedido você vê as lojas livres no horário que escolher.</p>
+              )}
+            </section>
+          )}
 
           <section className="space-y-3">
             <SectionHeader title="Adicionais" />

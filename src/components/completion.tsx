@@ -4,7 +4,7 @@ import { Camera, Check, Copy, ImagePlus, Info, KeyRound, LifeBuoy, ShieldAlert, 
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { errorMessage, mediaUrl } from '~/lib/api'
 import { fmt } from '~/lib/format'
-import { disputeStatusLabel, vehicleDisplayName, type CompletionDispute, type Order, type ServicePhoto } from '~/lib/models'
+import { disputeStatusLabel, finalStage, vehicleDisplayName, type CompletionDispute, type Order, type ServicePhoto } from '~/lib/models'
 import { useAddServicePhotos, useCompleteJob, useOpenDispute } from '~/lib/queries'
 import { useToast } from './providers'
 import { Badge, Button, Card, Dialog, TextArea, cx } from './ui'
@@ -17,10 +17,10 @@ const cleanCode = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice
 
 // ---------------------------------------------------------------- customer
 
-/** Shown to the customer while the car is being washed. */
+/** Shown to the customer while the car is being washed (or brought back from the detail shop). */
 export function CompletionCodeCard({ order }: { order: Order }) {
   const [copied, setCopied] = useState(false)
-  if (order.status !== 'washing' || !order.completionCode) return null
+  if (order.status !== finalStage(order.kind) || !order.completionCode) return null
 
   const copy = async () => {
     await navigator.clipboard?.writeText(order.completionCode!)
@@ -54,16 +54,21 @@ export function CompletionCodeCard({ order }: { order: Order }) {
 
 // ---------------------------------------------------------------- before/after photos
 
-const BEFORE_STATUSES: Order['status'][] = ['requested', 'accepted', 'onTheWay', 'arrived']
+const BEFORE_STATUSES: Order['status'][] = ['requested', 'accepted', 'onTheWay', 'arrived', 'quoteRequested', 'quoted']
 
 /**
  * Before photos (customer, until the wash starts) and after photos (Washer,
- * while washing or once done): evidence in case of a complaint. The API keeps
- * them forever and stamps the upload time itself.
+ * while washing or once done): evidence in case of a complaint. A detail shop
+ * sends "before" photos when it picks the car up and "after" photos when it
+ * brings it back. The API keeps them forever and stamps the upload time itself.
  */
 export function ServicePhotosCard({ order, viewer }: { order: Order; viewer: 'customer' | 'washer' }) {
-  const stage = viewer === 'customer' ? 'before' : 'after'
-  const open = viewer === 'customer' ? BEFORE_STATUSES.includes(order.status) : order.status === 'washing' || order.status === 'completed'
+  const shopPickup = order.kind === 'detail' && (order.status === 'pickingUp' || order.status === 'atShop')
+  const stage = viewer === 'customer' || shopPickup ? 'before' : 'after'
+  const open =
+    viewer === 'customer'
+      ? BEFORE_STATUSES.includes(order.status)
+      : shopPickup || order.status === finalStage(order.kind) || order.status === 'completed'
   if (order.photos.length === 0 && !open) return null
   // Photos from before multi-car orders have no car: they belong to the first one.
   const carOf = (p: ServicePhoto) => p.orderItemId ?? order.items[0]?.id
@@ -78,7 +83,9 @@ export function ServicePhotosCard({ order, viewer }: { order: Order; viewer: 'cu
           <Info className="mt-0.5 size-4 shrink-0 text-warning" />
           {viewer === 'customer'
             ? 'Opcional: sem fotos de antes, você não terá como provar o estado do carro se precisar reclamar.'
-            : 'Opcional: sem fotos de depois, você não terá como provar o serviço feito se o cliente reclamar.'}
+            : shopPickup
+              ? 'Fotografe o carro na busca: é a prova do estado em que ele chegou à loja.'
+              : 'Opcional: sem fotos de depois, você não terá como provar o serviço feito se o cliente reclamar.'}
         </p>
       )}
       {order.items.map((item) => (

@@ -6,7 +6,7 @@ import { OrderStatusBadge, ServiceCard } from '~/components/domain'
 import { Avatar, Button, Card, Dialog, ErrorState, Progress, SectionHeader, Skeleton, Waterline, cx } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
-import { isActiveStatus, orderTitle, shortAddress, statusProgressIndex, type Order } from '~/lib/models'
+import { DETAIL_SERVICE, isActiveStatus, orderTitle, progressionFor, shortAddress, statusProgressIndex, type Order } from '~/lib/models'
 import { calculatePrice } from '~/lib/pricing'
 import { addressesQuery, catalogQuery, ordersQuery } from '~/lib/queries'
 import { useFeature } from '~/lib/features'
@@ -19,6 +19,7 @@ export const Route = createFileRoute('/_app/home')({
 function HomePage() {
   const { user } = Route.useRouteContext()
   const bookingOn = useFeature('booking')
+  const detailOn = useFeature('detail')
   const addresses = useQuery(addressesQuery)
   const orders = useQuery(ordersQuery)
   const catalog = useQuery(catalogQuery)
@@ -88,6 +89,21 @@ function HomePage() {
             </Link>
           )}
         </div>
+      )}
+
+      {detailOn && (
+        <Link
+          to="/booking"
+          search={{ serviceId: DETAIL_SERVICE, addressId: selected?.id }}
+          className="flex items-center gap-4 rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-card hover:border-primary/50"
+        >
+          <Sparkles className="size-6 shrink-0 text-primary" />
+          <div className="flex-1">
+            <p className="font-semibold">Detail com orçamento</p>
+            <p className="text-sm text-muted">Uma loja especializada busca o carro, faz o detalhamento e devolve na sua casa.</p>
+          </div>
+          <ArrowRight className="size-5 text-muted" />
+        </Link>
       )}
 
       <section className="space-y-3">
@@ -199,7 +215,7 @@ function ActiveOrderCard({ order }: { order: Order }) {
       </div>
       <p className="mt-4 font-semibold">{orderTitle(order)}</p>
       <p className="text-sm text-muted">{fmt.dateTime(order.scheduledAt)}</p>
-      <Progress className="mt-5" value={(statusProgressIndex(order.status) + 1) / 6} />
+      <Progress className="mt-5" value={(statusProgressIndex(order.status, order.kind) + 1) / progressionFor(order.kind).length} />
       <span className="mt-4 inline-flex items-center gap-1.5 font-semibold text-primary dark:text-primary-light">
         Acompanhar pedido <ArrowRight className="size-4" />
       </span>

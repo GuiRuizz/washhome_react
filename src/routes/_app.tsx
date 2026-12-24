@@ -8,6 +8,7 @@ import {
   Package,
   Plus,
   ShieldCheck,
+  Sparkles,
   ShoppingBag,
   Store,
   TicketPercent,
@@ -50,6 +51,7 @@ const navByRole: Record<Role, ReadonlyArray<{ to: string; label: string; icon: t
   provider: [
     { to: '/washer', label: 'Serviços', icon: Wrench },
     { to: '/washer/wallet', label: 'Carteira', icon: Wallet },
+    { to: '/washer/shop', label: 'Detail', icon: Sparkles, feature: 'detail' },
     { to: '/store', label: 'Loja', icon: ShoppingBag, feature: 'store' },
     profileItem,
   ],
@@ -57,6 +59,7 @@ const navByRole: Record<Role, ReadonlyArray<{ to: string; label: string; icon: t
     { to: '/admin', label: 'Painel', icon: ChartColumn },
     { to: '/admin/disputes', label: 'Análises', icon: ShieldCheck },
     { to: '/admin/payouts', label: 'Repasses', icon: Banknote },
+    { to: '/admin/detail-shops', label: 'Detail', icon: Sparkles, feature: 'detail' },
     { to: '/admin/store', label: 'Loja', icon: Store },
     { to: '/admin/coupons', label: 'Cupons', icon: TicketPercent },
     { to: '/admin/goals', label: 'Metas', icon: Trophy },

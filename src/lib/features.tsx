@@ -17,6 +17,7 @@ export type FeatureKey =
   | 'google_login'
   | 'password_reset'
   | 'wallet_payouts'
+  | 'detail'
 
 export const featuresQuery = queryOptions({
   queryKey: ['features'] as const,
@@ -39,6 +40,8 @@ const pageFeatures: Array<[RegExp, FeatureKey]> = [
   // Not /booking/success: an order just made keeps its page.
   [/^\/booking\/?$/, 'booking'],
   [/^\/tracking(\/|$)/, 'tracking'],
+  [/^\/washer\/shop\/?$/, 'detail'],
+  [/^\/admin\/detail-shops\/?$/, 'detail'],
   [/^\/forgot-password(\/|$)/, 'password_reset'],
 ]
 
