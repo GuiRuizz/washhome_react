@@ -23,7 +23,25 @@ export const ORDER_PROGRESSION = [
   'washing',
   'completed',
 ] as const
-export type OrderStatus = (typeof ORDER_PROGRESSION)[number] | 'cancelled' | 'expired'
+/** Detail orders: quoted by the shop, approved (paid), then picked up and brought back. */
+/** Booking's serviceId for a detail order: not a catalog service, the shop quotes it. */
+export const DETAIL_SERVICE = 'detail'
+
+export const DETAIL_PROGRESSION = [
+  'quoteRequested',
+  'quoted',
+  'accepted',
+  'pickingUp',
+  'atShop',
+  'delivering',
+  'completed',
+] as const
+
+export type OrderStatus =
+  | (typeof ORDER_PROGRESSION)[number]
+  | (typeof DETAIL_PROGRESSION)[number]
+  | 'cancelled'
+  | 'expired'
 
 export const orderStatusLabel: Record<OrderStatus, string> = {
   requested: 'Solicitado',
@@ -34,7 +52,18 @@ export const orderStatusLabel: Record<OrderStatus, string> = {
   completed: 'Concluído',
   cancelled: 'Cancelado',
   expired: 'Expirado',
+  quoteRequested: 'Aguardando orçamento',
+  quoted: 'Orçamento enviado',
+  pickingUp: 'Buscando o carro',
+  atShop: 'Na loja',
+  delivering: 'Devolvendo o carro',
 }
+
+export const progressionFor = (kind: OrderKind): readonly OrderStatus[] =>
+  kind === 'detail' ? DETAIL_PROGRESSION : ORDER_PROGRESSION
+
+/** The status in which the Washer finishes with the customer's code. */
+export const finalStage = (kind: OrderKind): OrderStatus => (kind === 'detail' ? 'delivering' : 'washing')
 
 /** Cancelled by someone, or expired with no Washer (or payment) in time. */
 export const isClosedStatus = (status: OrderStatus) => status === 'cancelled' || status === 'expired'
@@ -43,8 +72,8 @@ export function isActiveStatus(status: OrderStatus) {
   return status !== 'completed' && !isClosedStatus(status)
 }
 
-export function statusProgressIndex(status: OrderStatus) {
-  const index = ORDER_PROGRESSION.indexOf(status as (typeof ORDER_PROGRESSION)[number])
+export function statusProgressIndex(status: OrderStatus, kind: OrderKind = 'scheduled') {
+  const index = progressionFor(kind).indexOf(status)
   return index < 0 ? 0 : index
 }
 
@@ -52,7 +81,7 @@ export function statusProgressIndex(status: OrderStatus) {
 export function statusTone(status: OrderStatus): 'success' | 'error' | 'warning' | 'primary' {
   if (status === 'completed') return 'success'
   if (isClosedStatus(status)) return 'error'
-  if (status === 'requested') return 'warning'
+  if (status === 'requested' || status === 'quoteRequested' || status === 'quoted') return 'warning'
   return 'primary'
 }
 
@@ -299,7 +328,7 @@ export interface PaymentIntentResponse {
 export const ONLINE_PAYMENT_METHODS = ['creditCard', 'pix'] as const satisfies readonly PaymentMethod[]
 export type OnlinePaymentMethod = (typeof ONLINE_PAYMENT_METHODS)[number]
 
-export type OrderKind = 'scheduled' | 'on_demand'
+export type OrderKind = 'scheduled' | 'on_demand' | 'detail'
 
 /** Before (customer) or after (Washer) evidence photo; url is an API path. */
 export interface ServicePhoto {
@@ -369,11 +398,146 @@ export interface Order {
   completionAttemptsLeft?: number
   completionDispute?: CompletionDispute
   customer?: { id: string; name: string; phone: string }
+  /** Washer only: the customer's coupon lowers their share. */
+  hasCoupon?: boolean
+  /** Detail orders: the shop and its quote (valid until respondBy while quoted). */
+  shop?: DetailShopCard
+  /** The shop's options the customer picked. */
+  detailServices?: string[]
+  quoteNotes?: string
+  /** Days until the car is back. */
+  quoteDays?: number
+  quotedAt?: string
+  /** The customer asked for the car back before the work was done. */
+  returnRequestedAt?: string
 }
 
 /** Order headline: its service, or how many cars it has. */
-export const orderTitle = (o: Pick<Order, 'items' | 'service'>) =>
-  o.items.length > 1 ? `Lavagem de ${o.items.length} carros` : (o.service?.name ?? 'Lavagem')
+export const orderTitle = (o: Pick<Order, 'items' | 'service' | 'kind'>) =>
+  o.kind === 'detail'
+    ? o.items.length > 1
+      ? `Detail de ${o.items.length} carros`
+      : 'Detail'
+    : o.items.length > 1
+      ? `Lavagem de ${o.items.length} carros`
+      : (o.service?.name ?? 'Lavagem')
+
+// ---------------------------------------------------------------- detail shops
+
+export type DetailShopStatus = 'pending' | 'approved' | 'rejected'
+
+export const detailShopStatusLabel: Record<DetailShopStatus, string> = {
+  pending: 'Em análise',
+  approved: 'Aprovada',
+  rejected: 'Recusada',
+}
+
+/** What customers see when choosing a shop. */
+export interface DetailShopCard {
+  id: string
+  brandName: string
+  district: string
+  city: string
+  state: string
+  photoUrl?: string
+  rating: number
+  ratingCount: number
+  distanceKm?: number
+  /** The shop's options the customer picks from; the shop quotes them. */
+  services: string[]
+}
+
+/** A Washer's detail shop (owner and admins). */
+export interface DetailShop {
+  id: string
+  cnpj: string
+  brandName: string
+  legalName: string
+  tradeName?: string
+  cnae: string
+  street: string
+  number: string
+  district: string
+  city: string
+  state: string
+  zip: string
+  lat: number
+  lng: number
+  /** Weekday digits the shop picks cars up, 1 = Monday ... 6 = Saturday. */
+  openDays: string
+  opensAt: string
+  closesAt: string
+  /** Cars the shop picks up at the same time. */
+  drivers: number
+  services: string[]
+  status: DetailShopStatus
+  rejectReason?: string
+  checkedAt: string
+  reviewedAt?: string
+  createdAt: string
+  /** Admins only. */
+  owner?: { id: string; name: string; phone: string }
+}
+
+/** Pickup days a shop can pick: the digit is the weekday, 1 = Monday. */
+export const SHOP_DAYS = [
+  ['1', 'Seg'],
+  ['2', 'Ter'],
+  ['3', 'Qua'],
+  ['4', 'Qui'],
+  ['5', 'Sex'],
+  ['6', 'Sáb'],
+] as const
+
+export const shopHoursLabel = (s: Pick<DetailShop, 'openDays' | 'opensAt' | 'closesAt'>) =>
+  `${SHOP_DAYS.filter(([d]) => s.openDays.includes(d)).map(([, l]) => l).join(', ')} · ${s.opensAt} às ${s.closesAt}`
+
+export interface DetailShopInput {
+  cnpj: string
+  brandName: string
+  street: string
+  number: string
+  district: string
+  city: string
+  state: string
+  zip: string
+  lat?: number
+  lng?: number
+  openDays: string
+  opensAt: string
+  closesAt: string
+  drivers: number
+  services: string[]
+}
+
+/** What the shop changes at any time, even after approval. */
+export type DetailShopSettings = Pick<DetailShopInput, 'openDays' | 'opensAt' | 'closesAt' | 'drivers' | 'services'>
+
+export interface CreateDetailOrderInput {
+  shopId: string
+  /** Each car and the add-ons wanted on it; the shop quotes them with the car. */
+  items: { vehicleId: string; addOnIds: string[] }[]
+  addressId: string
+  pickupAt: string
+  timeZone: string
+  paymentMethod: OnlinePaymentMethod
+  couponCode?: string
+  /** Picked from the shop's options. */
+  services: string[]
+  notes?: string
+}
+
+/** What the Washer wants to receive for each car, in cents. */
+export interface QuoteInput {
+  items: { itemId: string; amountCents: number }[]
+  notes: string
+  days: number
+}
+
+export const formatCnpj = (cnpj: string) =>
+  cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
+
+export const formatCnae = (cnae: string) => cnae.replace(/^(\d{4})(\d)(\d{2})$/, '$1-$2/$3')
 
 /** The order's cars on one line. */
 export const orderVehicles = (o: Pick<Order, 'items' | 'vehicle'>) =>

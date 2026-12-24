@@ -3,16 +3,18 @@ import { createFileRoute } from '@tanstack/react-router'
 import { ArrowRight, Droplet, LocateFixed, Navigation } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { ServicePhotosCard, WasherCompletionCard } from '~/components/completion'
-import { OrderItemsList, OrderStatusBadge, OrderStatusTimeline } from '~/components/domain'
+import { QuoteForm } from '~/components/detail'
+import { OrderItemsList, OrderStatusBadge, OrderStatusTimeline, ResponseDeadline } from '~/components/domain'
 import { TrackingMap, type LatLng } from '~/components/map'
 import { useToast } from '~/components/providers'
 import { Badge, Button, Card, ErrorState, LoadingState, PageHeader } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
 import {
+  finalStage,
   fullAddress,
-  ORDER_PROGRESSION,
   orderStatusLabel,
+  progressionFor,
   type OrderStatus,
 } from '~/lib/models'
 import { orderQuery, sendWasherLocation, useAdvanceJob } from '~/lib/queries'
@@ -27,6 +29,17 @@ const advanceLabel: Partial<Record<OrderStatus, string>> = {
   // washing → completed needs the customer's code (WasherCompletionCard)
 }
 
+/** Detail orders: pick the car up, work on it at the shop, bring it back. */
+const detailAdvanceLabel: Partial<Record<OrderStatus, string>> = {
+  accepted: 'Estou indo buscar o carro',
+  pickingUp: 'O carro chegou na loja',
+  atShop: 'Saí para devolver o carro',
+  // delivering → completed needs the customer's code
+}
+
+/** The Washer shares their position while on the road. */
+const ON_THE_ROAD: OrderStatus[] = ['accepted', 'onTheWay', 'pickingUp', 'delivering']
+
 export const Route = createFileRoute('/_app/washer/$orderId')({
   head: () => ({ meta: [{ title: 'Serviço · Wash Home' }] }),
   component: WasherJobPage,
@@ -38,14 +51,16 @@ function WasherJobPage() {
   const order = useQuery(orderQuery(orderId))
   const advance = useAdvanceJob()
   const status = order.data?.status
-  const position = useSharedLocation(orderId, status === 'accepted' || status === 'onTheWay')
+  const position = useSharedLocation(orderId, status !== undefined && ON_THE_ROAD.includes(status))
 
   if (order.isPending) return <LoadingState />
   if (order.isError) return <ErrorState message={errorMessage(order.error)} onRetry={() => order.refetch()} />
 
   const o = order.data
-  const next = ORDER_PROGRESSION[ORDER_PROGRESSION.indexOf(o.status as (typeof ORDER_PROGRESSION)[number]) + 1]
-  const label = advanceLabel[o.status]
+  const detail = o.kind === 'detail'
+  const steps = progressionFor(o.kind)
+  const next = steps[steps.indexOf(o.status) + 1]
+  const label = (detail ? detailAdvanceLabel : advanceLabel)[o.status]
 
   return (
     <div>
@@ -86,12 +101,27 @@ function WasherJobPage() {
               <dd>
                 <OrderItemsList order={o} detail />
               </dd>
-              <dt className="text-muted">Agendado para</dt>
+              <dt className="text-muted">{detail ? 'Buscar em' : 'Agendado para'}</dt>
               <dd className="font-medium">{o.kind === 'on_demand' ? 'Agora (lavagem imediata)' : fmt.dateTime(o.scheduledAt)}</dd>
               <dt className="text-muted">Pagamento</dt>
               <dd className="font-medium">
-                Você recebe {fmt.currency(o.earnings ?? 0)}
+                {o.status === 'quoteRequested' ? 'Defina no orçamento' : `Você recebe ${fmt.currency(o.earnings ?? 0)}`}
               </dd>
+              {o.quoteNotes && (
+                <>
+                  <dt className="text-muted">Orçamento</dt>
+                  <dd className="font-medium">
+                    {o.quoteNotes}
+                    {o.quoteDays ? ` · devolução em até ${o.quoteDays} dia${o.quoteDays > 1 ? 's' : ''}` : ''}
+                  </dd>
+                </>
+              )}
+              {o.detailServices?.length ? (
+                <>
+                  <dt className="text-muted">Serviços</dt>
+                  <dd className="font-medium">{o.detailServices.join(', ')}</dd>
+                </>
+              ) : null}
               {o.notes && (
                 <>
                   <dt className="text-muted">Observações</dt>
@@ -103,7 +133,22 @@ function WasherJobPage() {
         </div>
 
         <div className="space-y-4">
-          {o.status === 'washing' && <WasherCompletionCard order={o} />}
+          {o.returnRequestedAt && o.status === 'delivering' && (
+            <p className="rounded-[var(--radius-control)] bg-warning/15 px-4 py-3 text-sm text-warning">
+              O cliente pediu o carro de volta. Devolva o carro e conclua com o código dele: você recebe normalmente.
+            </p>
+          )}
+          {o.status === 'quoteRequested' && <QuoteForm order={o} />}
+          {o.status === 'quoted' && (
+            <Card className="space-y-2">
+              <p className="font-semibold">Orçamento enviado</p>
+              <p className="text-sm text-muted">
+                Se o cliente aprovar e pagar, você recebe {fmt.currency(o.earnings ?? 0)}.
+              </p>
+              <ResponseDeadline order={o} viewer="washer" />
+            </Card>
+          )}
+          {o.status === finalStage(o.kind) && <WasherCompletionCard order={o} />}
           <ServicePhotosCard order={o} viewer="washer" />
           {label && next && (
             <Card className="space-y-3">
@@ -129,7 +174,7 @@ function WasherJobPage() {
           )}
           <Card>
             <p className="mb-5 font-semibold">Linha do tempo</p>
-            <OrderStatusTimeline status={o.status} />
+            <OrderStatusTimeline status={o.status} kind={o.kind} />
           </Card>
         </div>
       </div>

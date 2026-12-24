@@ -20,8 +20,8 @@ import { fmt } from '~/lib/format'
 import {
   isClosedStatus,
   itemServiceLabel,
-  ORDER_PROGRESSION,
   orderTitle,
+  progressionFor,
   orderVehicles,
   orderStatusLabel,
   statusProgressIndex,
@@ -29,6 +29,7 @@ import {
   vehicleDisplayName,
   vehicleTypeInfo,
   type Order,
+  type OrderKind,
   type OrderStatus,
   type VehicleType,
   type WashService,
@@ -119,7 +120,7 @@ export function OrderItemsList({ order, detail, prices }: { order: Order; detail
   )
 }
 
-export function OrderStatusTimeline({ status }: { status: OrderStatus }) {
+export function OrderStatusTimeline({ status, kind = 'scheduled' }: { status: OrderStatus; kind?: OrderKind }) {
   if (isClosedStatus(status)) {
     return (
       <div className="flex items-center gap-3 text-error">
@@ -131,15 +132,16 @@ export function OrderStatusTimeline({ status }: { status: OrderStatus }) {
     )
   }
 
-  const current = statusProgressIndex(status)
+  const steps = progressionFor(kind)
+  const current = statusProgressIndex(status, kind)
   return (
     <ol className="relative">
-      {ORDER_PROGRESSION.map((step, i) => {
+      {steps.map((step, i) => {
         const done = i < current || status === 'completed'
         const active = i === current && status !== 'completed'
         return (
           <li key={step} className="relative flex gap-4 pb-6 last:pb-0">
-            {i < ORDER_PROGRESSION.length - 1 && (
+            {i < steps.length - 1 && (
               <span
                 className={cx(
                   'absolute top-8 left-[15px] h-[calc(100%-2rem)] w-0.5',
@@ -246,12 +248,16 @@ export function ServiceCard({
 
 /**
  * Reply deadline of an order still waiting for a Washer: a live countdown for
- * on-demand orders (minutes), the time for scheduled ones (1h or 24h).
+ * on-demand orders and detail quotes (minutes), the time for scheduled ones
+ * (1h or 24h).
  */
 export function ResponseDeadline({ order, viewer }: { order: Order; viewer: 'customer' | 'washer' }) {
   const [now, setNow] = useState(() => Date.now())
-  const onDemand = order.kind === 'on_demand'
-  const waiting = order.status === 'requested' && Boolean(order.respondBy)
+  const detail = order.kind === 'detail'
+  const onDemand = order.kind === 'on_demand' || detail
+  const waiting =
+    (order.status === 'requested' || order.status === 'quoteRequested' || order.status === 'quoted') &&
+    Boolean(order.respondBy)
   useEffect(() => {
     if (!waiting || !onDemand) return
     const id = setInterval(() => setNow(Date.now()), 1000)
@@ -262,7 +268,15 @@ export function ResponseDeadline({ order, viewer }: { order: Order; viewer: 'cus
   const left = Math.max(0, new Date(order.respondBy!).getTime() - now)
   const clock = `${Math.floor(left / 60_000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`
   const unpaid = onDemand && order.paymentStatus !== 'paid'
-  const text = onDemand
+  const text = detail
+    ? order.status === 'quoteRequested'
+      ? viewer === 'washer'
+        ? `Envie o orçamento em ${clock}`
+        : `A loja tem ${clock} para enviar o orçamento`
+      : viewer === 'washer'
+        ? `O cliente tem ${clock} para aprovar`
+        : `Orçamento válido por ${clock}`
+    : onDemand
     ? viewer === 'washer'
       ? `Lavagem imediata · aceite em ${clock}`
       : unpaid

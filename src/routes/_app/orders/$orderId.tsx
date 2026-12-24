@@ -4,6 +4,7 @@ import { MapPinned, Printer, RotateCcw, Star } from 'lucide-react'
 import { useState } from 'react'
 import { OrderItemsList, OrderStatusBadge, OrderStatusTimeline, ResponseDeadline } from '~/components/domain'
 import { CompletionCodeCard, ServicePhotosCard } from '~/components/completion'
+import { DetailCustomerCard } from '~/components/detail'
 import { PaymentPanel } from '~/components/payment-panel'
 import { useToast } from '~/components/providers'
 import { Button, Card, Chip, Dialog, ErrorState, LoadingState, PageHeader, TextArea, cx } from '~/components/ui'
@@ -76,14 +77,14 @@ function OrderDetailPage() {
 
         <div className="space-y-4">
           <div className="space-y-4 print:hidden">
-            <ResponseDeadline order={o} viewer="customer" />
+            {o.kind === 'detail' ? <DetailCustomerCard order={o} /> : <ResponseDeadline order={o} viewer="customer" />}
             <CompletionCodeCard order={o} />
             <PaymentPanel order={o} />
             <ServicePhotosCard order={o} viewer="customer" />
           </div>
           <Card>
             <p className="mb-5 font-semibold">Linha do tempo</p>
-            <OrderStatusTimeline status={o.status} />
+            <OrderStatusTimeline status={o.status} kind={o.kind} />
           </Card>
 
           <div className="space-y-2 print:hidden">
@@ -99,7 +100,7 @@ function OrderDetailPage() {
                 Avaliar atendimento
               </Button>
             )}
-            {!isActiveStatus(o.status) && bookingOn && (
+            {!isActiveStatus(o.status) && bookingOn && o.kind !== 'detail' && (
               <Link to="/booking" search={{ repeat: o.id }} className="block">
                 <Button block variant="secondary" icon={<RotateCcw className="size-5" />}>
                   Repetir pedido
@@ -119,12 +120,17 @@ function OrderDetailPage() {
 }
 
 function Receipt({ order: o }: { order: Order }) {
+  const detail = o.kind === 'detail'
   const rows: Array<[string, string]> = [
-    [o.kind === 'on_demand' ? 'Solicitado para' : 'Agendado para', o.kind === 'on_demand' ? 'Agora (lavagem imediata)' : fmt.dateTime(o.scheduledAt)],
+    [
+      o.kind === 'on_demand' ? 'Solicitado para' : detail ? 'Busca' : 'Agendado para',
+      o.kind === 'on_demand' ? 'Agora (lavagem imediata)' : fmt.dateTime(o.scheduledAt),
+    ],
     ['Endereço', o.address ? fullAddress(o.address) : '-'],
-    ['Washer', o.washer?.name ?? 'Aguardando'],
+    detail ? ['Loja', o.shop?.brandName ?? '-'] : ['Washer', o.washer?.name ?? 'Aguardando'],
     ['Pagamento', `${paymentMethodLabel[o.paymentMethod]} · ${paymentStateLabel[o.paymentStatus] ?? o.paymentStatus}`],
   ]
+  if (o.detailServices?.length) rows.push(['Serviços', o.detailServices.join(', ')])
   if (o.notes) rows.push(['Observações', o.notes])
   if (o.cancellationReason) rows.push(['Motivo', o.cancellationReason])
 

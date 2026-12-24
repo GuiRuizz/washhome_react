@@ -30,15 +30,22 @@ const methodIcon = { creditCard: CreditCard, pix: QrCode } as const
 
 /** True when the order is paid online and still has something to pay. */
 export const needsOnlinePayment = (order: Order) =>
-  order.paymentMethod !== 'cash' && !isClosedStatus(order.status) && order.paymentStatus !== 'paid' && order.paymentStatus !== 'refunded'
+  order.paymentMethod !== 'cash' &&
+  !isClosedStatus(order.status) &&
+  order.paymentStatus !== 'paid' &&
+  order.paymentStatus !== 'refunded' &&
+  // A detail order is paid only to approve the shop's quote.
+  (order.kind !== 'detail' || order.status === 'quoted')
 
 export function PaymentPanel({ order, autoStart = false }: { order: Order; autoStart?: boolean }) {
   const qc = useQueryClient()
   const config = useQuery(configQuery)
   const [awaiting, setAwaiting] = useState(false)
+  // A detail order has no payment until it is quoted.
+  const quoteMissing = order.kind === 'detail' && order.status === 'quoteRequested'
   const payment = useQuery({
     ...orderPaymentQuery(order.id),
-    enabled: order.paymentMethod !== 'cash',
+    enabled: order.paymentMethod !== 'cash' && !quoteMissing,
     // After the customer confirms, poll until Stripe reports a final state.
     refetchInterval: (q) => (awaiting && (!q.state.data || OPEN.includes(q.state.data.status)) ? 3000 : false),
   })
@@ -69,7 +76,7 @@ export function PaymentPanel({ order, autoStart = false }: { order: Order; autoS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoStart, stripeReady, paid, payment.isFetched])
 
-  if (order.paymentMethod === 'cash' || isClosedStatus(order.status)) return null
+  if (order.paymentMethod === 'cash' || isClosedStatus(order.status) || quoteMissing) return null
 
   if (paid) {
     return (
@@ -108,7 +115,11 @@ export function PaymentPanel({ order, autoStart = false }: { order: Order; autoS
         <div>
           <p className="font-semibold">Pagamento</p>
           <p className="text-sm text-muted">
-            {status === 'processing' ? 'Pagamento em processamento.' : 'Pague agora para garantir o horário.'}
+            {status === 'processing'
+              ? 'Pagamento em processamento.'
+              : order.kind === 'detail'
+                ? 'Pague agora para aprovar o orçamento.'
+                : 'Pague agora para garantir o horário.'}
           </p>
         </div>
         <p className="text-xl font-extrabold tabular-nums">{fmt.currency(order.total)}</p>

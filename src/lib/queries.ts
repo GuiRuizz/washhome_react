@@ -20,6 +20,13 @@ import type {
   CouponInput,
   CouponResult,
   CreateOrderInput,
+  CreateDetailOrderInput,
+  DetailShop,
+  DetailShopCard,
+  DetailShopInput,
+  DetailShopSettings,
+  DetailShopStatus,
+  QuoteInput,
   EarningsSummary,
   OnlinePaymentMethod,
   Order,
@@ -284,6 +291,46 @@ export function useCreateOrder() {
   })
 }
 
+// ---------------------------------------------------------------- detail
+
+/** Approved shops whose Washer is taking work, nearest to the address first. */
+/** Shops open and free at pickupAt (now when omitted). */
+export const detailShopsQuery = (addressId?: string, pickupAt?: string) =>
+  queryOptions({
+    queryKey: ['detail-shops', addressId ?? '', pickupAt ?? ''] as const,
+    queryFn: () => {
+      const q = new URLSearchParams({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+      if (addressId) q.set('addressId', addressId)
+      if (pickupAt) q.set('pickupAt', pickupAt)
+      return api.get<DetailShopCard[]>(`detail-shops?${q}`)
+    },
+  })
+
+export function useCreateDetailOrder() {
+  const qc = useQueryClient()
+  const idem = useIdempotencyKey()
+  return useMutation({
+    mutationFn: (input: CreateDetailOrderInput) => api.post<Order>('orders/detail', input, idem.headers),
+    onSuccess: (order) => {
+      idem.renew()
+      qc.setQueryData(keys.order(order.id), order)
+      qc.invalidateQueries({ queryKey: keys.orders })
+    },
+  })
+}
+
+/** The customer takes the car back after the pickup (no refund). */
+export function useRequestReturn() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.post<Order>(`orders/${id}/return`),
+    onSuccess: (order) => {
+      qc.setQueryData(keys.order(order.id), order)
+      qc.invalidateQueries({ queryKey: keys.orders })
+    },
+  })
+}
+
 export function useCancelOrder() {
   const qc = useQueryClient()
   return useMutation({
@@ -412,6 +459,26 @@ export const providerGoalsQuery = queryOptions({
   queryFn: () => api.get<ProviderGoals>('provider/goals'),
 })
 
+/** The Washer's detail shop; 404 until they open one. */
+export const myDetailShopQuery = queryOptions({
+  queryKey: [...keys.washer, 'detail-shop'],
+  queryFn: () => api.get<DetailShop>('provider/detail-shop'),
+  retry: false,
+})
+
+export const useSaveDetailShop = () =>
+  useWasherMutation((input: DetailShopInput) => api.put<DetailShop>('provider/detail-shop', input))
+
+/** Hours, drivers and options change at any time, even after approval. */
+export const useSaveDetailShopSettings = () =>
+  useWasherMutation((input: DetailShopSettings) => api.put<DetailShop>('provider/detail-shop/settings', input))
+
+export const useQuoteJob = (id: string) =>
+  useWasherMutation((input: QuoteInput) => api.post<Order>(`orders/${id}/quote`, input))
+
+export const useDeclineJob = (id: string) =>
+  useWasherMutation((reason: string) => api.post<Order>(`orders/${id}/decline`, { reason }))
+
 export const sendWasherLocation = (id: string, lat: number, lng: number) =>
   api.post<Order>(`orders/${id}/location`, { lat, lng })
 
@@ -469,6 +536,21 @@ export function useReviewDispute() {
       qc.invalidateQueries({ queryKey: ['admin'] })
       qc.invalidateQueries({ queryKey: keys.orders })
     },
+  })
+}
+
+export const adminDetailShopsQuery = (status: DetailShopStatus | 'all') =>
+  queryOptions({
+    queryKey: ['admin', 'detail-shops', status] as const,
+    queryFn: () => api.get<DetailShop[]>(`admin/detail-shops?status=${status}`),
+  })
+
+export function useReviewDetailShop() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, approve, reason }: { id: string; approve: boolean; reason?: string }) =>
+      api.post<DetailShop>(`admin/detail-shops/${id}/review`, { approve, reason }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'detail-shops'] }),
   })
 }
 

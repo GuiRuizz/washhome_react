@@ -205,7 +205,7 @@ function wax(car: CarModel): Effect {
   }
 }
 
-/** Detalhamento: a polisher runs over the whole car, hood to tail. */
+/** Polisher pad over the whole car, hood to tail (dry wash: spray and microfiber). */
 function polish(car: CarModel): Effect {
   const root = new THREE.Group()
   const tool = new THREE.Group()
@@ -239,7 +239,8 @@ const EFFECTS: Record<string, (car: CarModel) => Effect> = {
   'srv-simples': foam,
   'srv-completa': interior,
   'srv-premium': wax,
-  'srv-detalhamento': polish,
+  // Spray and microfiber, no foam: the polish pad fits best.
+  'srv-seco': polish,
 }
 
 const plain: Effect = { update: () => {}, dispose: () => {} }
