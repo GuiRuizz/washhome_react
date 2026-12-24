@@ -47,6 +47,7 @@ import { Route as AppWasherIndexRouteImport } from './routes/_app/washer/index'
 import { Route as AppWasherOrderIdRouteImport } from './routes/_app/washer/$orderId'
 import { Route as AppWasherGoalsRouteImport } from './routes/_app/washer/goals'
 import { Route as AppWasherShopRouteImport } from './routes/_app/washer/shop'
+import { Route as AppWasherTutorialsRouteImport } from './routes/_app/washer/tutorials'
 import { Route as AppWasherWalletRouteImport } from './routes/_app/washer/wallet'
 import { Route as AppAdminStoreIndexRouteImport } from './routes/_app/admin_.store.index'
 import { Route as AppAdminStoreCategoriesRouteImport } from './routes/_app/admin_.store.categories'
@@ -254,6 +255,11 @@ const AppWasherShopRoute = AppWasherShopRouteImport.update({
   path: '/washer/shop',
   getParentRoute: () => AppRoute,
 } as any)
+const AppWasherTutorialsRoute = AppWasherTutorialsRouteImport.update({
+  id: '/washer/tutorials',
+  path: '/washer/tutorials',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppWasherWalletRoute = AppWasherWalletRouteImport.update({
   id: '/washer/wallet',
   path: '/washer/wallet',
@@ -382,6 +388,7 @@ export interface FileRoutesByFullPath {
   '/washer/$orderId': typeof AppWasherOrderIdRoute
   '/washer/goals': typeof AppWasherGoalsRoute
   '/washer/shop': typeof AppWasherShopRoute
+  '/washer/tutorials': typeof AppWasherTutorialsRoute
   '/washer/wallet': typeof AppWasherWalletRoute
   '/addresses/': typeof AppAddressesIndexRoute
   '/booking/': typeof AppBookingIndexRoute
@@ -437,6 +444,7 @@ export interface FileRoutesByTo {
   '/washer/$orderId': typeof AppWasherOrderIdRoute
   '/washer/goals': typeof AppWasherGoalsRoute
   '/washer/shop': typeof AppWasherShopRoute
+  '/washer/tutorials': typeof AppWasherTutorialsRoute
   '/washer/wallet': typeof AppWasherWalletRoute
   '/addresses': typeof AppAddressesIndexRoute
   '/booking': typeof AppBookingIndexRoute
@@ -496,6 +504,7 @@ export interface FileRoutesById {
   '/_app/washer/$orderId': typeof AppWasherOrderIdRoute
   '/_app/washer/goals': typeof AppWasherGoalsRoute
   '/_app/washer/shop': typeof AppWasherShopRoute
+  '/_app/washer/tutorials': typeof AppWasherTutorialsRoute
   '/_app/washer/wallet': typeof AppWasherWalletRoute
   '/_app/addresses/': typeof AppAddressesIndexRoute
   '/_app/booking/': typeof AppBookingIndexRoute
@@ -554,6 +563,7 @@ export interface FileRouteTypes {
     | '/washer/$orderId'
     | '/washer/goals'
     | '/washer/shop'
+    | '/washer/tutorials'
     | '/washer/wallet'
     | '/addresses/'
     | '/booking/'
@@ -609,6 +619,7 @@ export interface FileRouteTypes {
     | '/washer/$orderId'
     | '/washer/goals'
     | '/washer/shop'
+    | '/washer/tutorials'
     | '/washer/wallet'
     | '/addresses'
     | '/booking'
@@ -667,6 +678,7 @@ export interface FileRouteTypes {
     | '/_app/washer/$orderId'
     | '/_app/washer/goals'
     | '/_app/washer/shop'
+    | '/_app/washer/tutorials'
     | '/_app/washer/wallet'
     | '/_app/addresses/'
     | '/_app/booking/'
@@ -970,6 +982,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWasherShopRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/washer/tutorials': {
+      id: '/_app/washer/tutorials'
+      path: '/washer/tutorials'
+      fullPath: '/washer/tutorials'
+      preLoaderRoute: typeof AppWasherTutorialsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/washer/wallet': {
       id: '/_app/washer/wallet'
       path: '/washer/wallet'
@@ -1149,6 +1168,7 @@ interface AppRouteChildren {
   AppWasherOrderIdRoute: typeof AppWasherOrderIdRoute
   AppWasherGoalsRoute: typeof AppWasherGoalsRoute
   AppWasherShopRoute: typeof AppWasherShopRoute
+  AppWasherTutorialsRoute: typeof AppWasherTutorialsRoute
   AppWasherWalletRoute: typeof AppWasherWalletRoute
   AppAddressesIndexRoute: typeof AppAddressesIndexRoute
   AppBookingIndexRoute: typeof AppBookingIndexRoute
@@ -1193,6 +1213,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppWasherOrderIdRoute: AppWasherOrderIdRoute,
   AppWasherGoalsRoute: AppWasherGoalsRoute,
   AppWasherShopRoute: AppWasherShopRoute,
+  AppWasherTutorialsRoute: AppWasherTutorialsRoute,
   AppWasherWalletRoute: AppWasherWalletRoute,
   AppAddressesIndexRoute: AppAddressesIndexRoute,
   AppBookingIndexRoute: AppBookingIndexRoute,

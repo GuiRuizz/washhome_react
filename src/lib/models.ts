@@ -4,7 +4,7 @@
 
 // ---------------------------------------------------------------- enums
 
-export const VEHICLE_TYPES = ['hatch', 'sedan', 'suv', 'pickup', 'van'] as const
+export const VEHICLE_TYPES = ['hatch', 'sedan', 'suv', 'pickup', 'van', 'moto'] as const
 export type VehicleType = (typeof VEHICLE_TYPES)[number]
 
 export const vehicleTypeInfo: Record<VehicleType, { label: string; multiplier: number }> = {
@@ -13,7 +13,11 @@ export const vehicleTypeInfo: Record<VehicleType, { label: string; multiplier: n
   suv: { label: 'SUV', multiplier: 1.3 },
   pickup: { label: 'Pickup', multiplier: 1.4 },
   van: { label: 'Van', multiplier: 1.5 },
+  moto: { label: 'Moto', multiplier: 0.6 },
 }
+
+/** Services and add-ons flagged carOnly (interior, glass, seats) are not offered for motorcycles. */
+export const fitsVehicle = (entry: { carOnly?: boolean }, type?: VehicleType) => type !== 'moto' || !entry.carOnly
 
 export const ORDER_PROGRESSION = [
   'requested',
@@ -145,8 +149,19 @@ export interface User {
   photoUrl?: string
   role: Role
   emailVerified: boolean
+  /** Closed the tips shown after login. */
+  tutorialDone?: boolean
   createdAt: string
   provider?: Washer
+}
+
+/** How-to card served by GET tutorials for the user's role. */
+export interface Tutorial {
+  id: string
+  title: string
+  steps: string[]
+  /** Feature flag it depends on; hidden when off. */
+  feature?: string
 }
 
 export interface Vehicle {
@@ -203,6 +218,7 @@ export interface WashService {
   durationMin: number
   basePrice: number
   icon: string
+  carOnly?: boolean
 }
 
 export interface AddOn {
@@ -210,6 +226,7 @@ export interface AddOn {
   name: string
   price: number
   icon: string
+  carOnly?: boolean
 }
 
 export interface Catalog {

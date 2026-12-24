@@ -38,6 +38,7 @@ import { errorMessage } from '~/lib/api'
 import { fmt, isoDate } from '~/lib/format'
 import {
   DETAIL_SERVICE,
+  fitsVehicle,
   MAX_ORDER_ITEMS,
   ONLINE_PAYMENT_METHODS,
   paymentMethodLabel,
@@ -372,7 +373,7 @@ function BookingPage() {
                 </div>
               )}
               <div className="grid gap-3 sm:grid-cols-2">
-                {catalog.data.services.map((s) => (
+                {catalog.data.services.filter((s) => fitsVehicle(s, activeLine?.vehicle?.type)).map((s) => (
                   <ServiceCard
                     key={s.id}
                     service={s}
@@ -404,7 +405,7 @@ function BookingPage() {
               )}
               <h3 className="mt-8 mb-3 font-semibold">Adicionais</h3>
               <div className="grid gap-2 sm:grid-cols-2">
-                {catalog.data.addOns.map((a) => {
+                {catalog.data.addOns.filter((a) => fitsVehicle(a, activeLine?.vehicle?.type)).map((a) => {
                   const Icon = iconFor(a.icon)
                   const ids = activeLine?.car.addOnIds ?? []
                   const checked = ids.includes(a.id)
