@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { VehicleType } from '~/lib/models'
+import { createMoto } from './moto-model'
 
 type Point = [x: number, y: number]
 
@@ -31,7 +32,9 @@ interface Spec {
   rails?: boolean
 }
 
-const SPECS: Record<VehicleType, Spec> = {
+type CarType = Exclude<VehicleType, 'moto'>
+
+const SPECS: Record<CarType, Spec> = {
   hatch: {
     length: 3.5,
     width: 1.7,
@@ -472,10 +475,10 @@ function buildGeometries(spec: Spec) {
 /** Top of the seat cushions, from the belt line. */
 const SEAT_HEIGHT = -0.28
 
-const cache = new Map<VehicleType, ReturnType<typeof buildGeometries>>()
+const cache = new Map<CarType, ReturnType<typeof buildGeometries>>()
 
 /** Geometry is shared by every card of the same type and kept for the session. */
-function geometriesFor(type: VehicleType) {
+function geometriesFor(type: CarType) {
   let geometries = cache.get(type)
   if (!geometries) cache.set(type, (geometries = buildGeometries(SPECS[type])))
   return geometries
@@ -504,6 +507,7 @@ export interface CarModel {
 }
 
 export function createCar(type: VehicleType, color: string): CarModel {
+  if (type === 'moto') return createMoto(color)
   const spec = SPECS[type]
   const g = geometriesFor(type)
   const paint = new THREE.MeshPhysicalMaterial({
