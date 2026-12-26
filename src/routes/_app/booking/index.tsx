@@ -378,7 +378,7 @@ function BookingPage() {
                     key={s.id}
                     service={s}
                     vehicleType={activeLine?.vehicle?.type}
-                    vehicleColor={activeLine?.vehicle?.color}
+                    vehicleColor={activeLine?.vehicle?.colorHex || activeLine?.vehicle?.color}
                     selected={!isDetail && s.id === activeLine?.car.serviceId}
                     onClick={() => (pickDetail(false), updateActive({ serviceId: s.id }))}
                     price={

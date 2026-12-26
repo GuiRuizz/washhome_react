@@ -5,7 +5,9 @@ import { errorMessage } from '~/lib/api'
 import { masks, validate, validators } from '~/lib/format'
 import { VEHICLE_TYPES, vehicleTypeInfo, type Vehicle, type VehicleType } from '~/lib/models'
 import { fipeBrandsQuery, fipeModelsQuery, useSaveVehicle } from '~/lib/queries'
+import { ColorSelect } from './color-select'
 import { useToast } from './providers'
+import { paintFor } from './service-car/paint'
 import { Autocomplete, Button, Chip, Field, Switch, TextField } from './ui'
 
 export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Vehicle; returnTo?: string }) {
@@ -16,6 +18,7 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
     brand: vehicle?.brand ?? '',
     model: vehicle?.model ?? '',
     color: vehicle?.color ?? '',
+    colorHex: vehicle?.colorHex || paintFor(vehicle?.color),
     plate: vehicle?.plate ?? '',
   })
   const [type, setType] = useState<VehicleType>(vehicle?.type ?? 'hatch')
@@ -48,6 +51,7 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
         brand: values.brand.trim(),
         model: values.model.trim(),
         color: values.color.trim(),
+        colorHex: values.colorHex,
         plate: masks.plate(values.plate),
         type,
         isPrimary,
@@ -82,7 +86,11 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
           loading={models.isFetching}
           error={errors.model}
         />
-        <TextField label="Cor" placeholder="Prata" value={values.color} onChange={set('color')} error={errors.color} />
+        <ColorSelect
+          value={{ name: values.color, hex: values.colorHex }}
+          onChange={({ name, hex }) => setValues((v) => ({ ...v, color: name, colorHex: hex }))}
+          error={errors.color}
+        />
         <TextField
           label="Placa"
           placeholder="ABC-1234 ou ABC1D23"
