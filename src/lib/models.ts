@@ -169,6 +169,8 @@ export interface Vehicle {
   brand: string
   model: string
   color: string
+  /** Empty on vehicles saved before the colour dropdown. */
+  colorHex?: string
   plate: string
   type: VehicleType
   isPrimary: boolean
