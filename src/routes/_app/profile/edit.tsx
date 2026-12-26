@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { Camera, LoaderCircle, Mail, Phone, Trash2, User } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { AvatarCrop } from '~/components/avatar-crop'
 import { useToast } from '~/components/providers'
 import { Avatar, Button, PageHeader, TextField } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
@@ -76,7 +77,6 @@ function ProfileEditPage() {
 }
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
 /** Profile photo: saved as soon as it is picked, apart from the form. */
 function PhotoPicker({ name, photoUrl }: { name: string; photoUrl?: string }) {
@@ -86,6 +86,7 @@ function PhotoPicker({ name, photoUrl }: { name: string; photoUrl?: string }) {
   const input = useRef<HTMLInputElement>(null)
   const [current, setCurrent] = useState(photoUrl)
   const [preview, setPreview] = useState<string>()
+  const [cropping, setCropping] = useState<string>()
 
   useEffect(
     () => () => {
@@ -111,9 +112,13 @@ function PhotoPicker({ name, photoUrl }: { name: string; photoUrl?: string }) {
     e.target.value = ''
     if (!file) return
     if (!PHOTO_TYPES.includes(file.type)) return toast('Escolha uma foto JPG, PNG ou WebP', 'error')
-    if (file.size > MAX_PHOTO_BYTES) return toast('A foto pode ter no máximo 5 MB', 'error')
-    setPreview(URL.createObjectURL(file))
-    save(file)
+    // No size check here: the cropped 512 px JPEG is what gets uploaded.
+    setCropping(URL.createObjectURL(file))
+  }
+
+  const closeCrop = () => {
+    if (cropping) URL.revokeObjectURL(cropping)
+    setCropping(undefined)
   }
 
   return (
@@ -147,6 +152,17 @@ function PhotoPicker({ name, photoUrl }: { name: string; photoUrl?: string }) {
         </button>
       )}
       {photo.isError && <p className="text-sm text-error">{errorMessage(photo.error)}</p>}
+      {cropping && (
+        <AvatarCrop
+          src={cropping}
+          onCancel={closeCrop}
+          onDone={(file) => {
+            closeCrop()
+            setPreview(URL.createObjectURL(file))
+            save(file)
+          }}
+        />
+      )}
     </div>
   )
 }
