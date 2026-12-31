@@ -1,7 +1,7 @@
 // TanStack Query definitions: the web counterpart of the Flutter repositories
 // and Riverpod controllers (features/*/data/api_*.dart).
 import { useState } from 'react'
-import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchFipeBrands, fetchFipeModels } from '~/server/fipe'
 import { fetchSessionUser } from '~/server/session'
 import { api } from './api'
@@ -13,6 +13,7 @@ import type {
   Catalog,
   CepInfo,
   CompletionDispute,
+  Country,
   Coupon,
   Goal,
   GoalInput,
@@ -35,9 +36,18 @@ import type {
   PixKeyType,
   WalletPayout,
   WalletSummary,
+  OrderQuote,
+  OrderQuoteInput,
   OrderStatus,
   Payment,
   PaymentIntentResponse,
+  Place,
+  PlaceSuggestion,
+  PriceChange,
+  Pricing,
+  PricingCountryInput,
+  PricingInput,
+  PricingPreview,
   Review,
   Role,
   StatsGroupBy,
@@ -54,13 +64,14 @@ export const keys = {
   session: ['session'] as const,
   config: ['config'] as const,
   catalog: ['catalog'] as const,
+  pricing: ['admin', 'pricing'] as const,
   timeSlots: (date: string) => ['catalog', 'time-slots', date] as const,
   vehicles: ['vehicles'] as const,
   addresses: ['addresses'] as const,
   orders: ['orders'] as const,
   order: (id: string) => ['orders', id] as const,
   washer: ['washer'] as const,
-  adminStats: (from: string, to: string, groupBy: string) => ['admin', 'stats', from, to, groupBy] as const,
+  adminStats: (from: string, to: string, groupBy: string, currency: string) => ['admin', 'stats', from, to, groupBy, currency] as const,
 }
 
 // ---------------------------------------------------------------- queries
@@ -85,11 +96,30 @@ export const tutorialsQuery = (role: Role) =>
     staleTime: Infinity,
   })
 
-export const catalogQuery = queryOptions({
-  queryKey: keys.catalog,
-  queryFn: () => api.get<Catalog>('catalog'),
-  staleTime: 60 * 60_000,
+// Prices change at any moment: read them again on every screen and on focus.
+const livePrices = { staleTime: 10_000, refetchOnWindowFocus: 'always' } as const
+
+export const catalogQuery = (country: string) =>
+  queryOptions({
+    queryKey: [...keys.catalog, country] as const,
+    queryFn: () => api.get<Catalog>(`catalog?country=${country}`),
+    ...livePrices,
+  })
+
+export const countriesQuery = queryOptions({
+  queryKey: ['countries'] as const,
+  queryFn: () => api.get<Country[]>('countries'),
+  ...livePrices,
 })
+
+export const orderQuoteQuery = (input: OrderQuoteInput) =>
+  queryOptions({
+    queryKey: [...keys.catalog, 'quote', input] as const,
+    queryFn: () => api.post<OrderQuote>('orders/quote', input),
+    ...livePrices,
+    staleTime: 0,
+    retry: false,
+  })
 
 // FIPE suggestions for the vehicle form (server functions, cached on the server).
 export const fipeBrandsQuery = queryOptions({
@@ -110,7 +140,10 @@ export const fipeModelsQuery = (brandCode: string) =>
 export const timeSlotsQuery = (date: string) =>
   queryOptions({
     queryKey: keys.timeSlots(date),
-    queryFn: () => api.get<TimeSlot[]>(`catalog/time-slots?date=${date}`),
+    queryFn: () =>
+      api.get<TimeSlot[]>(
+        `catalog/time-slots?${new URLSearchParams({ date, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })}`,
+      ),
     staleTime: 60_000,
   })
 
@@ -151,6 +184,19 @@ export function useCreatePaymentIntent(orderId: string) {
 }
 
 export const lookupCep = (cep: string) => api.get<CepInfo>(`cep/${cep.replace(/\D/g, '')}`)
+
+export const placesQuery = (country: string, kind: 'postal_code' | 'address', q: string, session: string) =>
+  queryOptions({
+    queryKey: ['places', country, kind, q] as const,
+    queryFn: () => api.get<PlaceSuggestion[]>(`places?${new URLSearchParams({ country, kind, q: q.slice(0, 120), session })}`),
+    placeholderData: keepPreviousData,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: false,
+  })
+
+export const getPlace = (id: string, session: string) =>
+  api.get<Place>(`places/${encodeURIComponent(id)}?${new URLSearchParams({ session })}`)
 
 export const validateCoupon = (code: string) =>
   api.post<CouponResult>('catalog/coupons/validate', { code: code.trim().toUpperCase() })
@@ -413,6 +459,9 @@ function useWasherMutation<TInput, TResult>(fn: (input: TInput) => Promise<TResu
 export const useSetAvailability = () =>
   useWasherMutation((isAvailable: boolean) => api.post<Washer>('provider/me/availability', { isAvailable }))
 
+export const useSetWasherCountry = () =>
+  useWasherMutation((country: string) => api.patch<Washer>('provider/me', { country }))
+
 export const useAcceptJob = () => useWasherMutation((id: string) => api.post<Order>(`orders/${id}/accept`))
 
 export const useAdvanceJob = () => useWasherMutation((id: string) => api.post<Order>(`orders/${id}/advance`))
@@ -579,8 +628,55 @@ export function useSetPayoutStatus() {
   })
 }
 
-export const adminStatsQuery = (from: string, to: string, groupBy: StatsGroupBy) =>
+export const adminStatsQuery = (from: string, to: string, groupBy: StatsGroupBy, currency: string) =>
   queryOptions({
-    queryKey: keys.adminStats(from, to, groupBy),
-    queryFn: () => api.get<AdminStats>(`admin/stats?from=${from}&to=${to}&groupBy=${groupBy}`),
+    queryKey: keys.adminStats(from, to, groupBy, currency),
+    queryFn: () => api.get<AdminStats>(`admin/stats?from=${from}&to=${to}&groupBy=${groupBy}&currency=${currency}`),
   })
+
+export const pricingQuery = queryOptions({
+  queryKey: keys.pricing,
+  queryFn: () => api.get<Pricing>('admin/pricing'),
+})
+
+/** Final prices of changes not saved yet, from the same calculation as the orders. */
+export const pricingPreviewQuery = (version: string, input: PricingInput) =>
+  queryOptions({
+    queryKey: [...keys.pricing, 'preview', version, input] as const,
+    queryFn: () => api.post<PricingPreview>('admin/pricing/preview', input),
+    retry: false,
+  })
+
+export const pricingHistoryQuery = (page: number) =>
+  queryOptions({
+    queryKey: [...keys.pricing, 'history', page] as const,
+    queryFn: () => api.page<PriceChange>(`admin/pricing/history?page=${page}&pageSize=10`),
+  })
+
+/** Every change answers with the whole page, and customers' prices are read again. */
+function usePricingMutation<TInput>(fn: (input: TInput) => Promise<Pricing>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (pricing) => {
+      qc.setQueryData(keys.pricing, pricing)
+      qc.invalidateQueries({ queryKey: [...keys.pricing, 'history'] })
+      qc.invalidateQueries({ queryKey: keys.catalog })
+      qc.invalidateQueries({ queryKey: countriesQuery.queryKey })
+    },
+  })
+}
+
+export const useSavePricing = () =>
+  usePricingMutation((input: PricingInput & { version: string; confirmLargeChange: boolean }) => api.put<Pricing>('admin/pricing', input))
+
+export const useCreateCountry = () =>
+  usePricingMutation((input: PricingCountryInput) => api.post<Pricing>('admin/pricing/countries', input))
+
+export const useSetCountryActive = () =>
+  usePricingMutation(({ code, active }: { code: string; active: boolean }) =>
+    api.patch<Pricing>(`admin/pricing/countries/${code}`, { active }),
+  )
+
+export const useDeleteCountry = () =>
+  usePricingMutation((code: string) => api.delete<Pricing>(`admin/pricing/countries/${code}`))

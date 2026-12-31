@@ -28,6 +28,7 @@ import { Route as AppAdminDisputesRouteImport } from './routes/_app/admin_.dispu
 import { Route as AppAdminFeaturesRouteImport } from './routes/_app/admin_.features'
 import { Route as AppAdminGoalsRouteImport } from './routes/_app/admin_.goals'
 import { Route as AppAdminPayoutsRouteImport } from './routes/_app/admin_.payouts'
+import { Route as AppAdminPricingRouteImport } from './routes/_app/admin_.pricing'
 import { Route as AppAdminStoreRouteImport } from './routes/_app/admin_.store'
 import { Route as AppBookingIndexRouteImport } from './routes/_app/booking/index'
 import { Route as AppInfoKindRouteImport } from './routes/_app/info.$kind'
@@ -158,6 +159,11 @@ const AppAdminGoalsRoute = AppAdminGoalsRouteImport.update({
 const AppAdminPayoutsRoute = AppAdminPayoutsRouteImport.update({
   id: '/admin_/payouts',
   path: '/admin/payouts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminPricingRoute = AppAdminPricingRouteImport.update({
+  id: '/admin_/pricing',
+  path: '/admin/pricing',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAdminStoreRoute = AppAdminStoreRouteImport.update({
@@ -376,6 +382,7 @@ export interface FileRoutesByFullPath {
   '/admin/features': typeof AppAdminFeaturesRoute
   '/admin/goals': typeof AppAdminGoalsRoute
   '/admin/payouts': typeof AppAdminPayoutsRoute
+  '/admin/pricing': typeof AppAdminPricingRoute
   '/admin/store': typeof AppAdminStoreRouteWithChildren
   '/info/$kind': typeof AppInfoKindRoute
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
@@ -433,6 +440,7 @@ export interface FileRoutesByTo {
   '/admin/features': typeof AppAdminFeaturesRoute
   '/admin/goals': typeof AppAdminGoalsRoute
   '/admin/payouts': typeof AppAdminPayoutsRoute
+  '/admin/pricing': typeof AppAdminPricingRoute
   '/info/$kind': typeof AppInfoKindRoute
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
   '/profile/edit': typeof AppProfileEditRoute
@@ -492,6 +500,7 @@ export interface FileRoutesById {
   '/_app/admin_/features': typeof AppAdminFeaturesRoute
   '/_app/admin_/goals': typeof AppAdminGoalsRoute
   '/_app/admin_/payouts': typeof AppAdminPayoutsRoute
+  '/_app/admin_/pricing': typeof AppAdminPricingRoute
   '/_app/admin_/store': typeof AppAdminStoreRouteWithChildren
   '/_app/info/$kind': typeof AppInfoKindRoute
   '/_app/orders/$orderId': typeof AppOrdersOrderIdRoute
@@ -551,6 +560,7 @@ export interface FileRouteTypes {
     | '/admin/features'
     | '/admin/goals'
     | '/admin/payouts'
+    | '/admin/pricing'
     | '/admin/store'
     | '/info/$kind'
     | '/orders/$orderId'
@@ -608,6 +618,7 @@ export interface FileRouteTypes {
     | '/admin/features'
     | '/admin/goals'
     | '/admin/payouts'
+    | '/admin/pricing'
     | '/info/$kind'
     | '/orders/$orderId'
     | '/profile/edit'
@@ -666,6 +677,7 @@ export interface FileRouteTypes {
     | '/_app/admin_/features'
     | '/_app/admin_/goals'
     | '/_app/admin_/payouts'
+    | '/_app/admin_/pricing'
     | '/_app/admin_/store'
     | '/_app/info/$kind'
     | '/_app/orders/$orderId'
@@ -847,6 +859,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/payouts'
       fullPath: '/admin/payouts'
       preLoaderRoute: typeof AppAdminPayoutsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/admin_/pricing': {
+      id: '/_app/admin_/pricing'
+      path: '/admin/pricing'
+      fullPath: '/admin/pricing'
+      preLoaderRoute: typeof AppAdminPricingRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/admin_/store': {
@@ -1156,6 +1175,7 @@ interface AppRouteChildren {
   AppAdminFeaturesRoute: typeof AppAdminFeaturesRoute
   AppAdminGoalsRoute: typeof AppAdminGoalsRoute
   AppAdminPayoutsRoute: typeof AppAdminPayoutsRoute
+  AppAdminPricingRoute: typeof AppAdminPricingRoute
   AppAdminStoreRoute: typeof AppAdminStoreRouteWithChildren
   AppInfoKindRoute: typeof AppInfoKindRoute
   AppOrdersOrderIdRoute: typeof AppOrdersOrderIdRoute
@@ -1201,6 +1221,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminFeaturesRoute: AppAdminFeaturesRoute,
   AppAdminGoalsRoute: AppAdminGoalsRoute,
   AppAdminPayoutsRoute: AppAdminPayoutsRoute,
+  AppAdminPricingRoute: AppAdminPricingRoute,
   AppAdminStoreRoute: AppAdminStoreRouteWithChildren,
   AppInfoKindRoute: AppInfoKindRoute,
   AppOrdersOrderIdRoute: AppOrdersOrderIdRoute,

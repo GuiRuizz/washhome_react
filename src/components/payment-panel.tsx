@@ -10,7 +10,7 @@ import { ApiError, errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
 import {
   isClosedStatus,
-  ONLINE_PAYMENT_METHODS,
+  onlineMethods,
   paymentMethodLabel,
   type OnlinePaymentMethod,
   type Order,
@@ -53,7 +53,7 @@ export function PaymentPanel({ order, autoStart = false }: { order: Order; autoS
   })
   const intent = useCreatePaymentIntent(order.id)
   const [method, setMethod] = useState<OnlinePaymentMethod>(
-    order.paymentMethod === 'pix' ? 'pix' : 'creditCard',
+    order.paymentMethod === 'pix' && order.currency === 'BRL' ? 'pix' : 'creditCard',
   )
 
   const status = payment.data?.status
@@ -87,7 +87,7 @@ export function PaymentPanel({ order, autoStart = false }: { order: Order; autoS
         <div>
           <p className="font-semibold">{m.payment_confirmed()}</p>
           <p className="text-sm text-muted">
-            {m.paid_with({ total: fmt.currency(order.total), value: paymentMethodLabel[payment.data?.method ?? order.paymentMethod] })}
+            {m.paid_with({ total: fmt.currency(order.total, order.currency), value: paymentMethodLabel[payment.data?.method ?? order.paymentMethod] })}
           </p>
         </div>
       </Card>
@@ -124,11 +124,11 @@ export function PaymentPanel({ order, autoStart = false }: { order: Order; autoS
                 : m.pay_now_to_secure_the_time()}
           </p>
         </div>
-        <p className="text-xl font-extrabold tabular-nums">{fmt.currency(order.total)}</p>
+        <p className="text-xl font-extrabold tabular-nums">{fmt.currency(order.total, order.currency)}</p>
       </div>
 
-      <div role="radiogroup" aria-label={m.payment_method()} className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] bg-elevated p-1">
-        {ONLINE_PAYMENT_METHODS.map((m) => {
+      <div role="radiogroup" aria-label={m.payment_method()} className={cx('grid gap-1 rounded-[var(--radius-control)] bg-elevated p-1', order.currency === 'BRL' && 'grid-cols-2')}>
+        {onlineMethods(order.currency).map((m) => {
           const Icon = methodIcon[m]
           return (
             <button
@@ -167,6 +167,7 @@ export function PaymentPanel({ order, autoStart = false }: { order: Order; autoS
           <CheckoutForm
             returnUrl={`/orders/${order.id}`}
             amount={order.total}
+            currency={order.currency}
             method={method}
             onConfirmed={() => {
               setAwaiting(true)
@@ -193,12 +194,15 @@ export function PaymentPanel({ order, autoStart = false }: { order: Order; autoS
 export function CheckoutForm({
   returnUrl,
   amount,
+  currency,
   method,
   onConfirmed,
 }: {
   /** App path the bank sends the buyer back to after a redirect. */
   returnUrl: string
   amount: number
+  /** BRL when omitted. */
+  currency?: string
   method: OnlinePaymentMethod
   onConfirmed: () => void
 }) {
@@ -237,7 +241,7 @@ export function CheckoutForm({
         </p>
       )}
       <Button type="submit" block disabled={!stripe || !ready} loading={submitting} icon={<LockKeyhole className="size-4" />}>
-        {method === 'pix' ? m.generate_pix_for({ amount: fmt.currency(amount) }) : m.pay({ amount: fmt.currency(amount) })}
+        {method === 'pix' ? m.generate_pix_for({ amount: fmt.currency(amount, currency) }) : m.pay({ amount: fmt.currency(amount, currency) })}
       </Button>
       <p className="text-center text-xs text-muted">{m.payment_processed_securely_by_stripe()}</p>
     </form>

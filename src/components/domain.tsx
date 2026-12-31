@@ -83,7 +83,7 @@ export function OrderCard({ order }: { order: Order }) {
               {fmt.dateTime(order.scheduledAt)}
             </span>
             <span className="flex items-center gap-1 font-semibold">
-              {fmt.currency(order.total)}
+              {fmt.currency(order.total, order.currency)}
               <ChevronRight className="size-4 text-muted" />
             </span>
           </div>
@@ -115,7 +115,7 @@ export function OrderItemsList({ order, detail, prices }: { order: Order; detail
             </span>
             <span className="block text-muted">{itemServiceLabel(item)}</span>
           </span>
-          {prices && <span className="font-medium">{fmt.currency(item.price)}</span>}
+          {prices && <span className="font-medium">{fmt.currency(item.price, order.currency)}</span>}
         </li>
       ))}
     </ul>
@@ -181,6 +181,7 @@ export function OrderStatusTimeline({ status, kind = 'scheduled' }: { status: Or
 export function ServiceCard({
   service,
   price,
+  currency,
   selected,
   onClick,
   compact,
@@ -188,7 +189,9 @@ export function ServiceCard({
   vehicleColor,
 }: {
   service: WashService
+  /** In the currency's minor unit. */
   price: number
+  currency: string
   selected?: boolean
   onClick?: () => void
   compact?: boolean
@@ -241,7 +244,7 @@ export function ServiceCard({
         </span>
         <span className="font-semibold whitespace-nowrap text-fg">
           <span className="font-normal text-muted">{compact ? m.from_text() : ''}</span>
-          {fmt.currency(price)}
+          {fmt.minor(price, currency)}
         </span>
       </div>
     </button>

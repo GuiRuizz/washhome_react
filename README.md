@@ -81,7 +81,8 @@ servidor lê para já renderizar no idioma certo e pedir o mesmo idioma à API.
 - Texto novo: crie a chave nos dois arquivos e use `m.chave()`. O `typecheck` falha se faltar o inglês.
 - Leia o texto dentro de uma função ou de um getter. Em constante de módulo, o
   servidor guardaria o idioma do primeiro acesso.
-- Datas e números seguem o idioma; os preços continuam em reais.
+- Datas e números seguem o idioma; cada preço aparece na moeda do país da lavagem.
+- O preço vem pronto da API (`/catalog?country=` e `/orders/quote`); o site não calcula. Só o admin edita, em `/admin/pricing`.
 
 ## Deploy (Vercel)
 
@@ -95,7 +96,6 @@ servidor lê para já renderizar no idioma certo e pedir o mesmo idioma à API.
 src/
   lib/
     models.ts        entidades e enums (port de lib/core/domain/entities + DTOs do Go)
-    pricing.ts       cálculo de preço em centavos (port de calculate_price.dart)
     format.ts        formatadores, máscaras e validadores (port de core/utils)
     api.ts           cliente HTTP do navegador (/api/*)
     i18n.ts          formatadores por idioma e textos salvos em português (cores, tags)

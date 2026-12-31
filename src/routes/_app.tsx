@@ -3,6 +3,7 @@ import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate } fro
 import {
   Banknote,
   ChartColumn,
+  CircleDollarSign,
   ClipboardList,
   GraduationCap,
   House,
@@ -65,6 +66,7 @@ const navByRole: Record<Role, ReadonlyArray<{ to: string; label: string; icon: t
     { to: '/admin/payouts', get label() { return m.payouts() }, icon: Banknote },
     { to: '/admin/detail-shops', get label() { return m.detail() }, icon: Sparkles, feature: 'detail' },
     { to: '/admin/store', get label() { return m.store() }, icon: Store },
+    { to: '/admin/pricing', get label() { return m.prices() }, icon: CircleDollarSign },
     { to: '/admin/coupons', get label() { return m.coupons() }, icon: TicketPercent },
     { to: '/admin/goals', get label() { return m.goals() }, icon: Trophy },
     { to: '/admin/features', get label() { return m.features() }, icon: ToggleRight },
@@ -152,7 +154,7 @@ function AppLayout() {
       </main>
 
       {/* Mobile bottom navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid auto-cols-[minmax(4.5rem,1fr)] grid-flow-col overflow-x-auto [scrollbar-width:none] border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         {nav.map(({ to, label, icon: Icon }) => (
           <Link
             key={to}

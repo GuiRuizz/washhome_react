@@ -156,18 +156,18 @@ function Receipt({ order: o }: { order: Order }) {
               {item.vehicle ? `${vehicleDisplayName(item.vehicle)}: ` : ''}
               {itemServiceLabel(item)}
             </dt>
-            <dd>{fmt.currency(item.price)}</dd>
+            <dd>{fmt.currency(item.price, o.currency)}</dd>
           </div>
         ))}
         {o.discount > 0 && (
           <div className="flex justify-between text-success">
             <dt>{m.discount()}{o.couponCode ? ` (${o.couponCode})` : ''}</dt>
-            <dd>- {fmt.currency(o.discount)}</dd>
+            <dd>- {fmt.currency(o.discount, o.currency)}</dd>
           </div>
         )}
         <div className="flex justify-between pt-2 text-base font-semibold">
           <dt>{m.total()}</dt>
-          <dd>{fmt.currency(o.total)}</dd>
+          <dd>{fmt.currency(o.total, o.currency)}</dd>
         </div>
       </dl>
     </div>

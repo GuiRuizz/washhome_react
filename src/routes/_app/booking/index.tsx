@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowLeft,
@@ -23,6 +23,7 @@ import {
   Button,
   Card,
   Chip,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -34,26 +35,29 @@ import {
   Waterline,
   cx,
 } from '~/components/ui'
-import { errorMessage } from '~/lib/api'
+import { ApiError, errorMessage } from '~/lib/api'
 import { fmt, isoDate } from '~/lib/format'
 import {
+  BASE_COUNTRY,
   DETAIL_SERVICE,
   fitsVehicle,
   MAX_ORDER_ITEMS,
-  ONLINE_PAYMENT_METHODS,
+  onlineMethods,
   paymentMethodLabel,
   shortAddress,
   vehicleDisplayName,
   vehicleTypeInfo,
   type DetailShopCard,
+  type OrderQuote,
+  type OrderQuoteInput,
   type OnlinePaymentMethod,
 } from '~/lib/models'
-import { calculatePrice } from '~/lib/pricing'
 import {
   addressesQuery,
   catalogQuery,
   detailShopsQuery,
   orderQuery,
+  orderQuoteQuery,
   timeSlotsQuery,
   useCreateDetailOrder,
   useCreateOrder,
@@ -61,11 +65,13 @@ import {
   vehiclesQuery,
 } from '~/lib/queries'
 import { useFeature } from '~/lib/features'
+import { countryName } from '~/lib/i18n'
 import { m } from '~/paraglide/messages'
 
-const STEPS = ['vehicles', 'services', 'address', 'time', 'summary'] as const
+/** The address comes before the services: its country sets the prices. */
+const STEPS = ['vehicles', 'address', 'services', 'time', 'summary'] as const
 /** Detail adds the shop, chosen among those free at the pickup time. */
-const DETAIL_STEPS = ['vehicles', 'services', 'address', 'time', 'shop', 'summary'] as const
+const DETAIL_STEPS = ['vehicles', 'address', 'services', 'time', 'shop', 'summary'] as const
 const stepLabel: Record<(typeof DETAIL_STEPS)[number], string> = {
   get vehicles() { return m.vehicles() },
   get services() { return m.services() },
@@ -108,7 +114,6 @@ function BookingPage() {
   const navigate = useNavigate()
   const vehicles = useQuery(vehiclesQuery)
   const addresses = useQuery(addressesQuery)
-  const catalog = useQuery(catalogQuery)
   const repeatOrder = useQuery({ ...orderQuery(search.repeat ?? ''), enabled: Boolean(search.repeat) })
   const createOrder = useCreateOrder()
   const createDetail = useCreateDetailOrder()
@@ -131,7 +136,7 @@ function BookingPage() {
   const [notes, setNotes] = useState('')
   const couponsOn = useFeature('coupons')
   const [couponInput, setCouponInput] = useState('')
-  const [coupon, setCoupon] = useState<{ code: string; rate: number }>()
+  const [coupon, setCoupon] = useState<string>()
   const [couponMessage, setCouponMessage] = useState<{ text: string; ok: boolean }>()
   const [checkingCoupon, setCheckingCoupon] = useState(false)
 
@@ -163,7 +168,10 @@ function BookingPage() {
   }, [repeatOrder.data])
 
   const address = addresses.data?.find((a) => a.id === addressId)
-  // Each car priced by its own rule, the coupon on the sum: same as the API.
+  const country = address?.country ?? BASE_COUNTRY
+  const catalog = useQuery(catalogQuery(country))
+  const currency = catalog.data?.currency ?? 'BRL'
+  // Prices come ready from the API, in the currency's minor unit; the total is the quote's.
   const lines = useMemo(
     () =>
       cars.map((car) => {
@@ -172,23 +180,44 @@ function BookingPage() {
         const addOns = catalog.data?.addOns.filter((a) => car.addOnIds.includes(a.id)) ?? []
         const price =
           vehicle && service
-            ? calculatePrice({ service, vehicleType: vehicle.type, addOns, multipliers: catalog.data?.vehicleMultipliers })
-                .subtotal
+            ? addOns.reduce((sum, a) => sum + a.priceCents, service.prices[vehicle.type])
             : undefined
         return { car, vehicle, service, addOns, price }
       }),
     [cars, vehicles.data, catalog.data],
   )
-  const isDetail = detail && detailOn
+  const detailHere = detailOn && country === BASE_COUNTRY
+  const isDetail = detail && detailHere
   const steps: readonly (typeof DETAIL_STEPS)[number][] = isDetail ? DETAIL_STEPS : STEPS
   const current = steps[step]
   const last = step === steps.length - 1
   const priced = lines.length > 0 && lines.every((l) => l.price !== undefined)
-  const subtotalCents = lines.reduce((sum, l) => sum + Math.round((l.price ?? 0) * 100), 0)
-  const discountCents = couponsOn ? Math.round(subtotalCents * Math.min(Math.max(coupon?.rate ?? 0, 0), 1)) : 0
-  const breakdown = priced && !isDetail
-    ? { lines, subtotal: subtotalCents / 100, discount: discountCents / 100, total: (subtotalCents - discountCents) / 100 }
-    : undefined
+  const quoteInput: OrderQuoteInput | undefined =
+    priced && address && !isDetail
+      ? {
+          items: cars.map((c) => ({ vehicleId: c.vehicleId, serviceId: c.serviceId!, addOnIds: c.addOnIds })),
+          addressId: address.id,
+          couponCode: couponsOn ? coupon : undefined,
+        }
+      : undefined
+  const quoteKey = JSON.stringify(quoteInput)
+  const quote = useQuery({
+    ...orderQuoteQuery(quoteInput ?? { items: [], addressId: '' }),
+    enabled: Boolean(quoteInput),
+    placeholderData: keepPreviousData,
+  })
+  const quoteReady = Boolean(quoteInput && quote.data) && !quote.isPlaceholderData && !quote.isError
+  const breakdown = quoteInput && quote.data?.items.length === lines.length ? { lines, quote: quote.data } : undefined
+  const method = onlineMethods(currency).includes(paymentMethod) ? paymentMethod : 'creditCard'
+  // The price seen on the summary. When it changes before the order is made,
+  // here or on the server, the customer confirms the new one first.
+  const [seen, setSeen] = useState<{ key?: string; quote: OrderQuote }>()
+  const [priceChanged, setPriceChanged] = useState(false)
+  useEffect(() => {
+    if (current === 'summary' && quoteReady && !quote.isFetching && seen?.key !== quoteKey) {
+      setSeen({ key: quoteKey, quote: quote.data! })
+    }
+  }, [current, quoteReady, quote.isFetching, quote.data, quoteKey, seen?.key])
   const activeLine = lines[Math.min(active, lines.length - 1)]
 
   const toggleCar = (vehicleId: string) =>
@@ -208,10 +237,10 @@ function BookingPage() {
   const canContinue = {
     vehicles: cars.length > 0,
     services: isDetail ? cars.length > 0 : priced,
-    address: Boolean(address),
+    address: Boolean(address) && !catalog.isError,
     time: Boolean(slot),
     shop: Boolean(shop),
-    summary: !isDetail || picked.length > 0,
+    summary: isDetail ? picked.length > 0 : quoteReady && seen?.key === quoteKey,
   }[current!]!
   const pickDetail = (on: boolean) => {
     setDetail(on)
@@ -226,7 +255,7 @@ function BookingPage() {
     try {
       const result = await validateCoupon(code)
       if (result.valid) {
-        setCoupon({ code, rate: result.rate })
+        setCoupon(code)
         setCouponMessage({ text: m.coupon_applied(), ok: true })
       } else {
         setCoupon(undefined)
@@ -249,38 +278,56 @@ function BookingPage() {
           addressId: address.id,
           pickupAt: slot,
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          paymentMethod,
-          couponCode: couponsOn ? coupon?.code : undefined,
+          paymentMethod: method,
+          couponCode: couponsOn ? coupon : undefined,
           services: picked,
           notes: notes.trim() || undefined,
         },
         { onSuccess: (order) => navigate({ to: '/orders/$orderId', params: { orderId: order.id }, replace: true }) },
       )
     }
-    if (!priced || !address || !slot) return
+    if (!quote.data || !seen) return
+    const same = seen.quote.totalCents === quote.data.totalCents && seen.quote.currency === quote.data.currency
+    if (same) order(quote.data)
+    else setPriceChanged(true)
+  }
+
+  const order = (price: OrderQuote) => {
+    if (!quoteInput || !slot) return
     createOrder.mutate(
       {
-        items: cars.map((c) => ({ vehicleId: c.vehicleId, serviceId: c.serviceId!, addOnIds: c.addOnIds })),
-        addressId: address.id,
+        ...quoteInput,
         kind: onDemand ? 'on_demand' : 'scheduled',
         scheduledAt: onDemand ? undefined : slot,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        paymentMethod,
-        couponCode: couponsOn ? coupon?.code : undefined,
+        paymentMethod: method,
         notes: notes.trim() || undefined,
+        expectedTotalCents: price.totalCents,
+        expectedCurrency: price.currency,
       },
       {
         onSuccess: (order) =>
           navigate({ to: '/booking/success/$orderId', params: { orderId: order.id }, replace: true }),
+        onError: async (e) => {
+          if (!isPriceChange(e)) return
+          catalog.refetch()
+          await quote.refetch()
+          setPriceChanged(true)
+        },
       },
     )
   }
 
-  const next = () => (last ? confirm() : setStep((s) => s + 1))
+  const next = () => {
+    if (last) return confirm()
+    if (steps[step + 1] === 'summary' && quoteInput) quote.refetch()
+    setStep((s) => s + 1)
+  }
   const submitting = createOrder.isPending || createDetail.isPending
-  const submitError = createOrder.error ?? createDetail.error
+  const orderError = createOrder.error ?? createDetail.error
+  const submitError = isPriceChange(orderError) ? null : orderError
 
-  if (vehicles.isPending || addresses.isPending || catalog.isPending) {
+  if (vehicles.isPending || addresses.isPending) {
     return (
       <div>
         <PageHeader title={m.request_a_wash()} back="/home" />
@@ -288,8 +335,8 @@ function BookingPage() {
       </div>
     )
   }
-  if (vehicles.isError || addresses.isError || catalog.isError) {
-    const error = vehicles.error ?? addresses.error ?? catalog.error
+  if (vehicles.isError || addresses.isError) {
+    const error = vehicles.error ?? addresses.error
     return (
       <div>
         <PageHeader title={m.request_a_wash()} back="/home" />
@@ -298,7 +345,6 @@ function BookingPage() {
           onRetry={() => {
             vehicles.refetch()
             addresses.refetch()
-            catalog.refetch()
           }}
         />
       </div>
@@ -354,7 +400,8 @@ function BookingPage() {
             </StepSection>
           )}
 
-          {current === 'services' && (
+          {current === 'services' && !catalog.data && <LoadingState />}
+          {current === 'services' && catalog.data && (
             <StepSection title={cars.length > 1 ? m.choose_the_service_for_each_car() : m.choose_the_service()}>
               {lines.length > 1 && (
                 <div className="mb-5 flex flex-wrap gap-2">
@@ -375,7 +422,7 @@ function BookingPage() {
                           ? m.detail_quote()
                           : l.price === undefined
                             ? m.choose_the_service()
-                            : `${l.service?.name} · ${fmt.currency(l.price)}`}
+                            : `${l.service?.name} · ${fmt.minor(l.price, currency)}`}
                       </span>
                     </button>
                   ))}
@@ -390,15 +437,12 @@ function BookingPage() {
                     vehicleColor={activeLine?.vehicle?.colorHex || activeLine?.vehicle?.color}
                     selected={!isDetail && s.id === activeLine?.car.serviceId}
                     onClick={() => (pickDetail(false), updateActive({ serviceId: s.id }))}
-                    price={
-                      activeLine?.vehicle
-                        ? calculatePrice({ service: s, vehicleType: activeLine.vehicle.type, multipliers: catalog.data.vehicleMultipliers }).servicePrice
-                        : s.basePrice
-                    }
+                    price={s.prices[activeLine?.vehicle?.type ?? 'hatch']}
+                    currency={currency}
                   />
                 ))}
               </div>
-              {detailOn && (
+              {detailHere && (
                 <div className="mt-3">
                   <OptionCard selected={isDetail} onClick={() => pickDetail(true)}>
                     <Sparkles className="size-5 shrink-0 text-primary" />
@@ -426,7 +470,7 @@ function BookingPage() {
                       <Icon className="size-5 text-primary" />
                       <span className="flex-1 font-medium">{a.name}</span>
                       <span className="text-sm font-semibold">
-                        {isDetail ? m.in_the_quote() : `+ ${fmt.currency(a.price)}`}
+                        {isDetail ? m.in_the_quote() : `+ ${fmt.minor(a.priceCents, currency)}`}
                       </span>
                     </OptionCard>
                   )
@@ -455,12 +499,20 @@ function BookingPage() {
                       <MapPin className="size-5 text-primary" />
                       <div className="min-w-0">
                         <p className="font-semibold">{a.label}</p>
-                        <p className="truncate text-sm text-muted">{shortAddress(a)}</p>
+                        <p className="truncate text-sm text-muted">
+                          {shortAddress(a)}
+                          {a.country !== BASE_COUNTRY && ` · ${countryName(a.country)}`}
+                        </p>
                       </div>
                     </OptionCard>
                   ))}
                   <AddLink to="/addresses/new" label={m.add_address()} />
                 </div>
+              )}
+              {address && catalog.isError && (
+                <p role="alert" className="mt-4 text-sm font-medium text-error">
+                  {errorMessage(catalog.error)}
+                </p>
               )}
             </StepSection>
           )}
@@ -488,6 +540,11 @@ function BookingPage() {
 
           {current === 'summary' && (
             <StepSection title={m.review_your_order()}>
+              {quote.isError && !isDetail && (
+                <div className="mb-4">
+                  <ErrorState message={errorMessage(quote.error)} onRetry={() => quote.refetch()} />
+                </div>
+              )}
               <Card className="space-y-3">
                 {lines.map((l) => (
                   <SummaryRow
@@ -543,8 +600,8 @@ function BookingPage() {
 
               <h3 className="mt-6 mb-2 font-semibold">{m.payment_method()}</h3>
               <div className="grid gap-2 sm:grid-cols-3">
-                {ONLINE_PAYMENT_METHODS.map((m) => (
-                  <OptionCard key={m} selected={m === paymentMethod} onClick={() => setPaymentMethod(m)}>
+                {onlineMethods(currency).map((m) => (
+                  <OptionCard key={m} selected={m === method} onClick={() => setPaymentMethod(m)}>
                     <span className="text-primary">{paymentIcons[m]}</span>
                     <span className="text-sm font-medium">{paymentMethodLabel[m]}</span>
                   </OptionCard>
@@ -614,12 +671,34 @@ function BookingPage() {
               loading={submitting}
               onBack={() => setStep((s) => s - 1)}
               onNext={next}
-              total={breakdown?.total}
+              total={breakdown && fmt.minor(breakdown.quote.totalCents, breakdown.quote.currency)}
             />
             {submitError && <p className="text-sm text-error">{errorMessage(submitError)}</p>}
           </div>
         </aside>
       </div>
+
+      <ConfirmDialog
+        open={priceChanged}
+        onClose={() => setPriceChanged(false)}
+        title={m.the_price_changed()}
+        description={
+          seen && quote.data
+            ? m.the_price_changed_from_to({
+                before: fmt.minor(seen.quote.totalCents, seen.quote.currency),
+                after: fmt.minor(quote.data.totalCents, quote.data.currency),
+              })
+            : ''
+        }
+        confirmLabel={m.accept_new_price()}
+        loading={createOrder.isPending}
+        onConfirm={() => {
+          if (!quote.data || !quoteReady) return
+          setSeen({ key: quoteKey, quote: quote.data })
+          setPriceChanged(false)
+          order(quote.data)
+        }}
+      />
 
       {/* Mobile footer */}
       <div className="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-surface/95 p-4 backdrop-blur lg:hidden">
@@ -633,12 +712,14 @@ function BookingPage() {
           loading={submitting}
           onBack={() => setStep((s) => s - 1)}
           onNext={next}
-          total={breakdown?.total}
+          total={breakdown && fmt.minor(breakdown.quote.totalCents, breakdown.quote.currency)}
         />
       </div>
     </div>
   )
 }
+
+const isPriceChange = (e: unknown) => e instanceof ApiError && e.code === 'price_changed'
 
 function StepSection({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -862,30 +943,28 @@ function SummaryRow({ icon, label, value }: { icon: ReactNode; label: string; va
 }
 
 interface OrderBreakdown {
-  lines: { car: CarChoice; vehicle?: { brand: string; model: string }; price?: number }[]
-  subtotal: number
-  discount: number
-  total: number
+  lines: { car: CarChoice; vehicle?: { brand: string; model: string } }[]
+  quote: OrderQuote
 }
 
-function PriceBreakdown({ breakdown }: { breakdown: OrderBreakdown }) {
+function PriceBreakdown({ breakdown: { lines, quote } }: { breakdown: OrderBreakdown }) {
   return (
     <dl className="mb-3 space-y-1.5 text-sm">
-      {breakdown.lines.map((l) => (
+      {lines.map((l, i) => (
         <div key={l.car.vehicleId} className="flex justify-between gap-2">
           <dt className="truncate text-muted">{l.vehicle ? vehicleDisplayName(l.vehicle) : m.car()}</dt>
-          <dd>{fmt.currency(l.price ?? 0)}</dd>
+          <dd>{fmt.minor(quote.items[i]!, quote.currency)}</dd>
         </div>
       ))}
-      {breakdown.discount > 0 && (
+      {quote.discountCents > 0 && (
         <div className="flex justify-between text-success">
           <dt>{m.discount()}</dt>
-          <dd>- {fmt.currency(breakdown.discount)}</dd>
+          <dd>- {fmt.minor(quote.discountCents, quote.currency)}</dd>
         </div>
       )}
       <div className="flex justify-between border-t border-border pt-2 text-base font-semibold">
         <dt>{m.total()}</dt>
-        <dd>{fmt.currency(breakdown.total)}</dd>
+        <dd>{fmt.minor(quote.totalCents, quote.currency)}</dd>
       </div>
     </dl>
   )
@@ -908,7 +987,7 @@ function NavButtons({
   loading: boolean
   onBack: () => void
   onNext: () => void
-  total?: number
+  total?: string
 }) {
   return (
     <div className="flex gap-2">
@@ -922,7 +1001,7 @@ function NavButtons({
           ? m.continue_text()
           : detail
             ? m.ask_for_a_quote()
-            : m.confirm_order({ value: total !== undefined ? ` · ${fmt.currency(total)}` : '' })}
+            : m.confirm_order({ value: total ? ` · ${total}` : '' })}
         {!last && <ArrowRight className="size-5" />}
       </Button>
     </div>

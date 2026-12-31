@@ -3,9 +3,11 @@ import { Briefcase, Building, House, LocateFixed, Search } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '~/lib/api'
 import { masks, validate, validators } from '~/lib/format'
-import { ADDRESS_KINDS, addressKindLabel, type Address, type AddressKind } from '~/lib/models'
+import { ADDRESS_KINDS, BASE_COUNTRY, addressKindLabel, type Address, type AddressKind, type Place } from '~/lib/models'
 import { lookupCep, useSaveAddress } from '~/lib/queries'
+import { CountrySelect } from './country'
 import { DEFAULT_CENTER, PickerMap, type LatLng } from './map'
+import { PlaceField } from './place-field'
 import { useToast } from './providers'
 import { Button, Chip, Field, Switch, TextArea, TextField } from './ui'
 import { m } from '~/paraglide/messages'
@@ -13,10 +15,10 @@ import { m } from '~/paraglide/messages'
 const kindIcons = { home: <House />, work: <Briefcase />, other: <Building /> }
 
 /** Best-effort geocoding (OpenStreetMap Nominatim) to center the map after a CEP lookup. */
-export async function geocode(query: string): Promise<LatLng | null> {
+export async function geocode(query: string, country = BASE_COUNTRY): Promise<LatLng | null> {
   try {
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(query)}`,
+      `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=${country.toLowerCase()}&q=${encodeURIComponent(query)}`,
       { headers: { Accept: 'application/json' } },
     )
     const [hit] = (await res.json()) as Array<{ lat: string; lon: string }>
@@ -30,9 +32,11 @@ export function AddressForm({ address, returnTo = '/addresses' }: { address?: Ad
   const navigate = useNavigate()
   const toast = useToast()
   const save = useSaveAddress()
+  const [country, setCountry] = useState(address?.country ?? BASE_COUNTRY)
+  const brazil = country === BASE_COUNTRY
   const [values, setValues] = useState({
     label: address?.label ?? '',
-    zip: address?.zip ? masks.cep(address.zip) : '',
+    zip: address?.zip ? (brazil ? masks.cep(address.zip) : address.zip) : '',
     street: address?.street ?? '',
     number: address?.number ?? '',
     complement: address?.complement ?? '',
@@ -46,6 +50,9 @@ export function AddressForm({ address, returnTo = '/addresses' }: { address?: Ad
   const [position, setPosition] = useState<LatLng>(
     address ? { lat: address.lat, lng: address.lng } : DEFAULT_CENTER,
   )
+  /** False while the pin is still where the form put it, not on this address. */
+  const [placed, setPlaced] = useState(Boolean(address))
+  const place = (at: LatLng) => (setPosition(at), setPlaced(true))
   const [errors, setErrors] = useState<Partial<typeof values>>({})
   const [cepLoading, setCepLoading] = useState(false)
   const [locating, setLocating] = useState(false)
@@ -77,6 +84,40 @@ export function AddressForm({ address, returnTo = '/addresses' }: { address?: Ad
     }
   }
 
+  /** Abroad there is no CEP lookup: the typed address centers the map. */
+  const findOnMap = async () => {
+    setCepLoading(true)
+    const found = await geocode([`${values.number} ${values.street}`, values.city, values.state, values.zip].filter((t) => t.trim()).join(', '), country)
+    setCepLoading(false)
+    if (found) place(found)
+    else toast(m.address_not_found_on_the_map(), 'error')
+    return found
+  }
+
+  /** A postal code fills the city and moves the map; a street address fills everything. */
+  const fillPlace = (p: Place) => {
+    setValues((v) => ({
+      ...v,
+      street: p.street || v.street,
+      number: p.number || v.number,
+      district: p.district || (p.street ? '' : v.district),
+      city: p.city || v.city,
+      state: p.state || v.state,
+      zip: p.zip || v.zip,
+    }))
+    setErrors({})
+    setPosition({ lat: p.lat, lng: p.lng })
+    // The middle of a postal code is not the address yet.
+    setPlaced(Boolean(p.street && p.number))
+  }
+
+  const changeCountry = (code: string) => {
+    setCountry(code)
+    setPlaced(false)
+    setErrors({})
+    setValues((v) => ({ ...v, zip: '', state: '' }))
+  }
+
   const useMyLocation = () => {
     if (!navigator.geolocation) {
       toast(m.your_browser_does_not_allow_location_access(), 'error')
@@ -85,7 +126,7 @@ export function AddressForm({ address, returnTo = '/addresses' }: { address?: Ad
     setLocating(true)
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+        place({ lat: pos.coords.latitude, lng: pos.coords.longitude })
         setLocating(false)
       },
       () => {
@@ -96,35 +137,39 @@ export function AddressForm({ address, returnTo = '/addresses' }: { address?: Ad
     )
   }
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     const found = validate(values, {
       label: validators.required(m.address_name()),
-      zip: validators.cep,
+      zip: brazil ? validators.cep : validators.required(m.postal_code()),
       street: validators.required(m.street()),
       number: validators.required(m.number_text()),
-      district: validators.required(m.district()),
+      district: brazil ? validators.required(m.district()) : undefined,
       city: validators.required(m.city()),
-      state: (v) => (/^[A-Za-z]{2}$/.test(v.trim()) ? undefined : m.use_the_state_abbreviation_e_g_sp()),
+      state: !brazil ? validators.required(m.state_or_region()) : (v) => (/^[A-Za-z]{2}$/.test(v.trim()) ? undefined : m.use_the_state_abbreviation_e_g_sp()),
     })
     setErrors(found)
     if (Object.keys(found).length) return
+    // Abroad the pin would stay in São Paulo: find the address, or ask for the pin.
+    const at = brazil || placed ? position : await findOnMap()
+    if (!at) return
     save.mutate(
       {
         id: address?.id,
         label: values.label.trim(),
         kind,
-        zip: values.zip.replace(/\D/g, ''),
+        country,
+        zip: brazil ? values.zip.replace(/\D/g, '') : values.zip.trim(),
         street: values.street.trim(),
         number: values.number.trim(),
         complement: values.complement.trim() || undefined,
         district: values.district.trim(),
         city: values.city.trim(),
-        state: values.state.trim().toUpperCase(),
+        state: brazil ? values.state.trim().toUpperCase() : values.state.trim(),
         notes: values.notes.trim() || undefined,
         hasWaterAndPower,
-        lat: position.lat,
-        lng: position.lng,
+        lat: at.lat,
+        lng: at.lng,
       },
       {
         onSuccess: () => {
@@ -154,38 +199,68 @@ export function AddressForm({ address, returnTo = '/addresses' }: { address?: Ad
             ))}
           </div>
         </Field>
-        <TextField
-          label="CEP"
-          inputMode="numeric"
-          placeholder="00000-000"
-          value={values.zip}
-          onChange={set('zip', masks.cep)}
-          onBlur={() => values.zip.replace(/\D/g, '').length === 8 && !values.street && searchCep()}
-          error={errors.zip}
-          trailing={
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={m.find_cep()}
-              loading={cepLoading}
-              onClick={searchCep}
-              icon={<Search className="size-4" />}
-            />
-          }
-        />
+        <CountrySelect value={country} onChange={changeCountry} hint={m.the_country_sets_the_price_and_currency()} />
+        {brazil ? (
+          <TextField
+            label="CEP"
+            inputMode="numeric"
+            placeholder="00000-000"
+            maxLength={12}
+            value={values.zip}
+            onChange={set('zip', masks.cep)}
+            onBlur={() => values.zip.replace(/\D/g, '').length === 8 && !values.street && searchCep()}
+            error={errors.zip}
+            trailing={
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={m.find_cep()}
+                loading={cepLoading}
+                onClick={searchCep}
+                icon={<Search className="size-4" />}
+              />
+            }
+          />
+        ) : (
+          <PlaceField
+            key={`zip-${country}`}
+            kind="postal_code"
+            country={country}
+            label={m.postal_code()}
+            maxLength={12}
+            value={values.zip}
+            onValueChange={(zip) => setValues((v) => ({ ...v, zip }))}
+            onPlace={fillPlace}
+            error={errors.zip}
+          />
+        )}
         <div className="grid grid-cols-[1fr_7rem] gap-4">
-          <TextField label={m.street_2()} value={values.street} onChange={set('street')} error={errors.street} />
+          {brazil ? (
+            <TextField label={m.street_2()} value={values.street} onChange={set('street')} error={errors.street} />
+          ) : (
+            <PlaceField
+              key={`street-${country}`}
+              kind="address"
+              country={country}
+              near={values.city}
+              label={m.street_2()}
+              value={values.street}
+              onValueChange={(street) => setValues((v) => ({ ...v, street }))}
+              onPlace={fillPlace}
+              error={errors.street}
+            />
+          )}
           <TextField label={m.number_text_2()} value={values.number} onChange={set('number')} error={errors.number} />
         </div>
         <TextField label={m.complement_optional()} value={values.complement} onChange={set('complement')} />
-        <TextField label={m.district_2()} value={values.district} onChange={set('district')} error={errors.district} />
-        <div className="grid grid-cols-[1fr_6rem] gap-4">
+        <TextField label={brazil ? m.district_2() : m.district_optional()} value={values.district} onChange={set('district')} error={errors.district} />
+        <div className="grid gap-4" style={{ gridTemplateColumns: brazil ? '1fr 6rem' : '1fr 1fr' }}>
           <TextField label={m.city_2()} value={values.city} onChange={set('city')} error={errors.city} />
           <TextField
-            label="UF"
-            maxLength={2}
+            label={brazil ? 'UF' : m.state_or_region()}
+            maxLength={brazil ? 2 : 60}
             value={values.state}
-            onChange={set('state', (v) => v.toUpperCase())}
+            onChange={set('state', brazil ? (v) => v.toUpperCase() : undefined)}
             error={errors.state}
           />
         </div>
@@ -193,7 +268,7 @@ export function AddressForm({ address, returnTo = '/addresses' }: { address?: Ad
 
       <div className="space-y-4">
         <Field label={m.location_on_the_map()} hint={m.click_the_map_or_drag_the_pin()}>
-          <PickerMap value={position} onChange={setPosition} height={300} />
+          <PickerMap value={position} onChange={place} height={300} />
         </Field>
         <Button
           variant="secondary"
