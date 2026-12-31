@@ -64,10 +64,16 @@ opção "Quero ser Washer" cria a conta como prestador.
 | Comando             | O que faz                                               |
 | ------------------- | ------------------------------------------------------- |
 | `npm run dev`       | Dev server com SSR e HMR                                |
-| `npm run build`     | Build de produção em `dist/`                            |
+| `npm run build`     | Build de produção em `.output/` (ou `.vercel/`, na Vercel) |
 | `npm run build:flutter` | Gera o carro 3D usado pelo app em `../washhome_flutter/assets/service_car` |
-| `npm start`         | Serve o build com `srvx` (lê o `.env`)                  |
+| `npm start`         | Serve o build com Node (lê o `.env`)                    |
 | `npm run typecheck` | `tsc --noEmit`                                          |
+
+## Deploy (Vercel)
+
+1. Importe o repositório. A Vercel reconhece o TanStack Start e gera o servidor pelo Nitro.
+2. Em **Environment Variables**, cadastre `API_URL` com o endereço da API, terminando em `/api/v1`.
+3. Na API, coloque o endereço do site em `FRONTEND_URL` e `CORS_ORIGINS`.
 
 ## Estrutura
 
