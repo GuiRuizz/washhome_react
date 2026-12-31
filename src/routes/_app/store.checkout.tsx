@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { ProductImage } from '~/components/store/catalog'
 import { Button, Card, ErrorState, PageHeader, Skeleton, cx } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
-import { ONLINE_PAYMENT_METHODS, paymentMethodLabel, shortAddress, type OnlinePaymentMethod } from '~/lib/models'
+import { BASE_COUNTRY, ONLINE_PAYMENT_METHODS, paymentMethodLabel, shortAddress, type OnlinePaymentMethod } from '~/lib/models'
 import { addressesQuery, configQuery } from '~/lib/queries'
 import { cartQuery, money, useCheckout } from '~/lib/store'
 import { m } from '~/paraglide/messages'
@@ -38,7 +38,8 @@ function CheckoutPage() {
   if (cart.isError) return <ErrorState message={errorMessage(cart.error)} onRetry={() => cart.refetch()} />
   if (cart.data.items.length === 0 && !checkout.isPending && !checkout.isSuccess) return <Navigate to="/store/cart" replace />
 
-  const list = addresses.data ?? []
+  // The store only delivers in Brazil.
+  const list = (addresses.data ?? []).filter((a) => a.country === BASE_COUNTRY)
   const chosen = addressId ?? list[0]?.id
   const stripeOff = config.data && !config.data.stripeEnabled
 

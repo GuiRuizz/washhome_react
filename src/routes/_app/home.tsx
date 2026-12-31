@@ -6,8 +6,7 @@ import { OrderStatusBadge, ServiceCard } from '~/components/domain'
 import { Avatar, Button, Card, Dialog, ErrorState, Progress, SectionHeader, Skeleton, Waterline, cx } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
-import { DETAIL_SERVICE, isActiveStatus, orderTitle, progressionFor, shortAddress, statusProgressIndex, type Order } from '~/lib/models'
-import { calculatePrice } from '~/lib/pricing'
+import { BASE_COUNTRY, DETAIL_SERVICE, isActiveStatus, orderTitle, progressionFor, shortAddress, statusProgressIndex, type Order } from '~/lib/models'
 import { addressesQuery, catalogQuery, ordersQuery } from '~/lib/queries'
 import { useFeature } from '~/lib/features'
 import { m } from '~/paraglide/messages'
@@ -23,12 +22,13 @@ function HomePage() {
   const detailOn = useFeature('detail')
   const addresses = useQuery(addressesQuery)
   const orders = useQuery(ordersQuery)
-  const catalog = useQuery(catalogQuery)
   const [selectedId, setSelectedId] = useState<string>()
   const [pickerOpen, setPickerOpen] = useState(false)
 
   const addressList = addresses.data ?? []
   const selected = addressList.find((a) => a.id === selectedId) ?? addressList[0]
+  // The prices are the ones of the place where the wash will be.
+  const catalog = useQuery(catalogQuery(selected?.country ?? BASE_COUNTRY))
   const activeOrder = orders.data?.find((o) => isActiveStatus(o.status))
   const firstName = user.name.split(' ')[0] || m.customer_2()
 
@@ -92,7 +92,7 @@ function HomePage() {
         </div>
       )}
 
-      {detailOn && (
+      {detailOn && (selected?.country ?? BASE_COUNTRY) === BASE_COUNTRY && (
         <Link
           to="/booking"
           search={{ serviceId: DETAIL_SERVICE, addressId: selected?.id }}
@@ -136,7 +136,8 @@ function HomePage() {
                 <ServiceCard
                   compact
                   service={service}
-                  price={calculatePrice({ service, vehicleType: 'hatch', multipliers: catalog.data.vehicleMultipliers }).total}
+                  price={service.prices.hatch}
+                  currency={catalog.data.currency}
                 />
               </Link>
             ))}

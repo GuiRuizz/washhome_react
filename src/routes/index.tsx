@@ -4,9 +4,9 @@ import { ArrowRight, Car, CalendarClock, Clock, MapPinned, Star, Ticket } from '
 import { useEffect, useState, type MouseEvent } from 'react'
 import { Logo, Skeleton, Waterline, cx } from '~/components/ui'
 import { fmt } from '~/lib/format'
-import { homeFor, ORDER_PROGRESSION, orderStatusLabel, vehicleTypeInfo, type VehicleType } from '~/lib/models'
-import { calculatePrice } from '~/lib/pricing'
-import { catalogQuery } from '~/lib/queries'
+import { BASE_COUNTRY, homeFor, ORDER_PROGRESSION, orderStatusLabel, vehicleTypeInfo, type VehicleType } from '~/lib/models'
+import { catalogQuery, countriesQuery } from '~/lib/queries'
+import { CountrySelect } from '~/components/country'
 import { LanguageSelect } from '~/components/language'
 import { m } from '~/paraglide/messages'
 
@@ -17,17 +17,20 @@ export const Route = createFileRoute('/')({
     if (context.user) throw redirect({ to: homeFor(context.user.role) })
   },
   // The catalog endpoint is public; prefetch so prices render on the server.
-  loader: ({ context }) => context.queryClient.prefetchQuery(catalogQuery),
+  loader: ({ context: { queryClient } }) =>
+    Promise.all([queryClient.prefetchQuery(catalogQuery(BASE_COUNTRY)), queryClient.prefetchQuery(countriesQuery)]).then(() => {}),
   component: LandingPage,
 })
 
 const SIGNUP = { to: '/register', search: { redirect: '/booking' } } as const
 
 function LandingPage() {
+  // A visitor has no address yet, so they pick the country of the prices.
+  const [country, setCountry] = useState(BASE_COUNTRY)
   return (
     <div className="bg-bg">
-      <Hero />
-      <Pricing />
+      <Hero country={country} />
+      <Pricing country={country} onCountryChange={setCountry} />
       <HowItWorks />
       <WasherBand />
       <FinalCta />
@@ -66,10 +69,10 @@ function scrollToSection(e: MouseEvent<HTMLAnchorElement>) {
   target.focus({ preventScroll: true })
 }
 
-function Hero() {
-  const catalog = useQuery(catalogQuery)
+function Hero({ country }: { country: string }) {
+  const catalog = useQuery(catalogQuery(country))
   const cheapest = catalog.data?.services.length
-    ? Math.min(...catalog.data.services.map((s) => s.basePrice))
+    ? Math.min(...catalog.data.services.map((s) => s.prices.hatch))
     : undefined
 
   return (
@@ -124,7 +127,7 @@ function Hero() {
             <div>
               <dt className="text-white/55">{m.basic_wash()}</dt>
               <dd className="mt-0.5 text-base font-semibold">
-                {cheapest != null ? m.from_text_2({ cheapest: fmt.currency(cheapest) }) : m.price_shown_when_you_order()}
+                {cheapest != null ? m.from_text_2({ cheapest: fmt.minor(cheapest, catalog.data!.currency) }) : m.price_shown_when_you_order()}
               </dd>
             </div>
             <div>
@@ -255,8 +258,8 @@ function MiniMap({ moving }: { moving: boolean }) {
 
 const vehicleTypes = Object.keys(vehicleTypeInfo) as VehicleType[]
 
-function Pricing() {
-  const catalog = useQuery(catalogQuery)
+function Pricing({ country, onCountryChange }: { country: string; onCountryChange: (code: string) => void }) {
+  const catalog = useQuery(catalogQuery(country))
   const [vehicle, setVehicle] = useState<VehicleType>('hatch')
 
   return (
@@ -268,6 +271,7 @@ function Pricing() {
             <p className="mt-3 text-lg text-muted">
               {m.the_price_changes_with_the_size_of()}
             </p>
+            <CountrySelect value={country} onChange={onCountryChange} label={m.where_will_the_wash_be()} className="mt-5 max-w-xs" />
           </div>
           <div
             role="radiogroup"
@@ -307,11 +311,6 @@ function Pricing() {
           ) : (
             <ul className="divide-y divide-border">
               {catalog.data.services.map((service) => {
-                const price = calculatePrice({
-                  service,
-                  vehicleType: vehicle,
-                  multipliers: catalog.data.vehicleMultipliers,
-                }).total
                 return (
                   <li
                     key={service.id}
@@ -324,7 +323,7 @@ function Pricing() {
                     <p className="hidden items-center gap-1.5 text-sm text-muted sm:flex">
                       <Clock className="size-4" /> {fmt.duration(service.durationMin)}
                     </p>
-                    <p className="text-right text-xl font-extrabold tabular-nums sm:text-2xl">{fmt.currency(price)}</p>
+                    <p className="text-right text-xl font-extrabold tabular-nums sm:text-2xl">{fmt.minor(service.prices[vehicle], catalog.data.currency)}</p>
                     <Link
                       to="/register"
                       search={{ redirect: `/booking?serviceId=${service.id}` }}
@@ -344,7 +343,7 @@ function Pricing() {
             <span className="font-semibold text-fg">{m.add_ons()}</span>
             {catalog.data.addOns.map((a) => (
               <span key={a.id}>
-                {a.name} <span className="font-semibold text-fg">+{fmt.currency(a.price)}</span>
+                {a.name} <span className="font-semibold text-fg">+{fmt.minor(a.priceCents, catalog.data.currency)}</span>
               </span>
             ))}
           </div>

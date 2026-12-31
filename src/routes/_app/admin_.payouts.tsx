@@ -20,7 +20,7 @@ export const Route = createFileRoute('/_app/admin_/payouts')({
 
 const statusLabel: Record<PayoutStatus, string> = { get pending() { return m.to_send() }, get sent() { return m.payout_sent() }, get failed() { return m.failed() } }
 const statusTone: Record<PayoutStatus, 'warning' | 'success' | 'error'> = { pending: 'warning', sent: 'success', failed: 'error' }
-const cents = (value: number) => fmt.currency(value / 100)
+const cents = fmt.minor
 
 function PayoutsPage() {
   const { status } = Route.useSearch()
@@ -74,6 +74,7 @@ function PayoutsPage() {
 }
 
 function PayoutCard({ payout: p }: { payout: WalletPayout }) {
+  const pix = p.currency === 'BRL'
   const toast = useToast()
   const setStatus = useSetPayoutStatus()
   const [acting, setActing] = useState<'sent' | 'failed'>()
@@ -97,7 +98,8 @@ function PayoutCard({ payout: p }: { payout: WalletPayout }) {
         <p className="font-semibold">
           {p.provider?.name ?? 'Washer'} <span className="font-normal text-muted">· {p.provider?.email}</span>
         </p>
-        <p className="flex flex-wrap items-center gap-2">
+        {!pix && <p className="text-muted">{m.no_pix_in_this_currency({ currency: p.currency })}</p>}
+        <p className={cx('flex flex-wrap items-center gap-2', !pix && 'hidden')}>
           <span className="text-muted">{pixKeyTypeLabel[p.pixKeyType]}:</span>
           <span className="font-mono">{p.pixKey}</span>
           <button
@@ -112,13 +114,13 @@ function PayoutCard({ payout: p }: { payout: WalletPayout }) {
         <p className="text-muted">
           {p.kind === 'auto' ? m.wednesday_payout() : m.withdrawal()}
           {p.retryOf && m.sent_again()} · {fmt.dateTime(p.createdAt)}
-          {p.feeCents > 0 && m.fee_2({ feeCents: cents(p.feeCents) })}
+          {p.feeCents > 0 && m.fee_2({ feeCents: cents(p.feeCents, p.currency) })}
           {p.failureReason && ` · ${p.failureReason}`}
           {p.providerRef && ` · ${p.providerRef}`}
         </p>
       </div>
       <div className="text-right">
-        <p className="text-lg font-semibold">{cents(p.netCents)}</p>
+        <p className="text-lg font-semibold">{cents(p.netCents, p.currency)}</p>
         <Badge tone={statusTone[p.status]}>{statusLabel[p.status]}</Badge>
       </div>
       {p.status === 'pending' && (
@@ -134,10 +136,16 @@ function PayoutCard({ payout: p }: { payout: WalletPayout }) {
       <Dialog
         open={acting !== undefined}
         onClose={() => setActing(undefined)}
-        title={acting === 'sent' ? m.confirm_pix_of({ netCents: cents(p.netCents) }) : m.record_a_failed_pix()}
+        title={acting !== 'sent'
+            ? m.record_a_failed_pix()
+            : pix
+              ? m.confirm_pix_of({ netCents: cents(p.netCents) })
+              : m.confirm_payout_of({ amount: cents(p.netCents, p.currency) })}
         description={
           acting === 'sent'
-            ? m.confirm_that_the_pix_was_sent_to({ pixKey: p.pixKey })
+            ? pix
+              ? m.confirm_that_the_pix_was_sent_to({ pixKey: p.pixKey })
+              : m.confirm_that_you_sent_it_to({ name: p.provider?.name ?? 'Washer' })
             : m.the_full_amount_fee_included_goes_back()
         }
         footer={

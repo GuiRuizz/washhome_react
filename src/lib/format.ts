@@ -1,9 +1,26 @@
 // Port of lib/core/utils/{formatters,masks,validators}.dart
 
-import { dateFormat, numberFormat } from './i18n'
+import { dateFormat, decimal, numberFormat } from './i18n'
 import { m } from '~/paraglide/messages'
 
-const currencyFmt = numberFormat({ style: 'currency', currency: 'BRL' })
+// ISO 4217 decimals. Intl follows CLDR, which differs for some currencies.
+const NO_DECIMALS = new Set('BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX VND VUV XAF XOF XPF'.split(' '))
+const THREE_DECIMALS = new Set('BHD IQD JOD KWD LYD OMR TND'.split(' '))
+export const currencyDecimals = (currency: string) => (NO_DECIMALS.has(currency) ? 0 : THREE_DECIMALS.has(currency) ? 3 : 2)
+
+const currencyFmts: Record<string, ReturnType<typeof numberFormat>> = {}
+/** The country's currency, written the way of the user's language. */
+function formatCurrency(value: number, currency = 'BRL') {
+  const digits = currencyDecimals(currency)
+  const formatter = (currencyFmts[currency] ??= numberFormat({
+    style: 'currency',
+    currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }))
+  return formatter.format(value).replace('JP¥', '¥')
+}
+
 const dateFmt = dateFormat({ day: '2-digit', month: '2-digit', year: 'numeric' })
 const dateLongFmt = dateFormat({ weekday: 'long', day: 'numeric', month: 'long' })
 const timeFmt = dateFormat({ hour: '2-digit', minute: '2-digit' })
@@ -12,7 +29,9 @@ const weekdayShortFmt = dateFormat({ weekday: 'short' })
 const toDate = (value: string | Date) => (typeof value === 'string' ? new Date(value) : value)
 
 export const fmt = {
-  currency: (value: number) => currencyFmt.format(value),
+  currency: formatCurrency,
+  /** An amount in the currency's minor unit, as the API sends it (cents; whole yen). */
+  minor: (amount: number, currency = 'BRL') => formatCurrency(amount / 10 ** currencyDecimals(currency), currency),
   date: (value: string | Date) => dateFmt.format(toDate(value)),
   dateLong: (value: string | Date) => dateLongFmt.format(toDate(value)),
   time: (value: string | Date) => timeFmt.format(toDate(value)),
@@ -38,6 +57,43 @@ export function isoDate(date: Date) {
   const d = String(date.getDate()).padStart(2, '0')
   return `${y}-${m}-${d}`
 }
+
+// ---------------------------------------------------------------- typed amounts
+
+/**
+ * "1.234,50", "1,234.50" or "1234.5" in minor units; undefined when it is not
+ * an amount in the currency. Works on the digits, never on a float.
+ */
+export function parseMinor(text: string, currency = 'BRL'): number | undefined {
+  const digits = currencyDecimals(currency)
+  const value = text.trim()
+  if (!/^\d[\d.,]*$/.test(value)) return undefined
+  const at = Math.max(value.lastIndexOf('.'), value.lastIndexOf(','))
+  const tail = at < 0 ? '' : value.slice(at + 1)
+  const mixed = value.includes('.') && value.includes(',')
+  // A lone separator before exactly 3 digits groups thousands, unless the currency has 3 decimals.
+  const grouped = at >= 0 && !mixed && tail.length === 3 && digits < 3
+  const whole = grouped || at < 0 ? value : value.slice(0, at)
+  const decimals = grouped || at < 0 ? '' : tail
+  if (decimals.length > digits || !/^(\d+|\d{1,3}([.,]\d{3})+)$/.test(whole)) return undefined
+  const minor = Number(whole.replace(/[.,]/g, '') + decimals.padEnd(digits, '0'))
+  return Number.isSafeInteger(minor) ? minor : undefined
+}
+
+const decimalSeparator = () => decimal.format(1.5).charAt(1)
+
+/** Minor units as text for an input: 1050 in BRL is "10,50" (or "10.50" in English). */
+export function minorText(amount: number, currency = 'BRL') {
+  const digits = currencyDecimals(currency)
+  if (!digits) return String(amount)
+  const text = String(amount).padStart(digits + 1, '0')
+  return text.slice(0, -digits) + decimalSeparator() + text.slice(-digits)
+}
+
+/** Exchange rate from the API ("0.2") as people write it here, and back. */
+export const rateText = (rate: string) => rate.replace('.', decimalSeparator())
+export const parseRate = (text: string) =>
+  /^\d+([.,]\d{1,6})?$/.test(text.trim()) && Number(text.trim().replace(',', '.')) > 0 ? text.trim().replace(',', '.') : undefined
 
 // ---------------------------------------------------------------- masks
 

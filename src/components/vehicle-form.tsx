@@ -4,7 +4,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { errorMessage } from '~/lib/api'
 import { masks, validate, validators } from '~/lib/format'
 import { VEHICLE_TYPES, vehicleTypeInfo, type Vehicle, type VehicleType } from '~/lib/models'
-import { fipeBrandsQuery, fipeModelsQuery, useSaveVehicle } from '~/lib/queries'
+import { countriesQuery, fipeBrandsQuery, fipeModelsQuery, useSaveVehicle } from '~/lib/queries'
 import { ColorSelect } from './color-select'
 import { useToast } from './providers'
 import { paintFor } from './service-car/paint'
@@ -32,6 +32,10 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
   const models = useQuery({ ...fipeModelsQuery(brandCode ?? ''), enabled: Boolean(brandCode) })
   const brandNames = useMemo(() => brands.data?.map((b) => b.name) ?? [], [brands.data])
 
+  // Other countries write plates in their own ways.
+  const abroad = (useQuery(countriesQuery).data?.length ?? 1) > 1
+  const maskPlate = abroad ? (v: string) => v.toUpperCase().slice(0, 12) : masks.plate
+
   const set = (field: keyof typeof values, mask?: (v: string) => string) =>
     (e: { target: { value: string } }) =>
       setValues((v) => ({ ...v, [field]: mask ? mask(e.target.value) : e.target.value }))
@@ -42,7 +46,7 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
       brand: validators.required(m.brand_2()),
       model: validators.required(m.model()),
       color: validators.required(m.color_2()),
-      plate: validators.plate,
+      plate: abroad ? validators.required(m.plate()) : validators.plate,
     })
     setErrors(found)
     if (Object.keys(found).length) return
@@ -53,7 +57,7 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
         model: values.model.trim(),
         color: values.color.trim(),
         colorHex: values.colorHex,
-        plate: masks.plate(values.plate),
+        plate: maskPlate(values.plate),
         type,
         isPrimary,
       },
@@ -96,7 +100,7 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
           label={m.plate()}
           placeholder={m.abc_1234_or_abc1d23()}
           value={values.plate}
-          onChange={set('plate', masks.plate)}
+          onChange={set('plate', maskPlate)}
           error={errors.plate}
           autoCapitalize="characters"
         />

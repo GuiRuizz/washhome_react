@@ -15,7 +15,7 @@ true satisfies [Missing] extends [never] ? true : Missing
 /** Names of the languages, each in its own language. */
 export const localeNames: Record<Locale, string> = { 'pt-BR': 'Português', en: 'English' }
 
-/** Intl formatters that follow the language. Prices are always in BRL. */
+/** Intl formatters that follow the language. */
 export function dateFormat(options: Intl.DateTimeFormatOptions) {
   const cache: Partial<Record<Locale, Intl.DateTimeFormat>> = {}
   return { format: (date: Date) => (cache[getLocale()] ??= new Intl.DateTimeFormat(getLocale(), options)).format(date) }
@@ -27,6 +27,11 @@ export function numberFormat(options?: Intl.NumberFormatOptions) {
 }
 
 export const decimal = numberFormat()
+
+const displayName = (type: 'region' | 'currency', code: string) =>
+  new Intl.DisplayNames([getLocale()], { type }).of(code) ?? code
+export const countryName = (code: string) => displayName('region', code)
+export const currencyName = (code: string) => displayName('currency', code)
 
 // Colours and review tags are saved in Portuguese; only what is shown changes.
 const savedTexts: Record<string, () => string> = {

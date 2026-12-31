@@ -2,15 +2,15 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Sparkles } from 'lucide-react'
 import { useState } from 'react'
+import { CountrySelect } from '~/components/country'
 import { ShopLine } from '~/components/detail'
 import { iconFor, ServiceCard } from '~/components/domain'
 import { Chip, ErrorState, PageHeader, SectionHeader, Skeleton } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { useFeature } from '~/lib/features'
 import { fmt } from '~/lib/format'
-import { DETAIL_SERVICE, VEHICLE_TYPES, fitsVehicle, vehicleTypeInfo, type VehicleType } from '~/lib/models'
-import { calculatePrice } from '~/lib/pricing'
-import { catalogQuery, detailShopsQuery } from '~/lib/queries'
+import { BASE_COUNTRY, DETAIL_SERVICE, VEHICLE_TYPES, fitsVehicle, vehicleTypeInfo, type VehicleType } from '~/lib/models'
+import { addressesQuery, catalogQuery, detailShopsQuery } from '~/lib/queries'
 import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/services')({
@@ -19,15 +19,19 @@ export const Route = createFileRoute('/_app/services')({
 })
 
 function ServicesPage() {
-  const catalog = useQuery(catalogQuery)
+  const addresses = useQuery(addressesQuery)
+  const [picked, setPicked] = useState<string>()
+  const country = picked ?? addresses.data?.[0]?.country ?? BASE_COUNTRY
+  const catalog = useQuery(catalogQuery(country))
   const [type, setType] = useState<VehicleType>('hatch')
-  const detailOn = useFeature('detail')
+  const detailOn = useFeature('detail') && country === BASE_COUNTRY
   const shops = useQuery({ ...detailShopsQuery(), enabled: detailOn })
 
   return (
     <div>
       <PageHeader title={m.services()} subtitle={m.prices_vary_with_the_type_of_vehicle()} back="/home" />
 
+      <CountrySelect value={country} onChange={setPicked} label={m.where_will_the_wash_be()} className="mb-5 max-w-xs" />
       <div className="mb-6 flex flex-wrap gap-2">
         {VEHICLE_TYPES.map((t) => (
           <Chip key={t} selected={t === type} onClick={() => setType(t)}>
@@ -52,10 +56,8 @@ function ServicesPage() {
                 <ServiceCard
                   service={service}
                   vehicleType={type}
-                  price={
-                    calculatePrice({ service, vehicleType: type, multipliers: catalog.data.vehicleMultipliers })
-                      .total
-                  }
+                  price={service.prices[type]}
+                  currency={catalog.data.currency}
                 />
               </Link>
             ))}
@@ -104,7 +106,7 @@ function ServicesPage() {
                       <Icon className="size-5" />
                     </span>
                     <span className="flex-1 font-medium">{addOn.name}</span>
-                    <span className="font-semibold">+ {fmt.currency(addOn.price)}</span>
+                    <span className="font-semibold">+ {fmt.minor(addOn.priceCents, catalog.data.currency)}</span>
                   </div>
                 )
               })}

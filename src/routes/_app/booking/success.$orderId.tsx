@@ -53,7 +53,7 @@ function BookingSuccessPage() {
         <Row icon={<MapPin />} text={o.address ? shortAddress(o.address) : '-'} />
         <div className="flex items-center justify-between border-t border-border pt-3">
           <span className="text-sm text-muted">{paymentMethodLabel[o.paymentMethod]}</span>
-          <span className="text-lg font-semibold">{fmt.currency(o.total)}</span>
+          <span className="text-lg font-semibold">{fmt.currency(o.total, o.currency)}</span>
         </div>
       </Card>
 

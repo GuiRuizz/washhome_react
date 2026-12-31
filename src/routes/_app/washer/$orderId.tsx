@@ -106,7 +106,7 @@ function WasherJobPage() {
               <dd className="font-medium">{o.kind === 'on_demand' ? m.now_immediate_wash() : fmt.dateTime(o.scheduledAt)}</dd>
               <dt className="text-muted">{m.payment()}</dt>
               <dd className="font-medium">
-                {o.status === 'quoteRequested' ? m.set_it_in_the_quote() : m.you_receive_2({ earnings: fmt.currency(o.earnings ?? 0) })}
+                {o.status === 'quoteRequested' ? m.set_it_in_the_quote() : m.you_receive_2({ earnings: fmt.currency(o.earnings ?? 0, o.currency) })}
               </dd>
               {o.quoteNotes && (
                 <>
@@ -144,7 +144,7 @@ function WasherJobPage() {
             <Card className="space-y-2">
               <p className="font-semibold">{m.quote_sent()}</p>
               <p className="text-sm text-muted">
-                {m.if_the_customer_approves_and_pays_you()} {fmt.currency(o.earnings ?? 0)}.
+                {m.if_the_customer_approves_and_pays_you()} {fmt.currency(o.earnings ?? 0, o.currency)}.
               </p>
               <ResponseDeadline order={o} viewer="washer" />
             </Card>

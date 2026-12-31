@@ -6,7 +6,7 @@ import { useToast } from '~/components/providers'
 import { Button, EmptyState, ErrorState, PageHeader, SectionHeader, Skeleton, Switch } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
-import { isActiveStatus, orderTitle, vehicleDisplayName, type Order } from '~/lib/models'
+import { BASE_COUNTRY, isActiveStatus, orderTitle, vehicleDisplayName, type Order, type WalletSummary } from '~/lib/models'
 import {
   availableJobsQuery,
   earningsQuery,
@@ -26,17 +26,27 @@ export const Route = createFileRoute('/_app/washer/')({
   component: WasherHomePage,
 })
 
+/** One amount per currency; BRL shows when it is the only one or has a balance. */
+const walletTotal = (w: WalletSummary) =>
+  [
+    ...(w.balanceCents || !w.otherBalances.length ? [fmt.minor(w.balanceCents)] : []),
+    ...w.otherBalances.map((b) => fmt.minor(b.balanceCents, b.currency)),
+  ].join(' · ')
+
 function WasherHomePage() {
   const { user } = Route.useRouteContext()
   const toast = useToast()
   const profile = useQuery(washerProfileQuery)
   const jobs = useQuery({ ...washerJobsQuery, refetchInterval: 15_000 })
   // Without a Pix key the API refuses the list (and accepting): send them to add one.
-  const available = useQuery({ ...availableJobsQuery, refetchInterval: 10_000, enabled: profile.data?.hasPixKey === true })
+  // Pix is only for who works in Brazil.
+  const needsPixKey = profile.data?.country === BASE_COUNTRY && !profile.data.hasPixKey
+  const canWork = Boolean(profile.data) && !needsPixKey
+  const available = useQuery({ ...availableJobsQuery, refetchInterval: 10_000, enabled: canWork })
   const earnings = useQuery(earningsQuery)
   const goals = useQuery(providerGoalsQuery)
   const closest = goals.data && closestGoal(goals.data.goals)
-  const wallet = useQuery({ ...walletQuery, enabled: profile.data?.hasPixKey === true })
+  const wallet = useQuery({ ...walletQuery, enabled: canWork })
   const setAvailability = useSetAvailability()
   const accept = useAcceptJob()
 
@@ -44,7 +54,7 @@ function WasherHomePage() {
   const history = jobs.data?.filter((o) => !isActiveStatus(o.status)).slice(0, 5) ?? []
   const isAvailable = profile.data?.isAvailable ?? false
 
-  if (profile.data && !profile.data.hasPixKey) return <Navigate to="/washer/wallet" replace />
+  if (needsPixKey) return <Navigate to="/washer/wallet" replace />
 
   return (
     <div className="space-y-8">
@@ -81,11 +91,12 @@ function WasherHomePage() {
           <p className="col-span-full text-sm text-error">{errorMessage(earnings.error)}</p>
         ) : (
           <>
-            <Stat label={m.total_earned()} value={fmt.currency(earnings.data.totalEarned)} />
+            {/* In BRL only: currencies are never added up. */}
+            <Stat label={m.total_earned_brl()} value={fmt.currency(earnings.data.totalEarned)} />
             <Link to="/washer/wallet" className="block rounded-[var(--radius-card)] hover:opacity-90">
               <Stat
                 label={m.in_the_wallet_view()}
-                value={wallet.data ? fmt.currency(wallet.data.balanceCents / 100) : '—'}
+                value={wallet.data ? walletTotal(wallet.data) : '—'}
               />
             </Link>
             <Stat label={m.completed_services()} value={String(earnings.data.completedOrders)} />
@@ -159,7 +170,7 @@ function WasherHomePage() {
                     })
                   }
                 >
-                  {m.accept()} {fmt.currency(order.earnings ?? 0)}
+                  {m.accept()} {fmt.currency(order.earnings ?? 0, order.currency)}
                 </Button>
               </div>
             ))}
@@ -183,7 +194,7 @@ function WasherHomePage() {
                     <span className="text-muted">{fmt.dateTime(order.scheduledAt)}</span>
                   </span>
                   <OrderStatusBadge status={order.status} />
-                  <span className="w-24 text-right font-semibold">{fmt.currency(order.earnings ?? 0)}</span>
+                  <span className="w-24 text-right font-semibold">{fmt.currency(order.earnings ?? 0, order.currency)}</span>
                 </Link>
               </li>
             ))}
@@ -229,7 +240,7 @@ function JobSummary({ order }: { order: Order }) {
         )}
         <li className="flex items-center gap-2">
           <MapPin className="size-4 shrink-0" />
-          {order.address ? `${order.address.district}, ${order.address.city}` : '—'}
+          {order.address ? [order.address.district, order.address.city].filter(Boolean).join(', ') : '—'}
         </li>
       </ul>
       <div className="mt-3">

@@ -25,6 +25,7 @@ export const Route = createFileRoute('/_app/admin')({
   validateSearch: z.object({
     range: z.enum(['7d', '30d', '90d', '12m']).catch('30d'),
     groupBy: z.enum(['day', 'week', 'month']).catch('day'),
+    currency: z.string().regex(/^[A-Z]{3}$/).optional().catch(undefined),
   }),
   head: () => ({ meta: [{ title: m.dashboard_wash_home() }] }),
   component: AdminPage,
@@ -45,24 +46,22 @@ function periodLabels(p: StatsPoint, groupBy: StatsGroupBy) {
   return { label: shortDate.format(date), title: fmt.date(date) }
 }
 
-const compactCurrency = numberFormat({
-  style: 'currency',
-  currency: 'BRL',
-  notation: 'compact',
-  maximumFractionDigits: 1,
-})
 
 function AdminPage() {
-  const { range, groupBy } = Route.useSearch()
+  const { range, groupBy, currency = 'BRL' } = Route.useSearch()
   const to = new Date()
   const from = new Date(to.getFullYear(), to.getMonth(), to.getDate() - (RANGES[range].days - 1))
   const stats = useQuery({
-    ...adminStatsQuery(isoDate(from), isoDate(to), groupBy),
+    ...adminStatsQuery(isoDate(from), isoDate(to), groupBy, currency),
     placeholderData: keepPreviousData,
   })
 
   const bars = (stats.data?.series ?? []).map((p) => ({ point: p, ...periodLabels(p, groupBy) }))
   const t = stats.data?.totals
+  // The amounts on the screen may still be the previous currency's while the next ones load.
+  const money = (value: number) => fmt.currency(value, stats.data?.currency)
+  const compactCurrency = numberFormat({ style: 'currency', currency: stats.data?.currency ?? 'BRL', notation: 'compact', maximumFractionDigits: 1 })
+  const currencies = [...new Set(['BRL', currency, ...(stats.data?.currencies ?? [])])]
 
   return (
     <div className="space-y-6">
@@ -74,14 +73,23 @@ function AdminPage() {
           label={m.period()}
           options={Object.entries(RANGES).map(([id, r]) => ({ id: id as Range, label: r.label }))}
           value={range}
-          search={(id) => ({ range: id, groupBy: id === '12m' && groupBy === 'day' ? 'month' : groupBy })}
+          search={(id) => ({ range: id, currency, groupBy: id === '12m' && groupBy === 'day' ? 'month' : groupBy })}
         />
         <Segmented
           label={m.group_by()}
           options={Object.entries(GROUPS).map(([id, label]) => ({ id: id as StatsGroupBy, label }))}
           value={groupBy}
-          search={(id) => ({ range, groupBy: id })}
+          search={(id) => ({ range, currency, groupBy: id })}
         />
+        {/* Currencies are never added up: one at a time. */}
+        {currencies.length > 1 && (
+          <Segmented
+            label={m.currency()}
+            options={currencies.map((id) => ({ id, label: id }))}
+            value={currency}
+            search={(id) => ({ range, groupBy, currency: id })}
+          />
+        )}
         {stats.isFetching && <span className="text-xs text-muted">{m.updating()}</span>}
       </div>
 
@@ -107,11 +115,11 @@ function AdminPage() {
               value={String(t!.cancelled)}
               note={t!.orders ? m.of_orders({ orders: Math.round((t!.cancelled / t!.orders) * 100) }) : undefined}
             />
-            <Tile label={m.revenue()} value={fmt.currency(t!.revenue)} note={m.completed_orders()} />
-            <Tile label={m.average_order()} value={fmt.currency(t!.averageTicket)} />
+            <Tile label={m.revenue()} value={money(t!.revenue)} note={m.completed_orders()} />
+            <Tile label={m.average_order()} value={money(t!.averageTicket)} />
             <Tile
               label={m.platform_revenue()}
-              value={fmt.currency(t!.platformFee)}
+              value={money(t!.platformFee)}
               note={m.fee({ platformFeePercent: t!.platformFeePercent })}
             />
           </section>
@@ -158,7 +166,7 @@ function AdminPage() {
                           </span>
                         </td>
                         <td className="py-3 text-right tabular-nums">{w.completedOrders}</td>
-                        <td className="py-3 text-right tabular-nums">{fmt.currency(w.revenue)}</td>
+                        <td className="py-3 text-right tabular-nums">{money(w.revenue)}</td>
                         <td className="py-3 text-right whitespace-nowrap tabular-nums">
                           <Star className="mr-1 inline size-4 fill-warning text-warning" />
                           {w.rating.toFixed(1)} <span className="text-muted">({w.ratingCount})</span>
@@ -195,7 +203,7 @@ function Segmented<T extends string>({
   label: string
   options: Array<{ id: T; label: string }>
   value: T
-  search: (id: T) => { range: Range; groupBy: StatsGroupBy }
+  search: (id: T) => { range: Range; groupBy: StatsGroupBy; currency: string }
 }) {
   return (
     <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-[var(--radius-control)] bg-elevated p-1">

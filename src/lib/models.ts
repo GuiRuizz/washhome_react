@@ -4,18 +4,19 @@
 
 // ---------------------------------------------------------------- enums
 
+import { countryName } from './i18n'
 import { m } from '~/paraglide/messages'
 
 export const VEHICLE_TYPES = ['hatch', 'sedan', 'suv', 'pickup', 'van', 'moto'] as const
 export type VehicleType = (typeof VEHICLE_TYPES)[number]
 
-export const vehicleTypeInfo: Record<VehicleType, { label: string; multiplier: number }> = {
-  hatch: { get label() { return m.hatchback() }, multiplier: 1.0 },
-  sedan: { get label() { return m.sedan() }, multiplier: 1.15 },
-  suv: { label: 'SUV', multiplier: 1.3 },
-  pickup: { get label() { return m.pickup_2() }, multiplier: 1.4 },
-  van: { get label() { return m.van() }, multiplier: 1.5 },
-  moto: { get label() { return m.motorcycle() }, multiplier: 0.6 },
+export const vehicleTypeInfo: Record<VehicleType, { label: string }> = {
+  hatch: { get label() { return m.hatchback() } },
+  sedan: { get label() { return m.sedan() } },
+  suv: { label: 'SUV' },
+  pickup: { get label() { return m.pickup_2() } },
+  van: { get label() { return m.van() } },
+  moto: { get label() { return m.motorcycle() } },
 }
 
 /** Services and add-ons flagged carOnly (interior, glass, seats) are not offered for motorcycles. */
@@ -194,6 +195,8 @@ export interface Address {
   city: string
   state: string
   zip: string
+  /** ISO code; it sets the prices and the currency of a wash there. */
+  country: string
   lat: number
   lng: number
   notes?: string
@@ -203,9 +206,12 @@ export interface Address {
 
 export type AddressInput = Omit<Address, 'id' | 'createdAt'>
 
-export const shortAddress = (a: Address) => `${a.street}, ${a.number} - ${a.district}`
+/** Where prices are set, and the only country with Pix, detail and the store. */
+export const BASE_COUNTRY = 'BR'
+
+export const shortAddress = (a: Address) => `${a.street}, ${a.number} - ${a.district || a.city}`
 export const fullAddress = (a: Address) =>
-  `${a.street}, ${a.number}${a.complement ? `, ${a.complement}` : ''} - ${a.district}, ${a.city} - ${a.state}`
+  `${a.street}, ${a.number}${a.complement ? `, ${a.complement}` : ''} - ${a.district ? `${a.district}, ` : ''}${a.city} - ${a.state}${a.country === BASE_COUNTRY ? '' : `, ${countryName(a.country)}`}`
 
 export interface CepInfo {
   street: string
@@ -220,7 +226,8 @@ export interface WashService {
   name: string
   description: string
   durationMin: number
-  basePrice: number
+  /** By vehicle type, in minor units of the catalog's currency. */
+  prices: Record<VehicleType, number>
   icon: string
   carOnly?: boolean
 }
@@ -228,7 +235,8 @@ export interface WashService {
 export interface AddOn {
   id: string
   name: string
-  price: number
+  /** In minor units of the catalog's currency. */
+  priceCents: number
   icon: string
   carOnly?: boolean
 }
@@ -236,7 +244,30 @@ export interface AddOn {
 export interface Catalog {
   services: WashService[]
   addOns: AddOn[]
-  vehicleMultipliers: Partial<Record<VehicleType, number>>
+  country: string
+  currency: string
+}
+
+/** One where washes can be ordered. */
+export interface Country {
+  code: string
+  currency: string
+}
+
+/** Price of an order before creating it, in the currency's minor unit; items follows the request. */
+export interface OrderQuote {
+  country: string
+  currency: string
+  items: number[]
+  subtotalCents: number
+  discountCents: number
+  totalCents: number
+}
+
+export interface OrderQuoteInput {
+  items: CreateOrderInput['items']
+  addressId: string
+  couponCode?: string
 }
 
 export interface TimeSlot {
@@ -284,6 +315,8 @@ export interface Washer {
   isVerified: boolean
   /** Only on the Washer's own profile: without a Pix key they can't work. */
   hasPixKey?: boolean
+  /** Where they work: they only see orders from it. */
+  country: string
 }
 
 export interface OrderAddOn {
@@ -348,6 +381,9 @@ export interface PaymentIntentResponse {
 /** Payment methods charged online through Stripe. */
 export const ONLINE_PAYMENT_METHODS = ['creditCard', 'pix'] as const satisfies readonly PaymentMethod[]
 export type OnlinePaymentMethod = (typeof ONLINE_PAYMENT_METHODS)[number]
+/** Pix only exists in BRL. */
+export const onlineMethods = (currency: string): readonly OnlinePaymentMethod[] =>
+  currency === 'BRL' ? ONLINE_PAYMENT_METHODS : ['creditCard']
 
 export type OrderKind = 'scheduled' | 'on_demand' | 'detail'
 
@@ -397,6 +433,8 @@ export interface Order {
   priceCents: number
   discountCents: number
   totalCents: number
+  country: string
+  currency: string
   paymentMethod: PaymentMethod
   paymentStatus: PaymentState
   status: OrderStatus
@@ -583,6 +621,9 @@ export interface CreateOrderInput {
   paymentMethod: PaymentMethod
   couponCode?: string
   notes?: string
+  /** The total on the screen: the API refuses the order if the price is another one now. */
+  expectedTotalCents: number
+  expectedCurrency: string
 }
 
 export interface PageMeta {
@@ -651,6 +692,7 @@ export interface WalletEntry {
   id: string
   kind: WalletEntryKind
   amountCents: number
+  currency: string
   availableAt: string
   orderId?: string
   payoutId?: string
@@ -666,6 +708,7 @@ export interface WalletPayout {
   kind: 'auto' | 'manual'
   status: PayoutStatus
   amountCents: number
+  currency: string
   feeCents: number
   netCents: number
   pixKeyType: PixKeyType
@@ -679,8 +722,19 @@ export interface WalletPayout {
   provider?: { id: string; name: string; email: string; phone: string }
 }
 
-/** All amounts in cents. */
+/** In the currency's minor unit. */
+export interface CurrencyBalance {
+  currency: string
+  balanceCents: number
+  availableCents: number
+  pendingCents: number
+}
+
+/** Amounts in cents of BRL, except otherBalances. */
 export interface WalletSummary {
+  country: string
+  /** Outside BRL, one per currency. */
+  otherBalances: CurrencyBalance[]
   balanceCents: number
   availableCents: number
   pendingCents: number
@@ -722,6 +776,9 @@ export interface AdminStats {
   from: string
   to: string
   groupBy: StatsGroupBy
+  /** Every amount is in it; currencies lists the ones with orders in the period. */
+  currency: string
+  currencies: string[]
   totals: {
     orders: number
     completed: number
@@ -741,6 +798,78 @@ export interface AdminStats {
     completedOrders: number
     revenue: number
   }>
+}
+
+/** Rates are decimal texts ("0.2"); prices are in the currency's minor unit. */
+export interface PricingCountry {
+  code: string
+  currency: string
+  rate: string
+  factor: string
+  minPrice: number
+  roundTo: number
+  active: boolean
+  /** null: Stripe could not be asked. */
+  stripeAccepted: boolean | null
+}
+
+export interface PricingItem {
+  id: string
+  name: string
+  /** In BRL. */
+  basePriceCents: number
+  active: boolean
+}
+
+export interface CountryPrices {
+  country: string
+  currency: string
+  services: Record<string, Record<VehicleType, number>>
+  addOns: Record<string, number>
+}
+
+export interface Pricing {
+  version: string
+  services: PricingItem[]
+  addOns: PricingItem[]
+  countries: PricingCountry[]
+  prices: CountryPrices[]
+}
+
+export type PricingCountryInput = Omit<PricingCountry, 'active' | 'stripeAccepted'>
+
+export interface PricingInput {
+  services: Array<{ id: string; basePriceCents: number }>
+  addOns: Array<{ id: string; basePriceCents: number }>
+  countries: PricingCountryInput[]
+}
+
+export interface PricingPreview {
+  prices: CountryPrices[]
+  changes: Array<{
+    country: string
+    currency: string
+    kind: 'service' | 'addOn'
+    id: string
+    name: string
+    /** The type whose price changes most. */
+    vehicleType?: VehicleType
+    before: number
+    after: number
+    /** More than 30%: needs an extra confirmation. */
+    large: boolean
+  }>
+}
+
+export interface PriceChange {
+  id: string
+  userName: string
+  kind: 'service' | 'addOn' | 'country'
+  targetId: string
+  field: 'basePrice' | 'rate' | 'factor' | 'minPrice' | 'roundTo' | 'active' | 'created' | 'deleted'
+  oldValue: string
+  newValue: string
+  createdAt: string
 }
 
 // ---------------------------------------------------------------- Goals (Washer)

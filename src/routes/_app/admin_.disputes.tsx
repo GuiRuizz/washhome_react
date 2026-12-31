@@ -120,7 +120,7 @@ function DisputeCard({ dispute: d }: { dispute: CompletionDispute }) {
         {o && (
           <>
             <dt className="text-muted">{m.amount()}</dt>
-            <dd className="font-medium">{fmt.currency(o.total)}</dd>
+            <dd className="font-medium">{fmt.currency(o.total, o.currency)}</dd>
           </>
         )}
       </dl>

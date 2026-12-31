@@ -3,12 +3,14 @@ import { createFileRoute } from '@tanstack/react-router'
 import { ArrowDownToLine, KeyRound, Lock, Wallet } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { GoalsCard } from '~/components/goals'
+import { CountrySelect } from '~/components/country'
 import { useToast } from '~/components/providers'
 import { Badge, Button, Card, Chip, Dialog, ErrorState, PageHeader, SectionHeader, Skeleton, TextField } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
-import { pixKeyTypeLabel, type PayoutStatus, type PixKeyType, type WalletEntryKind, type WalletSummary } from '~/lib/models'
-import { payoutPreviewQuery, useRequestPayout, useSetPixKey, walletQuery } from '~/lib/queries'
+import { currencyName } from '~/lib/i18n'
+import { BASE_COUNTRY, pixKeyTypeLabel, type CurrencyBalance, type PayoutStatus, type PixKeyType, type WalletEntryKind, type WalletSummary } from '~/lib/models'
+import { payoutPreviewQuery, useRequestPayout, useSetPixKey, useSetWasherCountry, walletQuery } from '~/lib/queries'
 import { useFeature } from '~/lib/features'
 import { m } from '~/paraglide/messages'
 
@@ -17,7 +19,7 @@ export const Route = createFileRoute('/_app/washer/wallet')({
   component: WalletPage,
 })
 
-const cents = (value: number) => fmt.currency(value / 100)
+const cents = fmt.minor
 
 const entryLabel: Record<WalletEntryKind, string> = {
   get service_credit() { return m.service_completed() },
@@ -48,7 +50,9 @@ function WalletPage() {
       ) : (
         <>
           <GoalsCard />
-          <PixKeyCard wallet={wallet.data} />
+          <CountryCard wallet={wallet.data} />
+          <OtherBalances balances={wallet.data.otherBalances} />
+          {(wallet.data.country === BASE_COUNTRY || wallet.data.hasPixKey) && <PixKeyCard wallet={wallet.data} />}
           {wallet.data.hasPixKey && (
             <>
               <Balances wallet={wallet.data} />
@@ -68,6 +72,44 @@ function WalletPage() {
         </>
       )}
     </div>
+  )
+}
+
+/** Where the Washer works; shows while there is a country to pick. */
+function CountryCard({ wallet }: { wallet: WalletSummary }) {
+  const toast = useToast()
+  const setCountry = useSetWasherCountry()
+  return (
+    <CountrySelect
+      className="max-w-sm"
+      value={wallet.country}
+      label={m.country_where_you_work()}
+      hint={wallet.country === BASE_COUNTRY ? m.you_only_see_orders_from_this_country() : m.outside_brazil_no_pix_key_is_needed()}
+      onChange={(code) =>
+        setCountry.mutate(code, {
+          onSuccess: () => toast(m.country_changed(), 'success'),
+          onError: (e) => toast(errorMessage(e), 'error'),
+        })
+      }
+    />
+  )
+}
+
+function OtherBalances({ balances }: { balances: CurrencyBalance[] }) {
+  if (!balances.length) return null
+  return (
+    <section className="grid gap-3 sm:grid-cols-2">
+      {balances.map((b) => (
+        <Card key={b.currency}>
+          <p className="text-sm text-muted">{m.balance_in({ currency: currencyName(b.currency) })}</p>
+          <p className="mt-2 text-2xl font-semibold tracking-tight">{cents(b.availableCents, b.currency)}</p>
+          {b.pendingCents > 0 && (
+            <p className="mt-1 text-xs text-muted">{m.more_to_be_released({ amount: cents(b.pendingCents, b.currency) })}</p>
+          )}
+          <p className="mt-1 text-xs text-muted">{m.every_wednesday_the_team_sends_this()}</p>
+        </Card>
+      ))}
+    </section>
   )
 }
 
@@ -335,12 +377,12 @@ function Statement({ wallet }: { wallet: WalletSummary }) {
                   <span className="block font-medium">{p.kind === 'auto' ? m.wednesday_payout() : m.withdrawal()}</span>
                   <span className="text-muted">
                     {fmt.dateTime(p.createdAt)}
-                    {p.feeCents > 0 && m.fee_2({ feeCents: cents(p.feeCents) })}
+                    {p.feeCents > 0 && m.fee_2({ feeCents: cents(p.feeCents, p.currency) })}
                     {p.failureReason && ` · ${p.failureReason}`}
                   </span>
                 </span>
                 <Badge tone={payoutStatus[p.status].tone}>{payoutStatus[p.status].label}</Badge>
-                <span className="w-24 text-right font-semibold">{cents(p.netCents)}</span>
+                <span className="w-24 text-right font-semibold">{cents(p.netCents, p.currency)}</span>
               </li>
             ))}
           </ul>
@@ -357,7 +399,9 @@ function Statement({ wallet }: { wallet: WalletSummary }) {
             {wallet.entries.map((e) => (
               <li key={e.id} className="flex items-center gap-3 p-4 text-sm">
                 <span className="flex-1">
-                  <span className="block font-medium">{entryLabel[e.kind]}</span>
+                  <span className="block font-medium">
+                    {e.kind === 'payout' && e.currency !== 'BRL' ? m.wednesday_payout() : entryLabel[e.kind]}
+                  </span>
                   <span className="text-muted">
                     {e.note && e.note !== entryLabel[e.kind] && `${e.note} · `}
                     {fmt.dateTime(e.createdAt)}
@@ -366,7 +410,7 @@ function Statement({ wallet }: { wallet: WalletSummary }) {
                 </span>
                 <span className={e.amountCents < 0 ? 'font-semibold' : 'font-semibold text-success'}>
                   {e.amountCents > 0 ? '+ ' : '- '}
-                  {cents(Math.abs(e.amountCents))}
+                  {cents(Math.abs(e.amountCents), e.currency)}
                 </span>
               </li>
             ))}
