@@ -1209,7 +1209,6 @@
   "postal_code": "Postal code",
   "state_or_region": "State or region",
   "the_country_sets_the_price_and_currency": "The country sets the price and the currency of the wash.",
-  "find_the_address_on_the_map": "Find the address on the map",
   "district_optional": "District (optional)",
   "total_earned_brl": "Total earned in BRL",
   "country_where_you_work": "Country where you work",
@@ -1274,5 +1273,6 @@
   "change_history": "Change history",
   "no_changes_yet": "No changes yet.",
   "yes": "Yes",
-  "no": "No"
+  "no": "No",
+  "type_the_number_and_the_street": "Type the number and the street"
 }

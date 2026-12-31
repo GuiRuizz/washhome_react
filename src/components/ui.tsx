@@ -215,6 +215,8 @@ export function Autocomplete({
   suggestions,
   loading,
   maxResults = 8,
+  onPick,
+  footer,
   id,
   className,
   ...props
@@ -227,6 +229,9 @@ export function Autocomplete({
   suggestions: string[]
   loading?: boolean
   maxResults?: number
+  /** The suggestions already answer what was typed: list them all, and tell which was picked. */
+  onPick?: (suggestion: string) => void
+  footer?: ReactNode
 }) {
   const autoId = useId()
   const inputId = id ?? autoId
@@ -235,6 +240,7 @@ export function Autocomplete({
   const [active, setActive] = useState(-1)
 
   const matches = useMemo(() => {
+    if (onPick) return suggestions.slice(0, maxResults)
     const q = normalize(value)
     if (!q) return suggestions.slice(0, maxResults)
     const starts: string[] = []
@@ -246,11 +252,12 @@ export function Autocomplete({
       else if (n.includes(q)) contains.push(s)
     }
     return [...starts, ...contains].slice(0, maxResults)
-  }, [value, suggestions, maxResults])
+  }, [value, suggestions, maxResults, onPick])
 
   const expanded = open && matches.length > 0
   const pick = (s: string) => {
-    onValueChange(s)
+    if (onPick) onPick(s)
+    else onValueChange(s)
     setOpen(false)
     setActive(-1)
   }
@@ -324,6 +331,11 @@ export function Autocomplete({
                 {s}
               </li>
             ))}
+            {footer && (
+              <li role="presentation" className="px-3 pt-1.5 pb-1 text-right text-xs text-muted">
+                {footer}
+              </li>
+            )}
           </ul>
         )}
       </div>

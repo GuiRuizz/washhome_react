@@ -1209,7 +1209,6 @@
   "postal_code": "Código postal",
   "state_or_region": "Estado ou região",
   "the_country_sets_the_price_and_currency": "O país define o preço e a moeda da lavagem.",
-  "find_the_address_on_the_map": "Buscar o endereço no mapa",
   "district_optional": "Bairro (opcional)",
   "total_earned_brl": "Total ganho em reais",
   "country_where_you_work": "País onde você trabalha",
@@ -1274,5 +1273,6 @@
   "change_history": "Histórico de alterações",
   "no_changes_yet": "Nenhuma alteração ainda.",
   "yes": "Sim",
-  "no": "Não"
+  "no": "Não",
+  "type_the_number_and_the_street": "Digite o número e a rua"
 }

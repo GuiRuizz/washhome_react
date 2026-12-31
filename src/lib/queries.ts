@@ -1,7 +1,7 @@
 // TanStack Query definitions: the web counterpart of the Flutter repositories
 // and Riverpod controllers (features/*/data/api_*.dart).
 import { useState } from 'react'
-import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchFipeBrands, fetchFipeModels } from '~/server/fipe'
 import { fetchSessionUser } from '~/server/session'
 import { api } from './api'
@@ -41,6 +41,8 @@ import type {
   OrderStatus,
   Payment,
   PaymentIntentResponse,
+  Place,
+  PlaceSuggestion,
   PriceChange,
   Pricing,
   PricingCountryInput,
@@ -182,6 +184,19 @@ export function useCreatePaymentIntent(orderId: string) {
 }
 
 export const lookupCep = (cep: string) => api.get<CepInfo>(`cep/${cep.replace(/\D/g, '')}`)
+
+export const placesQuery = (country: string, kind: 'postal_code' | 'address', q: string, session: string) =>
+  queryOptions({
+    queryKey: ['places', country, kind, q] as const,
+    queryFn: () => api.get<PlaceSuggestion[]>(`places?${new URLSearchParams({ country, kind, q: q.slice(0, 120), session })}`),
+    placeholderData: keepPreviousData,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: false,
+  })
+
+export const getPlace = (id: string, session: string) =>
+  api.get<Place>(`places/${encodeURIComponent(id)}?${new URLSearchParams({ session })}`)
 
 export const validateCoupon = (code: string) =>
   api.post<CouponResult>('catalog/coupons/validate', { code: code.trim().toUpperCase() })

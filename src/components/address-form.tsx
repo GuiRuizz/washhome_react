@@ -3,10 +3,11 @@ import { Briefcase, Building, House, LocateFixed, Search } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '~/lib/api'
 import { masks, validate, validators } from '~/lib/format'
-import { ADDRESS_KINDS, BASE_COUNTRY, addressKindLabel, type Address, type AddressKind } from '~/lib/models'
+import { ADDRESS_KINDS, BASE_COUNTRY, addressKindLabel, type Address, type AddressKind, type Place } from '~/lib/models'
 import { lookupCep, useSaveAddress } from '~/lib/queries'
 import { CountrySelect } from './country'
 import { DEFAULT_CENTER, PickerMap, type LatLng } from './map'
+import { PlaceField } from './place-field'
 import { useToast } from './providers'
 import { Button, Chip, Field, Switch, TextArea, TextField } from './ui'
 import { m } from '~/paraglide/messages'
@@ -91,6 +92,23 @@ export function AddressForm({ address, returnTo = '/addresses' }: { address?: Ad
     if (found) place(found)
     else toast(m.address_not_found_on_the_map(), 'error')
     return found
+  }
+
+  /** A postal code fills the city and moves the map; a street address fills everything. */
+  const fillPlace = (p: Place) => {
+    setValues((v) => ({
+      ...v,
+      street: p.street || v.street,
+      number: p.number || v.number,
+      district: p.district || (p.street ? '' : v.district),
+      city: p.city || v.city,
+      state: p.state || v.state,
+      zip: p.zip || v.zip,
+    }))
+    setErrors({})
+    setPosition({ lat: p.lat, lng: p.lng })
+    // The middle of a postal code is not the address yet.
+    setPlaced(Boolean(p.street && p.number))
   }
 
   const changeCountry = (code: string) => {
@@ -182,28 +200,56 @@ export function AddressForm({ address, returnTo = '/addresses' }: { address?: Ad
           </div>
         </Field>
         <CountrySelect value={country} onChange={changeCountry} hint={m.the_country_sets_the_price_and_currency()} />
-        <TextField
-          label={brazil ? 'CEP' : m.postal_code()}
-          inputMode={brazil ? 'numeric' : 'text'}
-          placeholder={brazil ? '00000-000' : undefined}
-          maxLength={12}
-          value={values.zip}
-          onChange={set('zip', brazil ? masks.cep : undefined)}
-          onBlur={() => brazil && values.zip.replace(/\D/g, '').length === 8 && !values.street && searchCep()}
-          error={errors.zip}
-          trailing={
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={brazil ? m.find_cep() : m.find_the_address_on_the_map()}
-              loading={cepLoading}
-              onClick={brazil ? searchCep : findOnMap}
-              icon={<Search className="size-4" />}
-            />
-          }
-        />
+        {brazil ? (
+          <TextField
+            label="CEP"
+            inputMode="numeric"
+            placeholder="00000-000"
+            maxLength={12}
+            value={values.zip}
+            onChange={set('zip', masks.cep)}
+            onBlur={() => values.zip.replace(/\D/g, '').length === 8 && !values.street && searchCep()}
+            error={errors.zip}
+            trailing={
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={m.find_cep()}
+                loading={cepLoading}
+                onClick={searchCep}
+                icon={<Search className="size-4" />}
+              />
+            }
+          />
+        ) : (
+          <PlaceField
+            key={`zip-${country}`}
+            kind="postal_code"
+            country={country}
+            label={m.postal_code()}
+            maxLength={12}
+            value={values.zip}
+            onValueChange={(zip) => setValues((v) => ({ ...v, zip }))}
+            onPlace={fillPlace}
+            error={errors.zip}
+          />
+        )}
         <div className="grid grid-cols-[1fr_7rem] gap-4">
-          <TextField label={m.street_2()} value={values.street} onChange={set('street')} error={errors.street} />
+          {brazil ? (
+            <TextField label={m.street_2()} value={values.street} onChange={set('street')} error={errors.street} />
+          ) : (
+            <PlaceField
+              key={`street-${country}`}
+              kind="address"
+              country={country}
+              near={values.city}
+              label={m.street_2()}
+              value={values.street}
+              onValueChange={(street) => setValues((v) => ({ ...v, street }))}
+              onPlace={fillPlace}
+              error={errors.street}
+            />
+          )}
           <TextField label={m.number_text_2()} value={values.number} onChange={set('number')} error={errors.number} />
         </div>
         <TextField label={m.complement_optional()} value={values.complement} onChange={set('complement')} />

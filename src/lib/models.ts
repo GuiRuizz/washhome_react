@@ -213,6 +213,19 @@ export const shortAddress = (a: Address) => `${a.street}, ${a.number} - ${a.dist
 export const fullAddress = (a: Address) =>
   `${a.street}, ${a.number}${a.complement ? `, ${a.complement}` : ''} - ${a.district ? `${a.district}, ` : ''}${a.city} - ${a.state}${a.country === BASE_COUNTRY ? '' : `, ${countryName(a.country)}`}`
 
+/** Search result of an address abroad. */
+export interface PlaceSuggestion {
+  id: string
+  text: string
+}
+
+/** Fields the place does not have come empty. */
+export interface Place extends CepInfo {
+  number: string
+  lat: number
+  lng: number
+}
+
 export interface CepInfo {
   street: string
   district: string
