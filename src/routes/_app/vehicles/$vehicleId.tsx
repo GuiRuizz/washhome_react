@@ -4,9 +4,10 @@ import { EmptyState, ErrorState, LoadingState, PageHeader } from '~/components/u
 import { VehicleForm } from '~/components/vehicle-form'
 import { errorMessage } from '~/lib/api'
 import { vehiclesQuery } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/vehicles/$vehicleId')({
-  head: () => ({ meta: [{ title: 'Editar veículo · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.edit_vehicle_wash_home() }] }),
   component: EditVehiclePage,
 })
 
@@ -17,7 +18,7 @@ function EditVehiclePage() {
 
   return (
     <div>
-      <PageHeader title="Editar veículo" back="/vehicles" />
+      <PageHeader title={m.edit_vehicle()} back="/vehicles" />
       {vehicles.isPending ? (
         <LoadingState />
       ) : vehicles.isError ? (
@@ -25,7 +26,7 @@ function EditVehiclePage() {
       ) : vehicle ? (
         <VehicleForm vehicle={vehicle} />
       ) : (
-        <EmptyState title="Veículo não encontrado" />
+        <EmptyState title={m.vehicle_not_found()} />
       )}
     </div>
   )

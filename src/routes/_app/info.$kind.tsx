@@ -1,39 +1,48 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { Card, PageHeader } from '~/components/ui'
+import { m } from '~/paraglide/messages'
 
 // Static pages from app_router.dart (_infoTitle/_infoSections), updated for the
 // API-backed version: data now lives on the Wash Home servers.
 const pages: Record<string, { title: string; sections: Array<[string, string]> }> = {
   payments: {
-    title: 'Formas de pagamento',
-    sections: [
-      ['Pix', 'Pagamento instantâneo. Você recebe a confirmação na hora e pode pagar antecipadamente ou no atendimento.'],
-      ['Cartão de crédito', 'Pagamento processado com segurança pela Stripe. Os dados do cartão nunca passam pelos nossos servidores.'],
-      ['Dinheiro / Pix na hora', 'Combine o pagamento diretamente com o Washer ao final do atendimento.'],
-    ],
+    get title() { return m.payment_methods() },
+    get sections(): Array<[string, string]> {
+      return [
+        ['Pix', m.instant_payment_you_get_the_confirmation_right()],
+        [m.credit_card(), m.payment_processed_securely_by_stripe_card_data()],
+        [m.cash_pix_on_site(), m.arrange_the_payment_directly_with_the_washer()],
+      ]
+    },
   },
   terms: {
-    title: 'Termos de uso',
-    sections: [
-      ['Uso do serviço', 'O Wash Home conecta você a Washers que vão até o endereço informado no horário agendado.'],
-      ['Cancelamento', 'Você pode cancelar o pedido enquanto ele estiver solicitado ou aceito. Pagamentos já realizados são estornados.'],
-      ['Responsabilidade', 'Informe corretamente o endereço, o veículo e se há água e energia no local para garantir o atendimento.'],
-    ],
+    get title() { return m.terms_of_use() },
+    get sections(): Array<[string, string]> {
+      return [
+        [m.using_the_service(), m.wash_home_connects_you_to_washers_who()],
+        [m.cancellation(), m.you_can_cancel_the_order_while_it()],
+        [m.responsibility(), m.enter_the_correct_address_and_vehicle_and()],
+      ]
+    },
   },
   privacy: {
-    title: 'Política de privacidade',
-    sections: [
-      ['Dados da conta', 'Nome, e-mail, telefone, veículos, endereços e pedidos ficam armazenados nos servidores do Wash Home para operar o serviço.'],
-      ['Sessão', 'Sua sessão usa cookies seguros (httpOnly); o navegador não tem acesso direto aos tokens.'],
-      ['Preferências locais', 'Tema e notificações ficam salvos apenas neste navegador.'],
-    ],
+    get title() { return m.privacy_policy() },
+    get sections(): Array<[string, string]> {
+      return [
+        [m.account_data(), m.name_e_mail_phone_vehicles_addresses_and()],
+        [m.session(), m.your_session_uses_secure_cookies_httponly_the()],
+        [m.local_preferences(), m.theme_and_notifications_are_saved_only_in()],
+      ]
+    },
   },
   help: {
-    title: 'Ajuda e suporte',
-    sections: [
-      ['Como funciona', 'Cadastre seu veículo e endereço, escolha o serviço, o horário e acompanhe o Washer pelo mapa.'],
-      ['Precisa de ajuda?', 'Durante o atendimento, use os botões de ligação e chat na tela de acompanhamento.'],
-    ],
+    get title() { return m.help_and_support() },
+    get sections(): Array<[string, string]> {
+      return [
+        [m.how_it_works(), m.register_your_vehicle_and_address_choose_the()],
+        [m.need_help(), m.during_the_service_use_the_call_and()],
+      ]
+    },
   },
 }
 
@@ -41,9 +50,9 @@ export const Route = createFileRoute('/_app/info/$kind')({
   loader: ({ params }) => {
     const page = pages[params.kind]
     if (!page) throw notFound()
-    return page
+    return { ...page }
   },
-  head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.title ?? 'Informações'} · Wash Home` }] }),
+  head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.title ?? m.information()} · Wash Home` }] }),
   component: InfoPage,
 })
 

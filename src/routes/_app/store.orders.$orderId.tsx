@@ -10,9 +10,10 @@ import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
 import { paymentMethodLabel } from '~/lib/models'
 import { orderStatusLabel, orderStatusTone, storeOrderQuery, useCancelStoreOrder } from '~/lib/store'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/store/orders/$orderId')({
-  head: () => ({ meta: [{ title: 'Compra · Loja Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.purchase_wash_home_store() }] }),
   component: StoreOrderPage,
 })
 
@@ -40,7 +41,7 @@ function StoreOrderPage() {
   if (order.isError) {
     return (
       <div>
-        <PageHeader title="Compra" back="/store/orders" />
+        <PageHeader title={m.purchase()} back="/store/orders" />
         <ErrorState message={errorMessage(order.error)} onRetry={() => order.refetch()} />
       </div>
     )
@@ -51,13 +52,13 @@ function StoreOrderPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={`Compra ${o.id}`} subtitle={`Feita em ${fmt.dateTime(o.createdAt)}`} back="/store/orders" />
+      <PageHeader title={m.purchase_2({ id: o.id })} subtitle={m.made_on({ createdAt: fmt.dateTime(o.createdAt) })} back="/store/orders" />
 
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={orderStatusTone[o.status]}>{orderStatusLabel[o.status]}</Badge>
         {o.paidAt && (
           <span className="text-sm text-muted">
-            Pago com {paymentMethodLabel[o.paymentMethod]} em {fmt.dateTime(o.paidAt)}
+            {m.paid_with_on({ value: paymentMethodLabel[o.paymentMethod], paidAt: fmt.dateTime(o.paidAt) })}
           </span>
         )}
       </div>
@@ -68,7 +69,7 @@ function StoreOrderPage() {
           {o.status === 'paid' && awaiting && (
             <Card className="flex items-center gap-3 border-success/30 bg-success/5">
               <CircleCheck className="size-6 shrink-0 text-success" />
-              <p className="font-semibold">Pagamento confirmado. Os vendedores já foram avisados.</p>
+              <p className="font-semibold">{m.payment_confirmed_the_sellers_have_been_notified()}</p>
             </Card>
           )}
           {(o.sellerOrders ?? []).map((so) => (
@@ -81,7 +82,7 @@ function StoreOrderPage() {
           <ShippingAddressCard address={o.shippingAddress} />
           {unpaid && (
             <Button variant="destructive" block size="md" onClick={() => setConfirmCancel(true)}>
-              Cancelar compra
+              {m.cancel_purchase()}
             </Button>
           )}
         </aside>
@@ -94,14 +95,14 @@ function StoreOrderPage() {
           cancel.mutate(undefined, {
             onSuccess: () => {
               setConfirmCancel(false)
-              toast('Compra cancelada', 'success')
+              toast(m.purchase_cancelled(), 'success')
             },
             onError: (e) => toast(errorMessage(e), 'error'),
           })
         }
-        title="Cancelar esta compra?"
-        description="Os produtos voltam para o estoque. Nada foi cobrado."
-        confirmLabel="Cancelar compra"
+        title={m.cancel_this_purchase()}
+        description={m.the_products_return_to_stock_nothing_was_2()}
+        confirmLabel={m.cancel_purchase()}
         destructive
         loading={cancel.isPending}
       />

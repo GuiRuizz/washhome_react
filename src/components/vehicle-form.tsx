@@ -9,6 +9,7 @@ import { ColorSelect } from './color-select'
 import { useToast } from './providers'
 import { paintFor } from './service-car/paint'
 import { Autocomplete, Button, Chip, Field, Switch, TextField } from './ui'
+import { m } from '~/paraglide/messages'
 
 export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Vehicle; returnTo?: string }) {
   const navigate = useNavigate()
@@ -38,9 +39,9 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const found = validate(values, {
-      brand: validators.required('marca'),
-      model: validators.required('modelo'),
-      color: validators.required('cor'),
+      brand: validators.required(m.brand_2()),
+      model: validators.required(m.model()),
+      color: validators.required(m.color_2()),
       plate: validators.plate,
     })
     setErrors(found)
@@ -58,7 +59,7 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
       },
       {
         onSuccess: () => {
-          toast(vehicle ? 'Veículo atualizado' : 'Veículo cadastrado', 'success')
+          toast(vehicle ? m.vehicle_updated() : m.vehicle_registered(), 'success')
           navigate({ to: returnTo })
         },
       },
@@ -69,7 +70,7 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
     <form onSubmit={submit} className="max-w-xl space-y-5" noValidate>
       <div className="grid gap-4 sm:grid-cols-2">
         <Autocomplete
-          label="Marca"
+          label={m.brand()}
           placeholder="Honda"
           value={values.brand}
           onValueChange={(brand) => setValues((v) => ({ ...v, brand }))}
@@ -78,8 +79,8 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
           error={errors.brand}
         />
         <Autocomplete
-          label="Modelo"
-          placeholder={brandCode ? 'Comece a digitar o modelo' : 'Civic'}
+          label={m.model_2()}
+          placeholder={brandCode ? m.start_typing_the_model() : 'Civic'}
           value={values.model}
           onValueChange={(model) => setValues((v) => ({ ...v, model }))}
           suggestions={models.data ?? []}
@@ -92,8 +93,8 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
           error={errors.color}
         />
         <TextField
-          label="Placa"
-          placeholder="ABC-1234 ou ABC1D23"
+          label={m.plate()}
+          placeholder={m.abc_1234_or_abc1d23()}
           value={values.plate}
           onChange={set('plate', masks.plate)}
           error={errors.plate}
@@ -101,7 +102,7 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
         />
       </div>
 
-      <Field label="Tipo do veículo" hint="O tipo define o multiplicador de preço do serviço.">
+      <Field label={m.vehicle_type()} hint={m.the_type_sets_the_price_multiplier_of()}>
         <div className="flex flex-wrap gap-2">
           {VEHICLE_TYPES.map((t) => (
             <Chip key={t} selected={t === type} onClick={() => setType(t)}>
@@ -113,16 +114,16 @@ export function VehicleForm({ vehicle, returnTo = '/vehicles' }: { vehicle?: Veh
 
       <label className="flex items-center justify-between gap-4 shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-4">
         <span>
-          <span className="block font-medium">Veículo principal</span>
-          <span className="text-sm text-muted">Selecionado por padrão nos novos pedidos.</span>
+          <span className="block font-medium">{m.main_vehicle()}</span>
+          <span className="text-sm text-muted">{m.selected_by_default_in_new_orders()}</span>
         </span>
-        <Switch checked={isPrimary} onChange={setIsPrimary} label="Veículo principal" />
+        <Switch checked={isPrimary} onChange={setIsPrimary} label={m.main_vehicle()} />
       </label>
 
       {save.isError && <p className="text-sm text-error">{errorMessage(save.error)}</p>}
 
       <Button type="submit" block loading={save.isPending}>
-        {vehicle ? 'Salvar alterações' : 'Cadastrar veículo'}
+        {vehicle ? m.save_changes() : m.register_vehicle()}
       </Button>
     </form>
   )

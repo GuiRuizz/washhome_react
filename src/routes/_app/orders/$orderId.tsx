@@ -21,11 +21,13 @@ import {
 } from '~/lib/models'
 import { orderQuery, useReviewOrder } from '~/lib/queries'
 import { useFeature } from '~/lib/features'
+import { savedText } from '~/lib/i18n'
+import { m } from '~/paraglide/messages'
 
 const QUICK_TAGS = ['Pontual', 'Cuidadoso', 'Educado']
 
 export const Route = createFileRoute('/_app/orders/$orderId')({
-  head: () => ({ meta: [{ title: 'Detalhe do pedido · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.order_details_wash_home() }] }),
   component: OrderDetailPage,
 })
 
@@ -44,8 +46,8 @@ function OrderDetailPage() {
   return (
     <div>
       <PageHeader
-        title={`Pedido ${fmt.shortId(o.id)}`}
-        subtitle={`Criado em ${fmt.dateTime(o.createdAt)}`}
+        title={m.order_2({ storeOrderId: fmt.shortId(o.id) })}
+        subtitle={m.created_on({ createdAt: fmt.dateTime(o.createdAt) })}
         back="/orders"
         action={<OrderStatusBadge status={o.status} />}
       />
@@ -53,19 +55,19 @@ function OrderDetailPage() {
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="space-y-4">
           <Card>
-            <p className="mb-4 font-semibold">Recibo</p>
+            <p className="mb-4 font-semibold">{m.receipt()}</p>
             <Receipt order={o} />
           </Card>
 
           {o.review ? (
             <Card>
-              <p className="font-semibold">Sua avaliação</p>
+              <p className="font-semibold">{m.your_review()}</p>
               <Stars value={o.review.rating} className="mt-2" />
               {o.review.tags.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {o.review.tags.map((tag) => (
                     <span key={tag} className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-                      {tag}
+                      {savedText(tag)}
                     </span>
                   ))}
                 </div>
@@ -83,7 +85,7 @@ function OrderDetailPage() {
             <ServicePhotosCard order={o} viewer="customer" />
           </div>
           <Card>
-            <p className="mb-5 font-semibold">Linha do tempo</p>
+            <p className="mb-5 font-semibold">{m.timeline()}</p>
             <OrderStatusTimeline status={o.status} kind={o.kind} />
           </Card>
 
@@ -91,24 +93,24 @@ function OrderDetailPage() {
             {isActiveStatus(o.status) && trackingOn && (
               <Link to="/tracking/$orderId" params={{ orderId: o.id }} className="block">
                 <Button block icon={<MapPinned className="size-5" />}>
-                  Acompanhar pedido
+                  {m.track_order()}
                 </Button>
               </Link>
             )}
             {o.status === 'completed' && !o.review && reviewsOn && (
               <Button block icon={<Star className="size-5" />} onClick={() => setRating(true)}>
-                Avaliar atendimento
+                {m.review_the_service()}
               </Button>
             )}
             {!isActiveStatus(o.status) && bookingOn && o.kind !== 'detail' && (
               <Link to="/booking" search={{ repeat: o.id }} className="block">
                 <Button block variant="secondary" icon={<RotateCcw className="size-5" />}>
-                  Repetir pedido
+                  {m.order_again()}
                 </Button>
               </Link>
             )}
             <Button block variant="outline" icon={<Printer className="size-5" />} onClick={() => window.print()}>
-              Imprimir recibo
+              {m.print_receipt()}
             </Button>
           </div>
         </div>
@@ -123,16 +125,16 @@ function Receipt({ order: o }: { order: Order }) {
   const detail = o.kind === 'detail'
   const rows: Array<[string, string]> = [
     [
-      o.kind === 'on_demand' ? 'Solicitado para' : detail ? 'Busca' : 'Agendado para',
-      o.kind === 'on_demand' ? 'Agora (lavagem imediata)' : fmt.dateTime(o.scheduledAt),
+      o.kind === 'on_demand' ? m.requested_for() : detail ? m.pickup_3() : m.booked_for(),
+      o.kind === 'on_demand' ? m.now_immediate_wash() : fmt.dateTime(o.scheduledAt),
     ],
-    ['Endereço', o.address ? fullAddress(o.address) : '-'],
-    detail ? ['Loja', o.shop?.brandName ?? '-'] : ['Washer', o.washer?.name ?? 'Aguardando'],
-    ['Pagamento', `${paymentMethodLabel[o.paymentMethod]} · ${paymentStateLabel[o.paymentStatus] ?? o.paymentStatus}`],
+    [m.address(), o.address ? fullAddress(o.address) : '-'],
+    detail ? [m.shop(), o.shop?.brandName ?? '-'] : ['Washer', o.washer?.name ?? m.waiting()],
+    [m.payment(), `${paymentMethodLabel[o.paymentMethod]} · ${paymentStateLabel[o.paymentStatus] ?? o.paymentStatus}`],
   ]
-  if (o.detailServices?.length) rows.push(['Serviços', o.detailServices.join(', ')])
-  if (o.notes) rows.push(['Observações', o.notes])
-  if (o.cancellationReason) rows.push(['Motivo', o.cancellationReason])
+  if (o.detailServices?.length) rows.push([m.services(), o.detailServices.join(', ')])
+  if (o.notes) rows.push([m.notes(), o.notes])
+  if (o.cancellationReason) rows.push([m.reason(), o.cancellationReason])
 
   return (
     <div>
@@ -159,12 +161,12 @@ function Receipt({ order: o }: { order: Order }) {
         ))}
         {o.discount > 0 && (
           <div className="flex justify-between text-success">
-            <dt>Desconto{o.couponCode ? ` (${o.couponCode})` : ''}</dt>
+            <dt>{m.discount()}{o.couponCode ? ` (${o.couponCode})` : ''}</dt>
             <dd>- {fmt.currency(o.discount)}</dd>
           </div>
         )}
         <div className="flex justify-between pt-2 text-base font-semibold">
-          <dt>Total</dt>
+          <dt>{m.total()}</dt>
           <dd>{fmt.currency(o.total)}</dd>
         </div>
       </dl>
@@ -184,7 +186,7 @@ function Stars({
   size?: string
 }) {
   return (
-    <div className={cx('flex gap-1', className)} role={onChange ? 'radiogroup' : undefined} aria-label="Nota">
+    <div className={cx('flex gap-1', className)} role={onChange ? 'radiogroup' : undefined} aria-label={m.rating_2()}>
       {[1, 2, 3, 4, 5].map((star) => {
         const icon = (
           <Star className={cx(size, star <= value ? 'fill-warning text-warning' : 'text-border')} />
@@ -195,7 +197,7 @@ function Stars({
             type="button"
             role="radio"
             aria-checked={star === value}
-            aria-label={`${star} estrela${star > 1 ? 's' : ''}`}
+            aria-label={`${star} ${star > 1 ? m.stars() : m.star()}`}
             onClick={() => onChange(star)}
             className="cursor-pointer p-1 transition hover:scale-110"
           >
@@ -221,7 +223,7 @@ function RatingDialog({ orderId, open, onClose }: { orderId: string; open: boole
       { orderId, rating, tags, comment: comment.trim() || undefined },
       {
         onSuccess: () => {
-          toast('Obrigado pela avaliação!', 'success')
+          toast(m.thanks_for_the_review(), 'success')
           onClose()
         },
       },
@@ -231,16 +233,16 @@ function RatingDialog({ orderId, open, onClose }: { orderId: string; open: boole
     <Dialog
       open={open}
       onClose={onClose}
-      title="Avaliar atendimento"
-      description="Como foi a experiência com o Washer?"
+      title={m.review_the_service()}
+      description={m.how_was_your_experience_with_the_washer()}
       footer={
         <Button size="md" loading={review.isPending} onClick={submit}>
-          Enviar avaliação
+          {m.send_review()}
         </Button>
       }
     >
       <Stars value={rating} onChange={setRating} size="size-9" className="justify-center" />
-      <p className="mt-5 mb-2 text-sm font-semibold">O que se destacou?</p>
+      <p className="mt-5 mb-2 text-sm font-semibold">{m.what_stood_out()}</p>
       <div className="flex flex-wrap gap-2">
         {QUICK_TAGS.map((tag) => (
           <Chip
@@ -248,21 +250,21 @@ function RatingDialog({ orderId, open, onClose }: { orderId: string; open: boole
             selected={tags.includes(tag)}
             onClick={() => setTags((t) => (t.includes(tag) ? t.filter((x) => x !== tag) : [...t, tag]))}
           >
-            {tag}
+            {savedText(tag)}
           </Chip>
         ))}
       </div>
       <div className="mt-5">
         <TextArea
-          label="Comentário (opcional)"
-          placeholder="Conte como foi o atendimento"
+          label={m.comment_optional()}
+          placeholder={m.tell_us_how_the_service_was()}
           value={comment}
           maxLength={500}
           onChange={(e) => setComment(e.target.value)}
         />
       </div>
       {review.isError && (
-        <p className="mt-3 text-sm text-error">{errorMessage(review.error, 'Não foi possível salvar a avaliação.')}</p>
+        <p className="mt-3 text-sm text-error">{errorMessage(review.error, m.the_review_could_not_be_saved())}</p>
       )}
     </Dialog>
   )

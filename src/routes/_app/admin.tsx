@@ -8,28 +8,30 @@ import { errorMessage } from '~/lib/api'
 import { fmt, isoDate } from '~/lib/format'
 import type { StatsGroupBy, StatsPoint } from '~/lib/models'
 import { adminStatsQuery } from '~/lib/queries'
+import { dateFormat, numberFormat } from '~/lib/i18n'
+import { m } from '~/paraglide/messages'
 
 const RANGES = {
-  '7d': { label: '7 dias', days: 7 },
-  '30d': { label: '30 dias', days: 30 },
-  '90d': { label: '90 dias', days: 90 },
-  '12m': { label: '12 meses', days: 365 },
+  '7d': { get label() { return m.n_7_days() }, days: 7 },
+  '30d': { get label() { return m.n_30_days() }, days: 30 },
+  '90d': { get label() { return m.n_90_days() }, days: 90 },
+  '12m': { get label() { return m.n_12_months() }, days: 365 },
 } as const
 type Range = keyof typeof RANGES
 
-const GROUPS: Record<StatsGroupBy, string> = { day: 'Dia', week: 'Semana', month: 'Mês' }
+const GROUPS: Record<StatsGroupBy, string> = { get day() { return m.day_2() }, get week() { return m.week() }, get month() { return m.month() } }
 
 export const Route = createFileRoute('/_app/admin')({
   validateSearch: z.object({
     range: z.enum(['7d', '30d', '90d', '12m']).catch('30d'),
     groupBy: z.enum(['day', 'week', 'month']).catch('day'),
   }),
-  head: () => ({ meta: [{ title: 'Painel · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.dashboard_wash_home() }] }),
   component: AdminPage,
 })
 
-const shortDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })
-const monthYear = new Intl.DateTimeFormat('pt-BR', { month: 'short', year: '2-digit' })
+const shortDate = dateFormat({ day: '2-digit', month: '2-digit' })
+const monthYear = dateFormat({ month: 'short', year: '2-digit' })
 
 function periodLabels(p: StatsPoint, groupBy: StatsGroupBy) {
   const date = new Date(`${p.period}T12:00:00`)
@@ -38,12 +40,12 @@ function periodLabels(p: StatsPoint, groupBy: StatsGroupBy) {
     return { label, title: label }
   }
   if (groupBy === 'week') {
-    return { label: shortDate.format(date), title: `Semana de ${fmt.date(date)}` }
+    return { label: shortDate.format(date), title: m.week_of({ date: fmt.date(date) }) }
   }
   return { label: shortDate.format(date), title: fmt.date(date) }
 }
 
-const compactCurrency = new Intl.NumberFormat('pt-BR', {
+const compactCurrency = numberFormat({
   style: 'currency',
   currency: 'BRL',
   notation: 'compact',
@@ -64,23 +66,23 @@ function AdminPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Painel" subtitle="Pedidos, faturamento e Washers" />
+      <PageHeader title={m.dashboard()} subtitle={m.orders_revenue_and_washers()} />
 
       {/* Filters: one row above the charts */}
       <div className="flex flex-wrap items-center gap-3">
         <Segmented
-          label="Período"
+          label={m.period()}
           options={Object.entries(RANGES).map(([id, r]) => ({ id: id as Range, label: r.label }))}
           value={range}
           search={(id) => ({ range: id, groupBy: id === '12m' && groupBy === 'day' ? 'month' : groupBy })}
         />
         <Segmented
-          label="Agrupar por"
+          label={m.group_by()}
           options={Object.entries(GROUPS).map(([id, label]) => ({ id: id as StatsGroupBy, label }))}
           value={groupBy}
           search={(id) => ({ range, groupBy: id })}
         />
-        {stats.isFetching && <span className="text-xs text-muted">Atualizando…</span>}
+        {stats.isFetching && <span className="text-xs text-muted">{m.updating()}</span>}
       </div>
 
       {stats.isPending ? (
@@ -94,34 +96,34 @@ function AdminPage() {
       ) : (
         <>
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            <Tile label="Pedidos" value={String(t!.orders)} />
+            <Tile label={m.orders()} value={String(t!.orders)} />
             <Tile
-              label="Concluídos"
+              label={m.completed_2()}
               value={String(t!.completed)}
-              note={t!.orders ? `${Math.round((t!.completed / t!.orders) * 100)}% dos pedidos` : undefined}
+              note={t!.orders ? m.of_orders({ orders: Math.round((t!.completed / t!.orders) * 100) }) : undefined}
             />
             <Tile
-              label="Cancelados"
+              label={m.cancelled()}
               value={String(t!.cancelled)}
-              note={t!.orders ? `${Math.round((t!.cancelled / t!.orders) * 100)}% dos pedidos` : undefined}
+              note={t!.orders ? m.of_orders({ orders: Math.round((t!.cancelled / t!.orders) * 100) }) : undefined}
             />
-            <Tile label="Faturamento" value={fmt.currency(t!.revenue)} note="Pedidos concluídos" />
-            <Tile label="Ticket médio" value={fmt.currency(t!.averageTicket)} />
+            <Tile label={m.revenue()} value={fmt.currency(t!.revenue)} note={m.completed_orders()} />
+            <Tile label={m.average_order()} value={fmt.currency(t!.averageTicket)} />
             <Tile
-              label="Receita da plataforma"
+              label={m.platform_revenue()}
               value={fmt.currency(t!.platformFee)}
-              note={`Taxa de ${t!.platformFeePercent}%`}
+              note={m.fee({ platformFeePercent: t!.platformFeePercent })}
             />
           </section>
 
           <div className="grid gap-4 xl:grid-cols-2">
             <BarChart
-              title="Pedidos"
+              title={m.orders()}
               format={(v) => String(Math.round(v))}
               bars={bars.map((b) => ({ key: b.point.period, label: b.label, title: b.title, value: b.point.orders }))}
             />
             <BarChart
-              title="Faturamento"
+              title={m.revenue()}
               format={(v) => compactCurrency.format(v)}
               bars={bars.map((b) => ({ key: b.point.period, label: b.label, title: b.title, value: b.point.revenue }))}
             />
@@ -129,10 +131,10 @@ function AdminPage() {
 
           <section className="shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-5">
             <p className="mb-4 flex items-center gap-2 font-semibold">
-              <Trophy className="size-5 text-primary" /> Ranking de Washers
+              <Trophy className="size-5 text-primary" /> {m.washer_ranking()}
             </p>
             {stats.data.topWashers.length === 0 ? (
-              <EmptyState title="Nenhum serviço concluído no período" />
+              <EmptyState title={m.no_service_completed_in_the_period()} />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -140,9 +142,9 @@ function AdminPage() {
                     <tr className="text-left text-muted">
                       <th className="w-10 py-2 font-medium">#</th>
                       <th className="py-2 font-medium">Washer</th>
-                      <th className="py-2 text-right font-medium">Concluídos</th>
-                      <th className="py-2 text-right font-medium">Faturamento</th>
-                      <th className="py-2 text-right font-medium">Avaliação</th>
+                      <th className="py-2 text-right font-medium">{m.completed_2()}</th>
+                      <th className="py-2 text-right font-medium">{m.revenue()}</th>
+                      <th className="py-2 text-right font-medium">{m.rating()}</th>
                     </tr>
                   </thead>
                   <tbody>

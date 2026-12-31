@@ -8,9 +8,11 @@ import { Badge, Button, Dialog, EmptyState, ErrorState, PageHeader, Skeleton, Sw
 import { errorMessage } from '~/lib/api'
 import { masks, validators } from '~/lib/format'
 import { adminSellersQuery, useCreateSponsor, useUpdateSeller, type Seller } from '~/lib/store'
+import { decimal } from '~/lib/i18n'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/admin_/store/sellers')({
-  head: () => ({ meta: [{ title: 'Parceiros · Loja' }] }),
+  head: () => ({ meta: [{ title: m.partners_store() }] }),
   component: SellersPage,
 })
 
@@ -21,11 +23,11 @@ function SellersPage() {
   return (
     <div>
       <PageHeader
-        title="Parceiros"
-        subtitle="Vendedores da loja: a Wash Home e os patrocinadores com painel próprio."
+        title={m.partners()}
+        subtitle={m.sellers_of_the_store_wash_home_and()}
         action={
           <Button size="md" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
-            <span className="hidden sm:inline">Novo parceiro</span>
+            <span className="hidden sm:inline">{m.new_partner()}</span>
           </Button>
         }
       />
@@ -34,18 +36,18 @@ function SellersPage() {
       ) : sellers.isError ? (
         <ErrorState message={errorMessage(sellers.error)} onRetry={() => sellers.refetch()} />
       ) : sellers.data.length === 0 ? (
-        <EmptyState icon={<Building2 />} title="Nenhum parceiro" />
+        <EmptyState icon={<Building2 />} title={m.no_partners()} />
       ) : (
         <TableCard>
           <thead>
             <tr className="border-b border-border">
-              <th className={th}>Vendedor</th>
-              <th className={th}>Acesso ao painel</th>
-              <th className={cx(th, 'text-right')}>Comissão</th>
-              <th className={cx(th, 'text-right')}>Produtos</th>
-              <th className={th}>Situação</th>
+              <th className={th}>{m.seller()}</th>
+              <th className={th}>{m.panel_access()}</th>
+              <th className={cx(th, 'text-right')}>{m.commission_2()}</th>
+              <th className={cx(th, 'text-right')}>{m.products()}</th>
+              <th className={th}>{m.status()}</th>
               <th className={th}>
-                <span className="sr-only">Ações</span>
+                <span className="sr-only">{m.actions()}</span>
               </th>
             </tr>
           </thead>
@@ -55,23 +57,23 @@ function SellersPage() {
                 <td className={td}>
                   <p className="font-semibold">{s.name}</p>
                   <p className="text-xs text-muted">
-                    {s.kind === 'platform' ? 'Loja oficial' : `Patrocinador${s.plan ? ` · plano ${s.plan}` : ''}`}
+                    {s.kind === 'platform' ? m.official_store() : m.sponsor({ value: s.plan ? m.plan({ plan: s.plan }) : '' })}
                   </p>
                 </td>
                 <td className={cx(td, 'text-muted')}>
                   {s.members?.length ? s.members.map((m) => <p key={m.id}>{m.email}</p>) : '-'}
                 </td>
-                <td className={cx(td, 'text-right tabular-nums')}>{s.kind === 'platform' ? '-' : `${s.commissionPercent.toLocaleString('pt-BR')}%`}</td>
+                <td className={cx(td, 'text-right tabular-nums')}>{s.kind === 'platform' ? '-' : `${decimal.format(s.commissionPercent)}%`}</td>
                 <td className={cx(td, 'text-right tabular-nums')}>
                   <Link to="/admin/store/products" className="hover:underline">
                     {s.productCount}
                   </Link>
                 </td>
                 <td className={td}>
-                  <Badge tone={s.status === 'active' ? 'success' : 'error'}>{s.status === 'active' ? 'Ativo' : 'Suspenso'}</Badge>
+                  <Badge tone={s.status === 'active' ? 'success' : 'error'}>{s.status === 'active' ? m.active() : m.suspended()}</Badge>
                 </td>
                 <td className={cx(td, 'text-right')}>
-                  <Button variant="ghost" size="sm" aria-label={`Editar ${s.name}`} icon={<Pencil className="size-4" />} onClick={() => setEditing(s)} />
+                  <Button variant="ghost" size="sm" aria-label={m.edit_2({ name: s.name })} icon={<Pencil className="size-4" />} onClick={() => setEditing(s)} />
                 </td>
               </tr>
             ))}
@@ -111,14 +113,14 @@ function SellerDialog({ seller, onClose }: { seller?: Seller; onClose: () => voi
   const submit = () => {
     const commission = Number(f.commission.replace(',', '.'))
     const errs: typeof errors = {}
-    if (f.name.trim().length < 2) errs.name = 'Informe o nome'
+    if (f.name.trim().length < 2) errs.name = m.enter_the_name()
     if (f.email && validators.email(f.email)) errs.email = validators.email(f.email)
     if (!platform && (!Number.isFinite(commission) || commission < 0 || commission > 100)) errs.commission = 'Entre 0 e 100'
     if (!seller) {
-      if (f.ownerName.trim().length < 2) errs.ownerName = 'Informe o nome'
+      if (f.ownerName.trim().length < 2) errs.ownerName = m.enter_the_name()
       const emailErr = validators.email(f.ownerEmail)
       if (emailErr) errs.ownerEmail = emailErr
-      if (f.ownerPassword.length < 6) errs.ownerPassword = 'Mínimo de 6 caracteres'
+      if (f.ownerPassword.length < 6) errs.ownerPassword = m.at_least_6_characters()
     }
     setErrors(errs)
     if (Object.keys(errs).length) return
@@ -133,7 +135,7 @@ function SellerDialog({ seller, onClose }: { seller?: Seller; onClose: () => voi
     }
     const opts = {
       onSuccess: () => {
-        toast(seller ? 'Parceiro salvo' : 'Parceiro criado. Envie o acesso ao responsável.', 'success')
+        toast(seller ? m.partner_saved() : m.partner_created_send_the_access_to_the(), 'success')
         onClose()
       },
     }
@@ -145,48 +147,48 @@ function SellerDialog({ seller, onClose }: { seller?: Seller; onClose: () => voi
     <Dialog
       open
       onClose={onClose}
-      title={seller ? `Editar ${seller.name}` : 'Novo parceiro'}
-      description={seller ? undefined : 'Cria o vendedor e a conta de acesso ao painel do parceiro.'}
+      title={seller ? m.edit_2({ name: seller.name }) : m.new_partner()}
+      description={seller ? undefined : m.creates_the_seller_and_the_account_that()}
       footer={
         <>
           <Button variant="outline" size="md" onClick={onClose}>
-            Cancelar
+            {m.cancel()}
           </Button>
           <Button size="md" loading={pending} onClick={submit}>
-            {seller ? 'Salvar' : 'Criar parceiro'}
+            {seller ? m.save() : m.create_partner()}
           </Button>
         </>
       }
     >
       <div className="max-h-[60dvh] space-y-4 overflow-y-auto pr-1">
-        <TextField label="Nome da empresa" value={f.name} error={errors.name} maxLength={120} onChange={(e) => set('name', e.target.value)} />
+        <TextField label={m.company_name()} value={f.name} error={errors.name} maxLength={120} onChange={(e) => set('name', e.target.value)} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="E-mail comercial" type="email" value={f.email} error={errors.email} onChange={(e) => set('email', e.target.value)} />
-          <TextField label="Telefone" inputMode="tel" value={f.phone} onChange={(e) => set('phone', masks.phone(e.target.value))} />
+          <TextField label={m.business_e_mail()} type="email" value={f.email} error={errors.email} onChange={(e) => set('email', e.target.value)} />
+          <TextField label={m.phone_2()} inputMode="tel" value={f.phone} onChange={(e) => set('phone', masks.phone(e.target.value))} />
         </div>
-        <TextField label="CNPJ ou CPF" value={f.document} maxLength={20} onChange={(e) => set('document', e.target.value)} />
+        <TextField label={m.cnpj_or_cpf()} value={f.document} maxLength={20} onChange={(e) => set('document', e.target.value)} />
         {!platform && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Comissão (%)" inputMode="decimal" value={f.commission} error={errors.commission} onChange={(e) => set('commission', e.target.value.replace(/[^\d,.]/g, ''))} />
-            <TextField label="Plano" placeholder="Ex.: parceiro" value={f.plan} maxLength={40} onChange={(e) => set('plan', e.target.value)} />
+            <TextField label={m.commission_3()} inputMode="decimal" value={f.commission} error={errors.commission} onChange={(e) => set('commission', e.target.value.replace(/[^\d,.]/g, ''))} />
+            <TextField label={m.plan_2()} placeholder={m.e_g_partner()} value={f.plan} maxLength={40} onChange={(e) => set('plan', e.target.value)} />
           </div>
         )}
         {seller && !platform && (
           <label className="flex items-center justify-between gap-4">
             <span>
-              <span className="block font-medium">Parceiro ativo</span>
-              <span className="text-sm text-muted">Suspenso, perde o acesso ao painel e os produtos saem da loja.</span>
+              <span className="block font-medium">{m.partner_active()}</span>
+              <span className="text-sm text-muted">{m.when_suspended_it_loses_access_to_the()}</span>
             </span>
-            <Switch label="Parceiro ativo" checked={f.active} onChange={(v) => set('active', v)} />
+            <Switch label={m.partner_active()} checked={f.active} onChange={(v) => set('active', v)} />
           </label>
         )}
         {!seller && (
           <fieldset className="space-y-4 border-t border-border pt-4">
-            <legend className="sr-only">Conta do responsável</legend>
-            <p className="font-semibold">Conta do responsável</p>
-            <TextField label="Nome" value={f.ownerName} error={errors.ownerName} onChange={(e) => set('ownerName', e.target.value)} />
-            <TextField label="E-mail de acesso" type="email" value={f.ownerEmail} error={errors.ownerEmail} onChange={(e) => set('ownerEmail', e.target.value)} />
-            <TextField label="Senha inicial" type="password" autoComplete="new-password" value={f.ownerPassword} error={errors.ownerPassword} onChange={(e) => set('ownerPassword', e.target.value)} />
+            <legend className="sr-only">{m.account_of_the_person_in_charge()}</legend>
+            <p className="font-semibold">{m.account_of_the_person_in_charge()}</p>
+            <TextField label={m.name()} value={f.ownerName} error={errors.ownerName} onChange={(e) => set('ownerName', e.target.value)} />
+            <TextField label={m.access_e_mail()} type="email" value={f.ownerEmail} error={errors.ownerEmail} onChange={(e) => set('ownerEmail', e.target.value)} />
+            <TextField label={m.initial_password()} type="password" autoComplete="new-password" value={f.ownerPassword} error={errors.ownerPassword} onChange={(e) => set('ownerPassword', e.target.value)} />
           </fieldset>
         )}
         {error && (

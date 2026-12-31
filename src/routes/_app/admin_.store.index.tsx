@@ -2,12 +2,13 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { ClipboardCheck } from 'lucide-react'
 import { StoreDashboard } from '~/components/store/panel'
 import { PageHeader } from '~/components/ui'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/admin_/store/')({
-  head: () => ({ meta: [{ title: 'Loja · Painel Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.store_wash_home_dashboard() }] }),
   component: () => (
     <div>
-      <PageHeader title="Loja" subtitle="Vendas, comissões e catálogo de todos os vendedores" />
+      <PageHeader title={m.store()} subtitle={m.sales_commissions_and_catalog_of_all_sellers()} />
       <StoreDashboard
         base="admin/store"
         extra={
@@ -17,7 +18,7 @@ export const Route = createFileRoute('/_app/admin_/store/')({
             className="flex items-center gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-4 text-sm font-medium transition-colors hover:border-primary/50"
           >
             <ClipboardCheck className="size-5 text-primary" />
-            Ver a fila de produtos aguardando aprovação
+            {m.see_the_products_waiting_for_approval()}
           </Link>
         }
       />

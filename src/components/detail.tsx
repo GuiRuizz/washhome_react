@@ -9,6 +9,8 @@ import { useCancelOrder, useDeclineJob, useQuoteJob, useRequestReturn } from '~/
 import { ResponseDeadline } from './domain'
 import { useToast } from './providers'
 import { Button, Card, ConfirmDialog, Dialog, TextArea, TextField } from './ui'
+import { decimal } from '~/lib/i18n'
+import { m } from '~/paraglide/messages'
 
 export function ShopLine({ shop }: { shop: DetailShopCard }) {
   return (
@@ -20,7 +22,7 @@ export function ShopLine({ shop }: { shop: DetailShopCard }) {
         <p className="truncate font-semibold">{shop.brandName}</p>
         <p className="truncate text-sm text-muted">
           {shop.district}, {shop.city} - {shop.state}
-          {shop.distanceKm != null && ` · ${shop.distanceKm.toLocaleString('pt-BR')} km`}
+          {shop.distanceKm != null && m.km({ distanceKm: decimal.format(shop.distanceKm) })}
         </p>
       </div>
     </div>
@@ -35,7 +37,7 @@ function QuoteSummary({ order: o }: { order: Order }) {
         {o.items.map((item) => (
           <div key={item.id} className="flex justify-between gap-3">
             <dt className="text-muted">
-              {item.vehicle ? vehicleDisplayName(item.vehicle) : 'Carro'}
+              {item.vehicle ? vehicleDisplayName(item.vehicle) : m.car()}
               {item.addOns.map((x) => ` + ${x.name}`).join('')}
             </dt>
             <dd>{fmt.currency(item.price)}</dd>
@@ -43,12 +45,12 @@ function QuoteSummary({ order: o }: { order: Order }) {
         ))}
         {o.discount > 0 && (
           <div className="flex justify-between text-success">
-            <dt>Desconto{o.couponCode ? ` (${o.couponCode})` : ''}</dt>
+            <dt>{m.discount()}{o.couponCode ? ` (${o.couponCode})` : ''}</dt>
             <dd>- {fmt.currency(o.discount)}</dd>
           </div>
         )}
         <div className="flex justify-between border-t border-border pt-2 text-base font-semibold">
-          <dt>Total</dt>
+          <dt>{m.total()}</dt>
           <dd>{fmt.currency(o.total)}</dd>
         </div>
       </dl>
@@ -60,7 +62,7 @@ function QuoteSummary({ order: o }: { order: Order }) {
       )}
       {o.quoteDays ? (
         <p className="text-muted">
-          Devolução em até {o.quoteDays} dia{o.quoteDays > 1 ? 's' : ''} depois da busca.
+          {m.return_within_after_pickup({ quoteDays: o.quoteDays, value: o.quoteDays > 1 ? m.days() : m.day() })}
         </p>
       ) : null}
     </div>
@@ -68,12 +70,12 @@ function QuoteSummary({ order: o }: { order: Order }) {
 }
 
 const customerMessage: Partial<Record<Order['status'], string>> = {
-  quoteRequested: 'A loja está analisando o seu pedido para enviar o orçamento.',
-  quoted: 'Confira o orçamento. Para aprovar, pague logo abaixo.',
-  accepted: 'Orçamento aprovado. A loja vai buscar o carro no horário combinado.',
-  pickingUp: 'A loja está a caminho para buscar o carro.',
-  atShop: 'O carro está na loja, em serviço.',
-  delivering: 'O carro está voltando para você. Confira e passe o código de conclusão.',
+  get quoteRequested() { return m.the_shop_is_reviewing_your_order_to() },
+  get quoted() { return m.check_the_quote_to_approve_it_pay() },
+  get accepted() { return m.quote_approved_the_shop_will_pick_up() },
+  get pickingUp() { return m.the_shop_is_on_its_way_to() },
+  get atShop() { return m.the_car_is_at_the_shop_being() },
+  get delivering() { return m.the_car_is_on_its_way_back() },
 }
 
 /** Shop, quote and the customer's actions on a detail order. */
@@ -87,7 +89,7 @@ export function DetailCustomerCard({ order: o }: { order: Order }) {
   const canCancel = o.status === 'quoteRequested' || o.status === 'quoted' || o.status === 'accepted'
   const canTakeBack = o.status === 'pickingUp' || o.status === 'atShop'
   const message = o.returnRequestedAt && o.status === 'delivering'
-    ? 'Você pediu o carro de volta. A loja está trazendo o carro; passe o código de conclusão na entrega.'
+    ? m.you_asked_for_the_car_back_the()
     : customerMessage[o.status]
 
   return (
@@ -96,30 +98,30 @@ export function DetailCustomerCard({ order: o }: { order: Order }) {
       {message && <p className="text-sm">{message}</p>}
       <ResponseDeadline order={o} viewer="customer" />
       {o.status !== 'quoteRequested' && o.priceCents > 0 && <QuoteSummary order={o} />}
-      <p className="text-sm text-muted">Busca: {fmt.dateTime(o.scheduledAt)}</p>
+      <p className="text-sm text-muted">{m.pickup()} {fmt.dateTime(o.scheduledAt)}</p>
 
       {canCancel && (
         <Button block variant="destructive" size="md" icon={<Ban className="size-4" />} onClick={() => setConfirm('cancel')}>
-          {o.status === 'quoted' ? 'Recusar orçamento' : 'Cancelar pedido'}
+          {o.status === 'quoted' ? m.decline_quote() : m.cancel_order()}
         </Button>
       )}
       {canTakeBack && (
         <Button block variant="outline" size="md" icon={<Undo2 className="size-4" />} onClick={() => setConfirm('return')}>
-          Pedir o carro de volta
+          {m.ask_for_the_car_back()}
         </Button>
       )}
 
       <ConfirmDialog
         open={confirm === 'cancel'}
         onClose={() => setConfirm(undefined)}
-        title={o.status === 'quoted' ? 'Recusar orçamento?' : 'Cancelar pedido?'}
+        title={o.status === 'quoted' ? m.decline_the_quote() : m.cancel_the_order()}
         description={
           o.paymentStatus === 'paid'
-            ? 'O pedido será cancelado e o valor volta integralmente pela mesma forma de pagamento.'
-            : 'O pedido será cancelado. Nada foi cobrado.'
+            ? m.the_order_will_be_cancelled_and_the()
+            : m.the_order_will_be_cancelled_nothing_was()
         }
-        cancelLabel="Voltar"
-        confirmLabel={o.status === 'quoted' ? 'Recusar' : 'Cancelar pedido'}
+        cancelLabel={m.back()}
+        confirmLabel={o.status === 'quoted' ? m.decline() : m.cancel_order()}
         destructive
         loading={cancel.isPending}
         onConfirm={() =>
@@ -128,7 +130,7 @@ export function DetailCustomerCard({ order: o }: { order: Order }) {
             {
               onSuccess: () => {
                 setConfirm(undefined)
-                toast('Pedido cancelado', 'success')
+                toast(m.order_cancelled(), 'success')
               },
               onError: (e) => toast(errorMessage(e), 'error'),
             },
@@ -138,17 +140,17 @@ export function DetailCustomerCard({ order: o }: { order: Order }) {
       <ConfirmDialog
         open={confirm === 'return'}
         onClose={() => setConfirm(undefined)}
-        title="Pedir o carro de volta?"
-        description="A loja vai devolver o carro no seu endereço. O serviço não será concluído e não há reembolso: o valor pago fica com a loja."
-        cancelLabel="Voltar"
-        confirmLabel="Pedir o carro de volta"
+        title={m.ask_for_the_car_back_2()}
+        description={m.the_shop_will_return_the_car_to()}
+        cancelLabel={m.back()}
+        confirmLabel={m.ask_for_the_car_back()}
         destructive
         loading={takeBack.isPending}
         onConfirm={() =>
           takeBack.mutate(o.id, {
             onSuccess: () => {
               setConfirm(undefined)
-              toast('A loja vai devolver o carro', 'success')
+              toast(m.the_shop_will_return_the_car(), 'success')
             },
             onError: (e) => toast(errorMessage(e), 'error'),
           })
@@ -174,13 +176,13 @@ export function QuoteForm({ order: o }: { order: Order }) {
 
   const submit = () => {
     const items = o.items.map((item) => ({ itemId: item.id, amountCents: toCents(amounts[item.id] ?? '') }))
-    if (items.some((i) => !Number.isFinite(i.amountCents) || i.amountCents <= 0)) return setError('Informe o valor de cada carro.')
-    if (notes.trim().length < 3) return setError('Descreva o que será feito.')
+    if (items.some((i) => !Number.isFinite(i.amountCents) || i.amountCents <= 0)) return setError(m.enter_the_price_of_each_car())
+    if (notes.trim().length < 3) return setError(m.describe_what_will_be_done())
     setError(undefined)
     quote.mutate(
       { items, notes: notes.trim(), days: Number(days) || 1 },
       {
-        onSuccess: () => toast('Orçamento enviado', 'success'),
+        onSuccess: () => toast(m.quote_sent(), 'success'),
         onError: (e) => setError(errorMessage(e)),
       },
     )
@@ -189,13 +191,13 @@ export function QuoteForm({ order: o }: { order: Order }) {
   return (
     <Card className="space-y-4">
       <div>
-        <p className="font-semibold">Orçamento</p>
-        <p className="text-sm text-muted">Informe quanto você quer receber por carro, já com a busca e a devolução.</p>
+        <p className="font-semibold">{m.quote()}</p>
+        <p className="text-sm text-muted">{m.enter_how_much_you_want_to_earn()}</p>
       </div>
       <ResponseDeadline order={o} viewer="washer" />
       {(o.detailServices?.length || o.notes) && (
         <p className="rounded-[var(--radius-control)] bg-elevated px-3 py-2.5 text-sm">
-          <span className="font-medium">O cliente pediu:</span> {o.detailServices?.join(', ')}
+          <span className="font-medium">{m.the_customer_asked_for()}</span> {o.detailServices?.join(', ')}
           {o.notes && <span className="block text-muted">“{o.notes}”</span>}
         </p>
       )}
@@ -203,7 +205,7 @@ export function QuoteForm({ order: o }: { order: Order }) {
         <TextField
           key={item.id}
           label={
-            (item.vehicle ? `${vehicleDisplayName(item.vehicle)} · ${item.vehicle.plate}` : 'Carro') +
+            (item.vehicle ? `${vehicleDisplayName(item.vehicle)} · ${item.vehicle.plate}` : m.car()) +
             item.addOns.map((a) => ` + ${a.name}`).join('')
           }
           icon={<Car />}
@@ -214,39 +216,38 @@ export function QuoteForm({ order: o }: { order: Order }) {
         />
       ))}
       <TextField
-        label="Prazo de devolução (dias)"
+        label={m.return_time_days()}
         inputMode="numeric"
         value={days}
         onChange={(e) => setDays(e.target.value.replace(/\D/g, '').slice(0, 2))}
       />
       <TextArea
-        label="O que será feito"
-        placeholder="Ex.: polimento técnico, vitrificação e higienização interna"
+        label={m.what_will_be_done()}
+        placeholder={m.e_g_technical_polishing_ceramic_coating_and()}
         maxLength={1000}
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
       />
       {o.hasCoupon && (
         <p className="flex gap-2 rounded-[var(--radius-control)] bg-warning/15 px-3 py-2.5 text-sm">
-          <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />O cliente usa um cupom de desconto: o valor que você
-          recebe diminui na mesma proporção.
+          <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />{m.the_customer_uses_a_discount_coupon_the()}
         </p>
       )}
       {error && <p className="text-sm text-error">{error}</p>}
       <div className="grid grid-cols-2 gap-2">
         <Button variant="destructive" size="md" onClick={() => setDeclining(true)}>
-          Recusar
+          {m.decline()}
         </Button>
         <Button size="md" loading={quote.isPending} icon={<Send className="size-4" />} onClick={submit}>
-          Enviar
+          {m.send_2()}
         </Button>
       </div>
 
       <Dialog
         open={declining}
         onClose={() => setDeclining(false)}
-        title="Recusar pedido"
-        description="O cliente verá o motivo e poderá pedir orçamento para outra loja."
+        title={m.decline_order()}
+        description={m.the_customer_will_see_the_reason_and()}
         footer={
           <Button
             size="md"
@@ -257,17 +258,17 @@ export function QuoteForm({ order: o }: { order: Order }) {
               decline.mutate(reason.trim(), {
                 onSuccess: () => {
                   setDeclining(false)
-                  toast('Pedido recusado', 'success')
+                  toast(m.order_declined(), 'success')
                 },
                 onError: (e) => toast(errorMessage(e), 'error'),
               })
             }
           >
-            Recusar pedido
+            {m.decline_order()}
           </Button>
         }
       >
-        <TextArea label="Motivo" maxLength={255} value={reason} onChange={(e) => setReason(e.target.value)} />
+        <TextArea label={m.reason()} maxLength={255} value={reason} onChange={(e) => setReason(e.target.value)} />
       </Dialog>
     </Card>
   )

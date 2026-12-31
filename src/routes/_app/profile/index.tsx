@@ -6,6 +6,7 @@ import {
   CreditCard,
   FileText,
   GraduationCap,
+  Languages,
   LifeBuoy,
   LogOut,
   MapPin,
@@ -21,9 +22,11 @@ import { useNotificationsPreference, useThemePreference } from '~/components/pro
 import { Avatar, Button, PageHeader, Switch, cx } from '~/components/ui'
 import { THEME_PREFERENCES, themePreferenceLabel, type ThemePreference } from '~/lib/models'
 import { useLogout } from '~/lib/queries'
+import { LanguageSelect } from '~/components/language'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/profile/')({
-  head: () => ({ meta: [{ title: 'Perfil · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.profile_wash_home() }] }),
   component: ProfilePage,
 })
 
@@ -43,7 +46,7 @@ function ProfilePage() {
 
   return (
     <div className="max-w-2xl">
-      <PageHeader title="Perfil" />
+      <PageHeader title={m.profile()} />
 
       <div className="flex items-center gap-4 shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-5">
         <Avatar name={user.name} photoUrl={user.photoUrl} size={64} />
@@ -53,22 +56,22 @@ function ProfilePage() {
         </div>
         <Link to="/profile/edit">
           <Button variant="secondary" size="sm" icon={<Pencil className="size-4" />}>
-            Editar
+            {m.edit()}
           </Button>
         </Link>
       </div>
 
       {user.role === 'customer' && (
-        <Group title="Minha conta">
-          <NavRow to="/vehicles" icon={<Car />} label="Meus veículos" />
-          <NavRow to="/addresses" icon={<MapPin />} label="Endereços" />
-          <NavRow to="/info/$kind" params={{ kind: 'payments' }} icon={<CreditCard />} label="Formas de pagamento" />
+        <Group title={m.my_account()}>
+          <NavRow to="/vehicles" icon={<Car />} label={m.my_vehicles()} />
+          <NavRow to="/addresses" icon={<MapPin />} label={m.addresses()} />
+          <NavRow to="/info/$kind" params={{ kind: 'payments' }} icon={<CreditCard />} label={m.payment_methods()} />
         </Group>
       )}
 
-      <Group title="Preferências">
+      <Group title={m.preferences()}>
         <div className="p-4">
-          <p className="mb-3 text-sm font-medium">Tema</p>
+          <p className="mb-3 text-sm font-medium">{m.theme()}</p>
           <div role="radiogroup" className="grid grid-cols-3 gap-1 rounded-[var(--radius-control)] bg-bg p-1">
             {THEME_PREFERENCES.map((pref) => (
               <button
@@ -88,14 +91,19 @@ function ProfilePage() {
             ))}
           </div>
         </div>
+        <div className="flex items-center gap-3 p-4">
+          <Languages className="size-5 text-primary" />
+          <span className="flex-1 text-sm font-medium">{m.language()}</span>
+          <LanguageSelect />
+        </div>
         <label className="flex items-center gap-3 p-4">
           <Bell className="size-5 text-primary" />
-          <span className="flex-1 text-sm font-medium">Notificações</span>
-          <Switch checked={notifications} onChange={setNotifications} label="Notificações" />
+          <span className="flex-1 text-sm font-medium">{m.notifications()}</span>
+          <Switch checked={notifications} onChange={setNotifications} label={m.notifications()} />
         </label>
       </Group>
 
-      <Group title="Suporte">
+      <Group title={m.support()}>
         {user.role === 'customer' && (
           <button
             type="button"
@@ -103,13 +111,13 @@ function ProfilePage() {
             className="flex w-full cursor-pointer items-center gap-3 p-4 text-left text-sm font-medium transition hover:bg-border/40"
           >
             <GraduationCap className="size-5 text-primary" />
-            <span className="flex-1">Ver tutorial</span>
+            <span className="flex-1">{m.view_tutorial()}</span>
             <ChevronRight className="size-4 text-muted" />
           </button>
         )}
-        <NavRow to="/info/$kind" params={{ kind: 'help' }} icon={<LifeBuoy />} label="Ajuda e suporte" />
-        <NavRow to="/info/$kind" params={{ kind: 'terms' }} icon={<FileText />} label="Termos de uso" />
-        <NavRow to="/info/$kind" params={{ kind: 'privacy' }} icon={<Shield />} label="Política de privacidade" />
+        <NavRow to="/info/$kind" params={{ kind: 'help' }} icon={<LifeBuoy />} label={m.help_and_support()} />
+        <NavRow to="/info/$kind" params={{ kind: 'terms' }} icon={<FileText />} label={m.terms_of_use()} />
+        <NavRow to="/info/$kind" params={{ kind: 'privacy' }} icon={<Shield />} label={m.privacy_policy()} />
       </Group>
 
       <Button
@@ -120,7 +128,7 @@ function ProfilePage() {
         loading={logout.isPending}
         onClick={() => logout.mutate(undefined, { onSettled: () => navigate({ to: '/login' }) })}
       >
-        Sair da conta
+        {m.sign_out()}
       </Button>
       <TutorialDialog role={user.role} open={tips} onClose={() => setTips(false)} />
     </div>

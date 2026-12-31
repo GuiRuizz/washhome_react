@@ -8,6 +8,7 @@ import { disputeStatusLabel, finalStage, vehicleDisplayName, type CompletionDisp
 import { useAddServicePhotos, useCompleteJob, useOpenDispute } from '~/lib/queries'
 import { useToast } from './providers'
 import { Badge, Button, Card, Dialog, TextArea, cx } from './ui'
+import { m } from '~/paraglide/messages'
 
 const CODE_LENGTH = 6
 const MAX_PHOTOS = 6
@@ -31,22 +32,21 @@ export function CompletionCodeCard({ order }: { order: Order }) {
   return (
     <Card className="border-primary/30">
       <div className="flex items-center gap-2 text-sm font-semibold">
-        <KeyRound className="size-4 text-primary dark:text-primary-light" /> Código de conclusão
+        <KeyRound className="size-4 text-primary dark:text-primary-light" /> {m.completion_code()}
       </div>
       <div className="mt-3 flex flex-col items-start gap-3">
         <p
           className="font-display text-4xl font-extrabold tracking-[0.25em] tabular-nums"
-          aria-label={`Código ${order.completionCode.split('').join(' ')}`}
+          aria-label={m.code({ join: order.completionCode.split('').join(' ') })}
         >
           {order.completionCode}
         </p>
         <Button variant="outline" size="sm" onClick={copy} icon={copied ? <Check className="size-4" /> : <Copy className="size-4" />}>
-          {copied ? 'Copiado' : 'Copiar'}
+          {copied ? m.copied() : m.copy()}
         </Button>
       </div>
       <p className="mt-3 text-sm text-muted">
-        Quando o Washer terminar, confira o carro e passe este código para ele. É com ele que o serviço é finalizado
-        e o Washer recebe pelo trabalho.
+        {m.when_the_washer_finishes_check_the_car()}
       </p>
     </Card>
   )
@@ -76,16 +76,16 @@ export function ServicePhotosCard({ order, viewer }: { order: Order; viewer: 'cu
   return (
     <Card className="space-y-4">
       <p className="flex items-center gap-2 font-semibold">
-        <Camera className="size-4 text-primary dark:text-primary-light" /> Fotos do serviço
+        <Camera className="size-4 text-primary dark:text-primary-light" /> {m.service_photos()}
       </p>
       {open && (
         <p className="flex gap-2 rounded-[var(--radius-control)] bg-warning/15 px-3 py-2.5 text-sm">
           <Info className="mt-0.5 size-4 shrink-0 text-warning" />
           {viewer === 'customer'
-            ? 'Opcional: sem fotos de antes, você não terá como provar o estado do carro se precisar reclamar.'
+            ? m.optional_without_before_photos_you_cannot_prove()
             : shopPickup
-              ? 'Fotografe o carro na busca: é a prova do estado em que ele chegou à loja.'
-              : 'Opcional: sem fotos de depois, você não terá como provar o serviço feito se o cliente reclamar.'}
+              ? m.photograph_the_car_at_pickup_it_proves()
+              : m.optional_without_after_photos_you_cannot_prove()}
         </p>
       )}
       {order.items.map((item) => (
@@ -93,7 +93,7 @@ export function ServicePhotosCard({ order, viewer }: { order: Order; viewer: 'cu
           key={item.id}
           orderId={order.id}
           itemId={item.id}
-          title={order.items.length > 1 ? `${item.vehicle ? `${vehicleDisplayName(item.vehicle)} · ${item.vehicle.plate}` : 'Carro'}` : undefined}
+          title={order.items.length > 1 ? `${item.vehicle ? `${vehicleDisplayName(item.vehicle)} · ${item.vehicle.plate}` : m.car()}` : undefined}
           photos={order.photos.filter((p) => carOf(p) === item.id)}
           stage={stage}
           open={open}
@@ -101,8 +101,7 @@ export function ServicePhotosCard({ order, viewer }: { order: Order; viewer: 'cu
       ))}
       {open && (
         <p className="text-xs text-muted">
-          Até {MAX_STAGE_PHOTOS} fotos {stage === 'before' ? 'de antes' : 'de depois'} por carro (JPG, PNG ou WebP, {MAX_PHOTO_MB} MB
-          cada). Depois de enviadas, as fotos não podem ser trocadas nem apagadas.
+          {m.up_to_photos_per_car_jpg_png({ max: MAX_STAGE_PHOTOS, value: stage === 'before' ? m.from_before() : m.from_after(), max2: MAX_PHOTO_MB })}
         </p>
       )}
     </Card>
@@ -139,8 +138,8 @@ function CarPhotos({
     if (!list) return
     const picked = [...files, ...Array.from(list)]
     const tooBig = picked.find((f) => f.size > MAX_PHOTO_MB * 1024 * 1024)
-    if (tooBig) return setError(`"${tooBig.name}" tem mais de ${MAX_PHOTO_MB} MB.`)
-    if (picked.length > MAX_STAGE_PHOTOS - sent.length) return setError(`Cabem mais ${MAX_STAGE_PHOTOS - sent.length} fotos.`)
+    if (tooBig) return setError(m.has_more_than_mb({ name: tooBig.name, max: MAX_PHOTO_MB }))
+    if (picked.length > MAX_STAGE_PHOTOS - sent.length) return setError(m.there_is_room_for_more_photos({ value: MAX_STAGE_PHOTOS - sent.length }))
     setError(undefined)
     setFiles(picked)
   }
@@ -154,17 +153,17 @@ function CarPhotos({
   return (
     <div className={cx('space-y-3', title && 'border-t border-border pt-4')}>
       {title && <p className="text-sm font-semibold">{title}</p>}
-      <PhotoGroup title="Antes" photos={photos.filter((p) => p.stage === 'before')} />
-      <PhotoGroup title="Depois" photos={photos.filter((p) => p.stage === 'after')} />
+      <PhotoGroup title={m.before()} photos={photos.filter((p) => p.stage === 'before')} />
+      <PhotoGroup title={m.after()} photos={photos.filter((p) => p.stage === 'after')} />
       {canAdd && (
         <>
           <div className="flex flex-wrap gap-2">
             {previews.map((url, i) => (
               <div key={url} className="relative">
-                <img src={url} alt={`Foto ${i + 1} a enviar`} className="size-20 rounded-[8px] border border-border object-cover" />
+                <img src={url} alt={m.photo_to_send({ value: i + 1 })} className="size-20 rounded-[8px] border border-border object-cover" />
                 <button
                   type="button"
-                  aria-label={`Remover foto ${i + 1}`}
+                  aria-label={m.remove_photo({ value: i + 1 })}
                   onClick={() => setFiles(files.filter((_, j) => j !== i))}
                   className="absolute -top-2 -right-2 grid size-6 cursor-pointer place-items-center rounded-full bg-ink text-white"
                 >
@@ -174,8 +173,8 @@ function CarPhotos({
             ))}
             {room > 0 && (
               <>
-                <PhotoPicker capture icon={<Camera className="size-5" />} label="Tirar foto" onPick={pick} />
-                <PhotoPicker icon={<ImagePlus className="size-5" />} label="Galeria" onPick={pick} />
+                <PhotoPicker capture icon={<Camera className="size-5" />} label={m.take_photo()} onPick={pick} />
+                <PhotoPicker icon={<ImagePlus className="size-5" />} label={m.gallery()} onPick={pick} />
               </>
             )}
           </div>
@@ -186,7 +185,7 @@ function CarPhotos({
           )}
           {files.length > 0 && (
             <Button block size="md" loading={add.isPending} onClick={send}>
-              Enviar {files.length} {files.length === 1 ? 'foto' : 'fotos'}
+              {m.send({ count: files.length, value: files.length === 1 ? m.photo() : m.photos() })}
             </Button>
           )}
         </>
@@ -200,7 +199,7 @@ function PhotoGroup({ title, photos }: { title: string; photos: ServicePhoto[] }
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium">
-        {title} <span className="font-normal text-muted">· enviadas em {fmt.dateTime(photos[photos.length - 1]!.createdAt)}</span>
+        {title} <span className="font-normal text-muted">{m.sent_on()} {fmt.dateTime(photos[photos.length - 1]!.createdAt)}</span>
       </p>
       <PhotoStrip photos={photos.map((p) => p.url)} size="lg" />
     </div>
@@ -225,7 +224,7 @@ export function WasherCompletionCard({ order }: { order: Order }) {
     e.preventDefault()
     if (code.length !== CODE_LENGTH) return
     complete.mutate(code, {
-      onSuccess: () => toast('Serviço concluído. O pagamento foi liberado.', 'success'),
+      onSuccess: () => toast(m.service_completed_the_payment_was_released(), 'success'),
       onError: () => setCode(''),
     })
   }
@@ -233,9 +232,9 @@ export function WasherCompletionCard({ order }: { order: Order }) {
   return (
     <Card className="space-y-4">
       <div>
-        <p className="font-semibold">Concluir serviço</p>
+        <p className="font-semibold">{m.complete_service()}</p>
         <p className="mt-1 text-sm text-muted">
-          Peça ao cliente o código de 6 caracteres que aparece no app dele. Sem o código, o pagamento não é liberado.
+          {m.ask_the_customer_for_the_6_character()}
         </p>
       </div>
 
@@ -245,13 +244,13 @@ export function WasherCompletionCard({ order }: { order: Order }) {
         <p className="flex gap-2 rounded-[var(--radius-control)] bg-error/10 px-4 py-3 text-sm text-error">
           <ShieldAlert className="size-5 shrink-0" />
           {pending
-            ? 'O código foi bloqueado depois de muitas tentativas. Aguarde a análise do suporte.'
-            : 'O código foi bloqueado depois de muitas tentativas. Envie fotos do serviço para o suporte analisar.'}
+            ? m.the_code_was_locked_after_too_many()
+            : m.the_code_was_locked_after_too_many_2()}
         </p>
       ) : (
         <form onSubmit={submit} className="space-y-3" noValidate>
           <label htmlFor="completion-code" className="sr-only">
-            Código de conclusão
+            {m.completion_code()}
           </label>
           <input
             id="completion-code"
@@ -277,10 +276,10 @@ export function WasherCompletionCard({ order }: { order: Order }) {
           <p id="completion-code-help" className={cx('text-xs', complete.isError ? 'font-medium text-error' : 'text-muted')}>
             {complete.isError
               ? errorMessage(complete.error)
-              : `${left} ${left === 1 ? 'tentativa restante' : 'tentativas restantes'}.`}
+              : `${left} ${left === 1 ? m.attempt_left() : m.attempts_left()}.`}
           </p>
           <Button type="submit" block disabled={code.length !== CODE_LENGTH} loading={complete.isPending} icon={<Check className="size-5" />}>
-            Concluir serviço
+            {m.complete_service()}
           </Button>
         </form>
       )}
@@ -291,7 +290,7 @@ export function WasherCompletionCard({ order }: { order: Order }) {
           onClick={() => setDisputeOpen(true)}
           className="flex w-full cursor-pointer items-center justify-center gap-2 text-sm font-semibold text-primary hover:underline dark:text-primary-light"
         >
-          <LifeBuoy className="size-4" /> O cliente não quer passar o código
+          <LifeBuoy className="size-4" /> {m.the_customer_wont_give_me_the_code()}
         </button>
       )}
 
@@ -305,15 +304,15 @@ function DisputeStatus({ dispute }: { dispute: CompletionDispute }) {
   return (
     <div className="space-y-2 rounded-[var(--radius-control)] border border-border p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold">Análise do suporte</span>
+        <span className="text-sm font-semibold">{m.support_review()}</span>
         <Badge tone={tone}>{disputeStatusLabel[dispute.status]}</Badge>
       </div>
-      <p className="text-xs text-muted">Enviada em {fmt.dateTime(dispute.createdAt)}</p>
+      <p className="text-xs text-muted">{m.sent_on_2()} {fmt.dateTime(dispute.createdAt)}</p>
       {dispute.status === 'pending' && (
-        <p className="text-sm text-muted">O suporte vai conferir as fotos e liberar o pagamento se estiver tudo certo.</p>
+        <p className="text-sm text-muted">{m.support_will_check_the_photos_and_release()}</p>
       )}
       {dispute.reviewNote && <p className="text-sm">“{dispute.reviewNote}”</p>}
-      {dispute.status === 'rejected' && <p className="text-sm text-muted">Você pode enviar novas fotos ou pedir o código ao cliente.</p>}
+      {dispute.status === 'rejected' && <p className="text-sm text-muted">{m.you_can_send_new_photos_or_ask()}</p>}
       <PhotoStrip photos={dispute.photos} />
     </div>
   )
@@ -326,7 +325,7 @@ export function PhotoStrip({ photos, size = 'sm' }: { photos: string[]; size?: '
         <a key={p} href={`/api/${p}`} target="_blank" rel="noreferrer" className="block">
           <img
             src={mediaUrl(p)}
-            alt={`Foto ${i + 1} do serviço`}
+            alt={m.service_photo({ value: i + 1 })}
             loading="lazy"
             className={cx('rounded-[8px] border border-border object-cover', size === 'lg' ? 'size-28' : 'size-14')}
           />
@@ -348,21 +347,21 @@ function DisputeDialog({ order, open, onClose }: { order: Order; open: boolean; 
     if (!list) return
     const picked = [...files, ...Array.from(list)]
     const tooBig = picked.find((f) => f.size > MAX_PHOTO_MB * 1024 * 1024)
-    if (tooBig) return setError(`"${tooBig.name}" tem mais de ${MAX_PHOTO_MB} MB.`)
-    if (picked.length > MAX_PHOTOS) return setError(`Envie no máximo ${MAX_PHOTOS} fotos.`)
+    if (tooBig) return setError(m.has_more_than_mb({ name: tooBig.name, max: MAX_PHOTO_MB }))
+    if (picked.length > MAX_PHOTOS) return setError(m.send_at_most_photos({ max: MAX_PHOTOS }))
     setError(undefined)
     setFiles(picked)
   }
 
   const submit = () => {
-    if (reason.trim().length < 10) return setError('Descreva o que aconteceu (pelo menos 10 caracteres).')
-    if (files.length === 0) return setError('Adicione pelo menos uma foto do carro pronto.')
+    if (reason.trim().length < 10) return setError(m.describe_what_happened_at_least_10_characters())
+    if (files.length === 0) return setError(m.add_at_least_one_photo_of_the())
     const form = new FormData()
     form.append('reason', reason.trim())
     files.forEach((f) => form.append('photos', f))
     openDispute.mutate(form, {
       onSuccess: () => {
-        toast('Fotos enviadas. O suporte vai analisar.', 'success')
+        toast(m.photos_sent_support_will_review_them(), 'success')
         setReason('')
         setFiles([])
         onClose()
@@ -374,38 +373,38 @@ function DisputeDialog({ order, open, onClose }: { order: Order; open: boolean; 
     <Dialog
       open={open}
       onClose={onClose}
-      title="Solicitar análise do suporte"
-      description="Mostre que o serviço foi feito. O suporte confere as fotos e libera o pagamento se estiver tudo certo."
+      title={m.ask_support_to_review()}
+      description={m.show_that_the_service_was_done_support()}
       footer={
         <>
           <Button variant="outline" size="md" onClick={onClose}>
-            Cancelar
+            {m.cancel()}
           </Button>
           <Button size="md" loading={openDispute.isPending} onClick={submit}>
-            Enviar para análise
+            {m.send_for_review()}
           </Button>
         </>
       }
     >
       <div className="space-y-4">
         <TextArea
-          label="O que aconteceu?"
-          placeholder="Ex.: terminei a lavagem às 15h e o cliente não quis passar o código."
+          label={m.what_happened()}
+          placeholder={m.e_g_i_finished_the_wash_at()}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           maxLength={1000}
         />
         <div>
           <p className="mb-1.5 text-sm font-medium">
-            Fotos do carro pronto <span className="font-normal text-muted">({files.length}/{MAX_PHOTOS})</span>
+            {m.photos_of_the_finished_car()} <span className="font-normal text-muted">({files.length}/{MAX_PHOTOS})</span>
           </p>
           <div className="flex flex-wrap gap-2">
             {previews.map((url, i) => (
               <div key={url} className="relative">
-                <img src={url} alt={`Foto ${i + 1}`} className="size-20 rounded-[8px] border border-border object-cover" />
+                <img src={url} alt={m.photo_2({ value: i + 1 })} className="size-20 rounded-[8px] border border-border object-cover" />
                 <button
                   type="button"
-                  aria-label={`Remover foto ${i + 1}`}
+                  aria-label={m.remove_photo({ value: i + 1 })}
                   onClick={() => setFiles(files.filter((_, j) => j !== i))}
                   className="absolute -top-2 -right-2 grid size-6 cursor-pointer place-items-center rounded-full bg-ink text-white"
                 >
@@ -415,12 +414,12 @@ function DisputeDialog({ order, open, onClose }: { order: Order; open: boolean; 
             ))}
             {files.length < MAX_PHOTOS && (
               <>
-                <PhotoPicker capture icon={<Camera className="size-5" />} label="Tirar foto" onPick={addFiles} />
-                <PhotoPicker icon={<ImagePlus className="size-5" />} label="Galeria" onPick={addFiles} />
+                <PhotoPicker capture icon={<Camera className="size-5" />} label={m.take_photo()} onPick={addFiles} />
+                <PhotoPicker icon={<ImagePlus className="size-5" />} label={m.gallery()} onPick={addFiles} />
               </>
             )}
           </div>
-          <p className="mt-1.5 text-xs text-muted">JPG, PNG ou WebP, até {MAX_PHOTO_MB} MB cada.</p>
+          <p className="mt-1.5 text-xs text-muted">{m.jpg_png_or_webp_up_to_mb({ max: MAX_PHOTO_MB })}</p>
         </div>
         {(error || openDispute.isError) && (
           <p role="alert" className="rounded-[var(--radius-control)] bg-error/10 px-4 py-3 text-sm text-error">

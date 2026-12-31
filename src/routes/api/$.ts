@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { backendFetch, clearSession, currentRefreshToken, storeSession } from '~/server/backend'
+import { m } from '~/paraglide/messages'
 
 // BFF proxy: the browser calls /api/<path> and this handler forwards it to the
 // Go API at API_URL/<path>, adding the Bearer token from the httpOnly cookie.
@@ -21,7 +22,7 @@ async function proxy(request: Request, splat: string) {
   const contentType = request.headers.get('content-type')
 
   if (BLOCKED_ROUTES.has(path)) {
-    return json({ error: { code: 'not_found', message: 'rota não encontrada' } }, 404)
+    return json({ error: { code: 'not_found', message: m.route_not_found() } }, 404)
   }
 
   if (path === 'auth/logout') {
@@ -48,7 +49,7 @@ async function proxy(request: Request, splat: string) {
     })
   } catch {
     return json(
-      { error: { code: 'bad_gateway', message: 'Não foi possível conectar ao servidor.' } },
+      { error: { code: 'bad_gateway', message: m.could_not_connect_to_the_server() } },
       502,
     )
   }

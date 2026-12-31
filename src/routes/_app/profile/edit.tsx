@@ -7,9 +7,10 @@ import { Avatar, Button, PageHeader, TextField } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { masks, validate, validators } from '~/lib/format'
 import { useProfilePhoto, useUpdateProfile } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/profile/edit')({
-  head: () => ({ meta: [{ title: 'Editar perfil · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.edit_profile_wash_home() }] }),
   component: ProfileEditPage,
 })
 
@@ -43,7 +44,7 @@ function ProfileEditPage() {
       },
       {
         onSuccess: () => {
-          toast('Perfil atualizado', 'success')
+          toast(m.profile_updated(), 'success')
           navigate({ to: '/profile' })
         },
       },
@@ -52,15 +53,15 @@ function ProfileEditPage() {
 
   return (
     <div className="max-w-xl">
-      <PageHeader title="Editar perfil" back="/profile" />
+      <PageHeader title={m.edit_profile()} back="/profile" />
       <div className="mb-8 flex justify-center">
         <PhotoPicker name={values.name || user.name} photoUrl={user.photoUrl} />
       </div>
       <form onSubmit={submit} className="space-y-4" noValidate>
-        <TextField label="Nome" icon={<User />} value={values.name} onChange={set('name')} error={errors.name} />
-        <TextField label="E-mail" icon={<Mail />} value={user.email} disabled hint="O e-mail não pode ser alterado." />
+        <TextField label={m.name()} icon={<User />} value={values.name} onChange={set('name')} error={errors.name} />
+        <TextField label="E-mail" icon={<Mail />} value={user.email} disabled hint={m.the_e_mail_cannot_be_changed()} />
         <TextField
-          label="Telefone"
+          label={m.phone_2()}
           type="tel"
           icon={<Phone />}
           value={values.phone}
@@ -69,7 +70,7 @@ function ProfileEditPage() {
         />
         {update.isError && <p className="text-sm text-error">{errorMessage(update.error)}</p>}
         <Button type="submit" block loading={update.isPending}>
-          Salvar
+          {m.save()}
         </Button>
       </form>
     </div>
@@ -101,7 +102,7 @@ function PhotoPicker({ name, photoUrl }: { name: string; photoUrl?: string }) {
         setCurrent(user.photoUrl)
         // The layout reads the user from the route context: refresh it.
         router.invalidate()
-        toast(file ? 'Foto atualizada' : 'Foto removida', 'success')
+        toast(file ? m.photo_updated() : m.photo_removed(), 'success')
       },
       onSettled: () => setPreview(undefined),
     })
@@ -111,7 +112,7 @@ function PhotoPicker({ name, photoUrl }: { name: string; photoUrl?: string }) {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
-    if (!PHOTO_TYPES.includes(file.type)) return toast('Escolha uma foto JPG, PNG ou WebP', 'error')
+    if (!PHOTO_TYPES.includes(file.type)) return toast(m.choose_a_jpg_png_or_webp_photo(), 'error')
     // No size check here: the cropped 512 px JPEG is what gets uploaded.
     setCropping(URL.createObjectURL(file))
   }
@@ -127,7 +128,7 @@ function PhotoPicker({ name, photoUrl }: { name: string; photoUrl?: string }) {
         <Avatar name={name} photoUrl={preview ?? current} size={96} />
         {photo.isPending && (
           <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white">
-            <LoaderCircle className="size-6 animate-spin" aria-label="Salvando foto" />
+            <LoaderCircle className="size-6 animate-spin" aria-label={m.saving_photo()} />
           </span>
         )}
         <button
@@ -135,7 +136,7 @@ function PhotoPicker({ name, photoUrl }: { name: string; photoUrl?: string }) {
           onClick={() => input.current?.click()}
           disabled={photo.isPending}
           className="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full border-2 border-bg bg-primary text-white shadow-sm transition hover:bg-primary-dark focus-visible:ring-3 focus-visible:ring-primary/40 focus-visible:outline-none disabled:opacity-60"
-          aria-label={current ? 'Trocar foto' : 'Adicionar foto'}
+          aria-label={current ? m.change_photo() : m.add_photo()}
         >
           <Camera className="size-4" />
         </button>
@@ -148,7 +149,7 @@ function PhotoPicker({ name, photoUrl }: { name: string; photoUrl?: string }) {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-error"
         >
           <Trash2 className="size-3.5" />
-          Remover foto
+          {m.remove_photo_2()}
         </button>
       )}
       {photo.isError && <p className="text-sm text-error">{errorMessage(photo.error)}</p>}

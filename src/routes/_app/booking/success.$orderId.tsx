@@ -10,9 +10,10 @@ import { fmt } from '~/lib/format'
 import { itemServiceLabel, paymentMethodLabel, shortAddress, vehicleDisplayName } from '~/lib/models'
 import { orderQuery } from '~/lib/queries'
 import { useFeature } from '~/lib/features'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/booking/success/$orderId')({
-  head: () => ({ meta: [{ title: 'Pedido confirmado · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.order_confirmed_wash_home() }] }),
   component: BookingSuccessPage,
 })
 
@@ -30,15 +31,15 @@ function BookingSuccessPage() {
       <div className="animate-pop mx-auto grid size-20 place-items-center rounded-full bg-success text-white ring-8 ring-success/15">
         <Check className="size-10" strokeWidth={3} />
       </div>
-      <h1 className="font-display mt-8 text-3xl font-extrabold">Pedido confirmado</h1>
-      <p className="mt-2 text-muted">Estamos procurando um Washer perto de você. Você será avisado quando ele aceitar.</p>
+      <h1 className="font-display mt-8 text-3xl font-extrabold">{m.order_confirmed()}</h1>
+      <p className="mt-2 text-muted">{m.we_are_looking_for_a_washer_near()}</p>
       <div className="mt-3 flex justify-center">
         <ResponseDeadline order={o} viewer="customer" />
       </div>
 
       <Card className="mt-8 space-y-3 text-left">
         <div className="flex items-center justify-between text-sm">
-          <span className="text-muted">Pedido</span>
+          <span className="text-muted">{m.order()}</span>
           <span className="font-semibold">{fmt.shortId(o.id)}</span>
         </div>
         {o.items.map((item) => (
@@ -48,7 +49,7 @@ function BookingSuccessPage() {
             text={`${item.vehicle ? `${vehicleDisplayName(item.vehicle)} · ` : ''}${itemServiceLabel(item)}`}
           />
         ))}
-        <Row icon={<Calendar />} text={o.kind === 'on_demand' ? 'Agora (lavagem imediata)' : fmt.dateTime(o.scheduledAt)} />
+        <Row icon={<Calendar />} text={o.kind === 'on_demand' ? m.now_immediate_wash() : fmt.dateTime(o.scheduledAt)} />
         <Row icon={<MapPin />} text={o.address ? shortAddress(o.address) : '-'} />
         <div className="flex items-center justify-between border-t border-border pt-3">
           <span className="text-sm text-muted">{paymentMethodLabel[o.paymentMethod]}</span>
@@ -65,16 +66,16 @@ function BookingSuccessPage() {
       <div className="mt-8 space-y-2">
         {trackingOn ? (
           <Link to="/tracking/$orderId" params={{ orderId: o.id }} className="block">
-            <Button block>Acompanhar pedido</Button>
+            <Button block>{m.track_order()}</Button>
           </Link>
         ) : (
           <Link to="/orders/$orderId" params={{ orderId: o.id }} className="block">
-            <Button block>Ver pedido</Button>
+            <Button block>{m.view_order()}</Button>
           </Link>
         )}
         <Link to="/home" className="block">
           <Button block variant="outline">
-            Voltar ao início
+            {m.back_to_start()}
           </Button>
         </Link>
       </div>

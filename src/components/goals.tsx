@@ -4,12 +4,14 @@ import { fmt } from '~/lib/format'
 import type { GoalLevel, GoalMetric, ProviderGoal } from '~/lib/models'
 import { providerGoalsQuery } from '~/lib/queries'
 import { LinkCard, Skeleton } from './ui'
+import { decimal } from '~/lib/i18n'
+import { m } from '~/paraglide/messages'
 
 /** A goal amount: washes or cents, by metric. */
 export const goalValue = (metric: GoalMetric, n: number) =>
-  metric === 'earnings' ? fmt.currency(n / 100) : `${n} ${n === 1 ? 'lavagem' : 'lavagens'}`
+  metric === 'earnings' ? fmt.currency(n / 100) : `${n} ${n === 1 ? m.wash() : m.washes()}`
 
-const reais = (cents: number) => Math.floor(cents / 100).toLocaleString('pt-BR')
+const reais = (cents: number) => decimal.format(Math.floor(cents / 100))
 
 /** "23/50" for washes, "R$ 1.200/2.000" (no cents, to fit a card) for earnings. */
 export const goalFraction = (metric: GoalMetric, progress: number, target: number) =>
@@ -40,19 +42,18 @@ export function GoalsCard() {
         <Trophy className="size-5" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm text-muted">Meta mais próxima</p>
+        <p className="text-sm text-muted">{m.closest_goal()}</p>
         {closest ? (
           <>
             <p className="font-semibold">
-              {closest.goal.title} · nível {closest.next.level}
+              {m.level({ title: closest.goal.title, level: closest.next.level })}
             </p>
             <p className="text-sm text-muted">
-              {goalFraction(closest.goal.metric, closest.goal.progress, closest.next.target)} · bônus de{' '}
-              {fmt.currency(closest.next.bonusCents / 100)}
+              {m.bonus({ target: goalFraction(closest.goal.metric, closest.goal.progress, closest.next.target), bonusCents: fmt.currency(closest.next.bonusCents / 100) })}
             </p>
           </>
         ) : (
-          <p className="font-semibold">Ver metas e bônus</p>
+          <p className="font-semibold">{m.see_goals_and_bonuses()}</p>
         )}
       </div>
       <ChevronRight className="size-5 shrink-0 text-muted" />

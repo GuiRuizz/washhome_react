@@ -52,3 +52,7 @@ next-env.d.ts
 /.tanstack
 /.nitro
 /dist
+
+# paraglide (generated from messages/)
+/src/paraglide
+/project.inlang/cache

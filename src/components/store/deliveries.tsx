@@ -17,14 +17,15 @@ import {
 import { Badge, Card, EmptyState, ErrorState, LoadingState, PageHeader, Skeleton, cx } from '../ui'
 import { FulfillmentSteps, ItemList, ShippingAddressCard } from './orders'
 import { FulfillmentControl, Pager, TableCard, Tabs, td, th } from './panel'
+import { m } from '~/paraglide/messages'
 
 const TABS: Array<{ id: '' | FulfillmentStatus; label: string }> = [
-  { id: '', label: 'Todos' },
-  { id: 'pending', label: 'A separar' },
-  { id: 'processing', label: 'Em separação' },
-  { id: 'shipped', label: 'Enviados' },
-  { id: 'delivered', label: 'Entregues' },
-  { id: 'cancelled', label: 'Cancelados' },
+  { id: '', get label() { return m.all() } },
+  { id: 'pending', get label() { return m.to_pack() } },
+  { id: 'processing', get label() { return m.being_packed() } },
+  { id: 'shipped', get label() { return m.shipped() } },
+  { id: 'delivered', get label() { return m.delivered() } },
+  { id: 'cancelled', get label() { return m.cancelled() } },
 ]
 
 export function DeliveriesList({ base }: { base: PanelBase }) {
@@ -35,23 +36,23 @@ export function DeliveriesList({ base }: { base: PanelBase }) {
 
   return (
     <div className="space-y-4">
-      <Tabs label="Situação" options={TABS} value={status} onChange={setStatus} />
+      <Tabs label={m.status()} options={TABS} value={status} onChange={setStatus} />
       {list.isPending ? (
         <Skeleton className="h-72" />
       ) : list.isError ? (
         <ErrorState message={errorMessage(list.error)} onRetry={() => list.refetch()} />
       ) : list.data.data.length === 0 ? (
-        <EmptyState icon={<Truck />} title="Nenhum pedido aqui" message="Pedidos aparecem depois que o comprador paga." />
+        <EmptyState icon={<Truck />} title={m.no_orders_here()} message={m.orders_appear_after_the_buyer_pays()} />
       ) : (
         <>
           <TableCard>
             <thead>
               <tr className="border-b border-border">
-                <th className={th}>Pedido</th>
-                <th className={th}>Comprador</th>
-                <th className={cx(th, 'text-right')}>Itens</th>
-                <th className={cx(th, 'text-right')}>Você recebe</th>
-                <th className={th}>Situação</th>
+                <th className={th}>{m.order()}</th>
+                <th className={th}>{m.buyer()}</th>
+                <th className={cx(th, 'text-right')}>{m.items_2()}</th>
+                <th className={cx(th, 'text-right')}>{m.you_receive()}</th>
+                <th className={th}>{m.status()}</th>
               </tr>
             </thead>
             <tbody className={cx(list.isPlaceholderData && 'opacity-60')}>
@@ -88,7 +89,7 @@ export function DeliveryDetail({ base, id }: { base: PanelBase; id: string }) {
   if (q.isError) {
     return (
       <div>
-        <PageHeader title="Pedido" back={back} />
+        <PageHeader title={m.order()} back={back} />
         <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />
       </div>
     )
@@ -98,24 +99,24 @@ export function DeliveryDetail({ base, id }: { base: PanelBase; id: string }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={`Pedido ${so.storeOrderId}`} subtitle={order?.paidAt ? `Pago em ${fmt.dateTime(order.paidAt)}` : undefined} back={back} />
+      <PageHeader title={m.order_2({ storeOrderId: so.storeOrderId })} subtitle={order?.paidAt ? m.paid_on({ paidAt: fmt.dateTime(order.paidAt) }) : undefined} back={back} />
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="space-y-4">
           <Card className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-bold">Entrega</h2>
+              <h2 className="font-bold">{m.delivery()}</h2>
               <Badge tone={fulfillmentTone[so.status]}>{fulfillmentLabel[so.status]}</Badge>
             </div>
             <FulfillmentSteps status={so.status} />
             {so.trackingCode && (
               <p className="text-sm">
-                Rastreio: <span className="font-semibold select-all">{so.trackingCode}</span>
+                {m.tracking()} <span className="font-semibold select-all">{so.trackingCode}</span>
               </p>
             )}
             <FulfillmentControl base={base} sellerOrder={so} />
           </Card>
           <Card>
-            <h2 className="mb-3 font-bold">Itens</h2>
+            <h2 className="mb-3 font-bold">{m.items_2()}</h2>
             <ItemList items={so.items} />
           </Card>
         </div>
@@ -123,15 +124,15 @@ export function DeliveryDetail({ base, id }: { base: PanelBase; id: string }) {
           <Card>
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between">
-                <dt className="text-muted">Vendas</dt>
+                <dt className="text-muted">{m.sales()}</dt>
                 <dd className="tabular-nums">{money(so.subtotalCents)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-muted">Comissão Wash Home</dt>
+                <dt className="text-muted">{m.wash_home_commission()}</dt>
                 <dd className="tabular-nums">-{money(so.commissionCents)}</dd>
               </div>
               <div className="flex justify-between border-t border-border pt-2 text-base font-bold">
-                <dt>Você recebe</dt>
+                <dt>{m.you_receive()}</dt>
                 <dd className="tabular-nums">{money(so.sellerAmountCents)}</dd>
               </div>
             </dl>

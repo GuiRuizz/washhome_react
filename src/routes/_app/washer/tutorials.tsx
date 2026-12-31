@@ -3,9 +3,10 @@ import { PlayCircle } from 'lucide-react'
 import { useState } from 'react'
 import { TutorialDialog, TutorialList } from '~/components/tutorial'
 import { Button, PageHeader } from '~/components/ui'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/washer/tutorials')({
-  head: () => ({ meta: [{ title: 'Tutoriais · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.tutorials_wash_home() }] }),
   component: TutorialsPage,
 })
 
@@ -14,11 +15,11 @@ function TutorialsPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Tutoriais"
-        subtitle="Como usar o Wash Home do primeiro serviço ao saque."
+        title={m.tutorials()}
+        subtitle={m.how_to_use_wash_home_from_the()}
         action={
           <Button variant="secondary" size="sm" icon={<PlayCircle className="size-4" />} onClick={() => setTips(true)}>
-            Ver as dicas
+            {m.see_the_tips()}
           </Button>
         }
       />

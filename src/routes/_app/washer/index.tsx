@@ -18,9 +18,11 @@ import {
   washerProfileQuery,
 } from '~/lib/queries'
 import { closestGoal, goalFraction } from '~/components/goals'
+import { savedText } from '~/lib/i18n'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/washer/')({
-  head: () => ({ meta: [{ title: 'Área do Washer · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.washer_area_wash_home() }] }),
   component: WasherHomePage,
 })
 
@@ -47,15 +49,15 @@ function WasherHomePage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title={`Olá, ${user.name.split(' ')[0]}`}
-        subtitle="Área do Washer"
+        title={m.hi_2({ value: user.name.split(' ')[0] })}
+        subtitle={m.washer_area()}
         action={
           profile.data && (
             <label className="flex items-center gap-3 rounded-[var(--radius-control)] border border-border bg-surface px-3 py-2 text-sm font-medium">
-              {isAvailable ? 'Disponível' : 'Indisponível'}
+              {isAvailable ? m.available() : m.unavailable()}
               <Switch
                 checked={isAvailable}
-                label="Disponível para novos serviços"
+                label={m.available_for_new_services()}
                 onChange={(next) =>
                   setAvailability.mutate(next, { onError: (e) => toast(errorMessage(e), 'error') })
                 }
@@ -68,7 +70,7 @@ function WasherHomePage() {
       {profile.data && (
         <p className="-mt-4 flex items-center gap-1.5 text-sm text-muted">
           <Star className="size-4 fill-warning text-warning" />
-          {profile.data.rating.toFixed(1)} · {profile.data.ratingCount} avaliações
+          {profile.data.rating.toFixed(1)} · {profile.data.ratingCount} {m.reviews()}
         </p>
       )}
 
@@ -79,17 +81,17 @@ function WasherHomePage() {
           <p className="col-span-full text-sm text-error">{errorMessage(earnings.error)}</p>
         ) : (
           <>
-            <Stat label="Ganho total" value={fmt.currency(earnings.data.totalEarned)} />
+            <Stat label={m.total_earned()} value={fmt.currency(earnings.data.totalEarned)} />
             <Link to="/washer/wallet" className="block rounded-[var(--radius-card)] hover:opacity-90">
               <Stat
-                label="Na carteira · ver"
+                label={m.in_the_wallet_view()}
                 value={wallet.data ? fmt.currency(wallet.data.balanceCents / 100) : '—'}
               />
             </Link>
-            <Stat label="Serviços concluídos" value={String(earnings.data.completedOrders)} />
+            <Stat label={m.completed_services()} value={String(earnings.data.completedOrders)} />
             <Link to="/washer/goals" className="block rounded-[var(--radius-card)] hover:opacity-90">
               <Stat
-                label={closest ? `${closest.goal.title} · ver` : 'Metas · ver'}
+                label={closest ? m.view({ title: closest.goal.title }) : m.goals_view()}
                 value={closest ? goalFraction(closest.goal.metric, closest.goal.progress, closest.next.target) : '—'}
               />
             </Link>
@@ -98,14 +100,14 @@ function WasherHomePage() {
       </section>
 
       <section className="space-y-3">
-        <SectionHeader title="Em andamento" />
+        <SectionHeader title={m.in_progress()} />
         {jobs.isPending ? (
           <Skeleton className="h-28" />
         ) : jobs.isError ? (
           <ErrorState message={errorMessage(jobs.error)} onRetry={() => jobs.refetch()} />
         ) : active.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-border p-6 text-center text-sm text-muted">
-            Nenhum serviço em andamento. Aceite um serviço disponível abaixo.
+            {m.no_service_in_progress_accept_an_available()}
           </p>
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
@@ -118,7 +120,7 @@ function WasherHomePage() {
               >
                 <JobSummary order={order} />
                 <span className="mt-3 flex items-center gap-1 text-sm font-semibold text-primary dark:text-primary-light">
-                  Abrir serviço <ChevronRight className="size-4" />
+                  {m.open_service()} <ChevronRight className="size-4" />
                 </span>
               </Link>
             ))}
@@ -127,10 +129,10 @@ function WasherHomePage() {
       </section>
 
       <section className="space-y-3">
-        <SectionHeader title="Serviços disponíveis" />
+        <SectionHeader title={m.available_services()} />
         {!isAvailable && profile.data && (
           <p className="rounded-[var(--radius-control)] bg-warning/15 px-4 py-3 text-sm text-warning">
-            Você está indisponível. Ative a disponibilidade para aceitar serviços.
+            {m.you_are_unavailable_turn_on_your_availability()}
           </p>
         )}
         {available.isPending ? (
@@ -138,7 +140,7 @@ function WasherHomePage() {
         ) : available.isError ? (
           <ErrorState message={errorMessage(available.error)} onRetry={() => available.refetch()} />
         ) : available.data.length === 0 ? (
-          <EmptyState icon={<Clock />} title="Nenhum serviço disponível agora" message="Novos pedidos aparecem aqui automaticamente." />
+          <EmptyState icon={<Clock />} title={m.no_services_available_now()} message={m.new_orders_appear_here_automatically()} />
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {available.data.map((order) => (
@@ -152,12 +154,12 @@ function WasherHomePage() {
                   loading={accept.isPending && accept.variables === order.id}
                   onClick={() =>
                     accept.mutate(order.id, {
-                      onSuccess: () => toast('Serviço aceito!', 'success'),
+                      onSuccess: () => toast(m.service_accepted(), 'success'),
                       onError: (e) => toast(errorMessage(e), 'error'),
                     })
                   }
                 >
-                  Aceitar · {fmt.currency(order.earnings ?? 0)}
+                  {m.accept()} {fmt.currency(order.earnings ?? 0)}
                 </Button>
               </div>
             ))}
@@ -167,7 +169,7 @@ function WasherHomePage() {
 
       {history.length > 0 && (
         <section className="space-y-3">
-          <SectionHeader title="Últimos serviços" />
+          <SectionHeader title={m.latest_services()} />
           <ul className="divide-y divide-border overflow-hidden shadow-card rounded-[var(--radius-card)] border border-border bg-surface">
             {history.map((order) => (
               <li key={order.id}>
@@ -217,12 +219,12 @@ function JobSummary({ order }: { order: Order }) {
       )}
       <ul className="mt-3 space-y-1.5 text-sm text-muted">
         <li className="flex items-center gap-2">
-          <Clock className="size-4 shrink-0" /> {order.kind === 'on_demand' ? 'Agora' : fmt.dateTime(order.scheduledAt)}
+          <Clock className="size-4 shrink-0" /> {order.kind === 'on_demand' ? m.now_2() : fmt.dateTime(order.scheduledAt)}
         </li>
         {order.items.length <= 1 && (
           <li className="flex items-center gap-2">
             <Car className="size-4 shrink-0" />
-            {order.vehicle ? `${vehicleDisplayName(order.vehicle)} · ${order.vehicle.color}` : '—'}
+            {order.vehicle ? `${vehicleDisplayName(order.vehicle)} · ${savedText(order.vehicle.color)}` : '—'}
           </li>
         )}
         <li className="flex items-center gap-2">

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { cx } from './ui'
+import { m } from '~/paraglide/messages'
 
 export interface Bar {
   key: string
@@ -109,11 +110,11 @@ export function BarChart({
       </div>
 
       <details className="mt-4 text-sm">
-        <summary className="cursor-pointer font-medium text-primary dark:text-primary-light">Ver tabela</summary>
+        <summary className="cursor-pointer font-medium text-primary dark:text-primary-light">{m.view_table()}</summary>
         <table className="mt-3 w-full">
           <thead>
             <tr className="text-left text-muted">
-              <th className="py-1 font-medium">Período</th>
+              <th className="py-1 font-medium">{m.period()}</th>
               <th className="py-1 text-right font-medium">{title}</th>
             </tr>
           </thead>

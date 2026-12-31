@@ -61,10 +61,19 @@ import {
   vehiclesQuery,
 } from '~/lib/queries'
 import { useFeature } from '~/lib/features'
+import { m } from '~/paraglide/messages'
 
-const STEPS = ['Veículos', 'Serviços', 'Endereço', 'Data e horário', 'Resumo'] as const
+const STEPS = ['vehicles', 'services', 'address', 'time', 'summary'] as const
 /** Detail adds the shop, chosen among those free at the pickup time. */
-const DETAIL_STEPS = ['Veículos', 'Serviços', 'Endereço', 'Data e horário', 'Loja', 'Resumo'] as const
+const DETAIL_STEPS = ['vehicles', 'services', 'address', 'time', 'shop', 'summary'] as const
+const stepLabel: Record<(typeof DETAIL_STEPS)[number], string> = {
+  get vehicles() { return m.vehicles() },
+  get services() { return m.services() },
+  get address() { return m.address() },
+  get time() { return m.date_and_time() },
+  get shop() { return m.shop() },
+  get summary() { return m.summary() },
+}
 /** Earliest detail pickup: the shop needs time to quote and the customer to approve. */
 const DETAIL_LEAD_MS = 2 * 60 * 60 * 1000
 const DAYS_AHEAD = 14
@@ -78,7 +87,7 @@ export const Route = createFileRoute('/_app/booking/')({
     /** Order id to repeat (pre-fills vehicle, service, add-ons and address). */
     repeat: z.string().optional(),
   }),
-  head: () => ({ meta: [{ title: 'Solicitar lavagem · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.request_a_wash_wash_home() }] }),
   component: BookingPage,
 })
 
@@ -171,7 +180,7 @@ function BookingPage() {
     [cars, vehicles.data, catalog.data],
   )
   const isDetail = detail && detailOn
-  const steps: readonly string[] = isDetail ? DETAIL_STEPS : STEPS
+  const steps: readonly (typeof DETAIL_STEPS)[number][] = isDetail ? DETAIL_STEPS : STEPS
   const current = steps[step]
   const last = step === steps.length - 1
   const priced = lines.length > 0 && lines.every((l) => l.price !== undefined)
@@ -194,15 +203,15 @@ function BookingPage() {
     setCars((list) => list.map((c) => (c === activeLine?.car ? { ...c, ...change } : c)))
 
   const onDemand = slot === NOW
-  const when = onDemand ? 'Agora (lavagem imediata)' : slot ? fmt.dateTime(slot) : undefined
+  const when = onDemand ? m.now_immediate_wash() : slot ? fmt.dateTime(slot) : undefined
 
   const canContinue = {
-    Veículos: cars.length > 0,
-    Serviços: isDetail ? cars.length > 0 : priced,
-    Endereço: Boolean(address),
-    'Data e horário': Boolean(slot),
-    Loja: Boolean(shop),
-    Resumo: !isDetail || picked.length > 0,
+    vehicles: cars.length > 0,
+    services: isDetail ? cars.length > 0 : priced,
+    address: Boolean(address),
+    time: Boolean(slot),
+    shop: Boolean(shop),
+    summary: !isDetail || picked.length > 0,
   }[current!]!
   const pickDetail = (on: boolean) => {
     setDetail(on)
@@ -218,10 +227,10 @@ function BookingPage() {
       const result = await validateCoupon(code)
       if (result.valid) {
         setCoupon({ code, rate: result.rate })
-        setCouponMessage({ text: 'Cupom aplicado com sucesso!', ok: true })
+        setCouponMessage({ text: m.coupon_applied(), ok: true })
       } else {
         setCoupon(undefined)
-        setCouponMessage({ text: result.message || 'Cupom inválido', ok: false })
+        setCouponMessage({ text: result.message || m.invalid_coupon(), ok: false })
       }
     } catch (e) {
       setCouponMessage({ text: errorMessage(e), ok: false })
@@ -274,7 +283,7 @@ function BookingPage() {
   if (vehicles.isPending || addresses.isPending || catalog.isPending) {
     return (
       <div>
-        <PageHeader title="Solicitar lavagem" back="/home" />
+        <PageHeader title={m.request_a_wash()} back="/home" />
         <LoadingState />
       </div>
     )
@@ -283,7 +292,7 @@ function BookingPage() {
     const error = vehicles.error ?? addresses.error ?? catalog.error
     return (
       <div>
-        <PageHeader title="Solicitar lavagem" back="/home" />
+        <PageHeader title={m.request_a_wash()} back="/home" />
         <ErrorState
           message={errorMessage(error)}
           onRetry={() => {
@@ -298,26 +307,26 @@ function BookingPage() {
 
   return (
     <div className="pb-24 lg:pb-0">
-      <PageHeader title="Solicitar lavagem" back="/home" />
+      <PageHeader title={m.request_a_wash()} back="/home" />
       <div className="mb-8">
-        <Stepper current={step} labels={[...steps]} />
+        <Stepper current={step} labels={steps.map((s) => stepLabel[s])} />
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
         <section key={step} className="animate-rise min-w-0">
-          {current === 'Veículos' && (
-            <StepSection title="Quais carros vamos lavar?">
+          {current === 'vehicles' && (
+            <StepSection title={m.which_cars_should_we_wash()}>
               <p className="-mt-2 mb-4 text-sm text-muted">
-                Escolha até {MAX_ORDER_ITEMS} carros. Cada um pode ter um serviço diferente.
+                {m.choose_up_to_cars_each_one_can({ max: MAX_ORDER_ITEMS })}
               </p>
               {vehicles.data.length === 0 ? (
                 <EmptyState
                   icon={<Car />}
-                  title="Nenhum veículo cadastrado"
-                  message="Cadastre seu carro para continuar."
+                  title={m.no_vehicle_registered()}
+                  message={m.register_your_car_to_continue()}
                   action={
                     <Link to="/vehicles/new" search={{ returnTo: '/booking' }}>
-                      <Button size="md" icon={<Plus className="size-4" />}>Cadastrar veículo</Button>
+                      <Button size="md" icon={<Plus className="size-4" />}>{m.register_vehicle()}</Button>
                     </Link>
                   }
                 />
@@ -339,14 +348,14 @@ function BookingPage() {
                       </div>
                     </OptionCard>
                   ))}
-                  <AddLink to="/vehicles/new" label="Adicionar veículo" />
+                  <AddLink to="/vehicles/new" label={m.add_vehicle()} />
                 </div>
               )}
             </StepSection>
           )}
 
-          {current === 'Serviços' && (
-            <StepSection title={cars.length > 1 ? 'Escolha o serviço de cada carro' : 'Escolha o serviço'}>
+          {current === 'services' && (
+            <StepSection title={cars.length > 1 ? m.choose_the_service_for_each_car() : m.choose_the_service()}>
               {lines.length > 1 && (
                 <div className="mb-5 flex flex-wrap gap-2">
                   {lines.map((l, i) => (
@@ -360,12 +369,12 @@ function BookingPage() {
                         l === activeLine ? 'border-primary bg-primary/10' : 'border-border bg-surface hover:border-primary/50',
                       )}
                     >
-                      <span className="block font-semibold">{l.vehicle ? vehicleDisplayName(l.vehicle) : 'Carro'}</span>
+                      <span className="block font-semibold">{l.vehicle ? vehicleDisplayName(l.vehicle) : m.car()}</span>
                       <span className={cx('block', l.price === undefined && !isDetail ? 'text-warning' : 'text-muted')}>
                         {isDetail
-                          ? 'Detail · orçamento'
+                          ? m.detail_quote()
                           : l.price === undefined
-                            ? 'Escolha o serviço'
+                            ? m.choose_the_service()
                             : `${l.service?.name} · ${fmt.currency(l.price)}`}
                       </span>
                     </button>
@@ -394,16 +403,15 @@ function BookingPage() {
                   <OptionCard selected={isDetail} onClick={() => pickDetail(true)}>
                     <Sparkles className="size-5 shrink-0 text-primary" />
                     <div className="min-w-0">
-                      <p className="font-semibold">Detail com orçamento</p>
+                      <p className="font-semibold">{m.detail_with_a_quote()}</p>
                       <p className="text-sm text-muted">
-                        Uma loja especializada busca o carro, faz o detalhamento e devolve. Um orçamento só para todos os
-                        carros.
+                        {m.a_specialized_shop_picks_up_the_car()}
                       </p>
                     </div>
                   </OptionCard>
                 </div>
               )}
-              <h3 className="mt-8 mb-3 font-semibold">Adicionais</h3>
+              <h3 className="mt-8 mb-3 font-semibold">{m.add_ons_2()}</h3>
               <div className="grid gap-2 sm:grid-cols-2">
                 {catalog.data.addOns.filter((a) => fitsVehicle(a, activeLine?.vehicle?.type)).map((a) => {
                   const Icon = iconFor(a.icon)
@@ -418,7 +426,7 @@ function BookingPage() {
                       <Icon className="size-5 text-primary" />
                       <span className="flex-1 font-medium">{a.name}</span>
                       <span className="text-sm font-semibold">
-                        {isDetail ? 'no orçamento' : `+ ${fmt.currency(a.price)}`}
+                        {isDetail ? m.in_the_quote() : `+ ${fmt.currency(a.price)}`}
                       </span>
                     </OptionCard>
                   )
@@ -427,16 +435,16 @@ function BookingPage() {
             </StepSection>
           )}
 
-          {current === 'Endereço' && (
-            <StepSection title={isDetail ? 'Onde a loja busca e devolve o carro?' : 'Onde será a lavagem?'}>
+          {current === 'address' && (
+            <StepSection title={isDetail ? m.where_does_the_shop_pick_up_and() : m.where_will_the_wash_be()}>
               {addresses.data.length === 0 ? (
                 <EmptyState
                   icon={<MapPin />}
-                  title="Nenhum endereço cadastrado"
-                  message="Cadastre onde quer a lavagem para continuar."
+                  title={m.no_address_registered()}
+                  message={m.register_where_you_want_the_wash_to()}
                   action={
                     <Link to="/addresses/new" search={{ returnTo: '/booking' }}>
-                      <Button size="md" icon={<Plus className="size-4" />}>Cadastrar endereço</Button>
+                      <Button size="md" icon={<Plus className="size-4" />}>{m.register_address()}</Button>
                     </Link>
                   }
                 />
@@ -451,14 +459,14 @@ function BookingPage() {
                       </div>
                     </OptionCard>
                   ))}
-                  <AddLink to="/addresses/new" label="Adicionar endereço" />
+                  <AddLink to="/addresses/new" label={m.add_address()} />
                 </div>
               )}
             </StepSection>
           )}
 
-          {current === 'Data e horário' && (
-            <StepSection title={isDetail ? 'Quando a loja busca o carro?' : 'Quando?'}>
+          {current === 'time' && (
+            <StepSection title={isDetail ? m.when_does_the_shop_pick_up_the() : m.when()}>
               <DateTimeStep
                 detail={isDetail}
                 date={date}
@@ -472,34 +480,34 @@ function BookingPage() {
             </StepSection>
           )}
 
-          {current === 'Loja' && slot && (
-            <StepSection title="Escolha a loja">
+          {current === 'shop' && slot && (
+            <StepSection title={m.choose_the_shop()}>
               <ShopStep addressId={address?.id} pickupAt={slot} selected={shop} onSelect={(s) => s.id !== shop?.id && pickShop(s)} />
             </StepSection>
           )}
 
-          {current === 'Resumo' && (
-            <StepSection title="Revise seu pedido">
+          {current === 'summary' && (
+            <StepSection title={m.review_your_order()}>
               <Card className="space-y-3">
                 {lines.map((l) => (
                   <SummaryRow
                     key={l.car.vehicleId}
                     icon={<Car />}
-                    label={l.vehicle ? `${vehicleDisplayName(l.vehicle)} · ${l.vehicle.plate}` : 'Carro'}
+                    label={l.vehicle ? `${vehicleDisplayName(l.vehicle)} · ${l.vehicle.plate}` : m.car()}
                     value={
-                      [isDetail ? 'Detail' : l.service?.name, ...l.addOns.map((a) => a.name)].filter(Boolean).join(' + ') ||
+                      [isDetail ? m.detail() : l.service?.name, ...l.addOns.map((a) => a.name)].filter(Boolean).join(' + ') ||
                       '-'
                     }
                   />
                 ))}
-                {isDetail && shop && <SummaryRow icon={<Store />} label="Loja" value={shop.brandName} />}
-                <SummaryRow icon={<Calendar />} label="Quando" value={when ?? '-'} />
-                <SummaryRow icon={<MapPin />} label="Endereço" value={address ? shortAddress(address) : '-'} />
+                {isDetail && shop && <SummaryRow icon={<Store />} label={m.shop()} value={shop.brandName} />}
+                <SummaryRow icon={<Calendar />} label={m.when_2()} value={when ?? '-'} />
+                <SummaryRow icon={<MapPin />} label={m.address()} value={address ? shortAddress(address) : '-'} />
               </Card>
 
               {couponsOn && (
                 <>
-                  <h3 className="mt-6 mb-2 font-semibold">Cupom de desconto</h3>
+                  <h3 className="mt-6 mb-2 font-semibold">{m.discount_coupon()}</h3>
                   <div className="flex items-start gap-2">
                     <div className="flex-1">
                       <TextField
@@ -517,11 +525,11 @@ function BookingPage() {
                         className="!h-14"
                         onClick={() => (setCoupon(undefined), setCouponInput(''), setCouponMessage(undefined))}
                       >
-                        Remover
+                        {m.remove()}
                       </Button>
                     ) : (
                       <Button variant="secondary" className="!h-14" loading={checkingCoupon} onClick={applyCoupon}>
-                        Aplicar
+                        {m.apply()}
                       </Button>
                     )}
                   </div>
@@ -533,7 +541,7 @@ function BookingPage() {
                 </>
               )}
 
-              <h3 className="mt-6 mb-2 font-semibold">Forma de pagamento</h3>
+              <h3 className="mt-6 mb-2 font-semibold">{m.payment_method()}</h3>
               <div className="grid gap-2 sm:grid-cols-3">
                 {ONLINE_PAYMENT_METHODS.map((m) => (
                   <OptionCard key={m} selected={m === paymentMethod} onClick={() => setPaymentMethod(m)}>
@@ -545,7 +553,7 @@ function BookingPage() {
 
               {isDetail && shop && (
                 <>
-                  <h3 className="mt-6 mb-2 font-semibold">O que você quer que seja feito</h3>
+                  <h3 className="mt-6 mb-2 font-semibold">{m.what_you_want_done()}</h3>
                   <div className="flex flex-wrap gap-2">
                     {shop.services.map((name) => (
                       <Chip
@@ -559,20 +567,19 @@ function BookingPage() {
                       </Chip>
                     ))}
                   </div>
-                  <p className="mt-2 text-xs text-muted">Escolha pelo menos um. O preço vem no orçamento da loja.</p>
+                  <p className="mt-2 text-xs text-muted">{m.choose_at_least_one_the_price_comes()}</p>
                 </>
               )}
               {isDetail && (
                 <p className="mt-6 text-sm text-muted">
-                  A loja manda o orçamento em até 10 minutos, com o cupom já descontado. Ele vale por 30 minutos: você
-                  aprova pagando.
+                  {m.the_shop_sends_the_quote_within_10()}
                 </p>
               )}
 
               <div className="mt-6">
                 <TextArea
-                  label={isDetail ? 'Observações para a loja (opcional)' : 'Observações para o Washer (opcional)'}
-                  placeholder={isDetail ? 'Ex.: risco na porta traseira' : undefined}
+                  label={isDetail ? m.notes_for_the_shop_optional() : m.notes_for_the_washer_optional()}
+                  placeholder={isDetail ? m.e_g_scratch_on_the_rear_door() : undefined}
                   value={notes}
                   maxLength={500}
                   onChange={(e) => setNotes(e.target.value)}
@@ -585,18 +592,18 @@ function BookingPage() {
         {/* Order summary sidebar (desktop) */}
         <aside className="hidden lg:block">
           <div className="sticky top-10 space-y-4 shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-5">
-            <p className="font-semibold">Seu pedido</p>
+            <p className="font-semibold">{m.your_order()}</p>
             <ul className="space-y-1.5 text-sm text-muted">
-              {lines.length === 0 && <li>Escolha os carros</li>}
+              {lines.length === 0 && <li>{m.choose_the_cars()}</li>}
               {lines.map((l) => (
                 <li key={l.car.vehicleId}>
-                  <span className="font-medium text-text">{l.vehicle ? vehicleDisplayName(l.vehicle) : 'Carro'}</span>
+                  <span className="font-medium text-text">{l.vehicle ? vehicleDisplayName(l.vehicle) : m.car()}</span>
                   {' · '}
-                  {isDetail ? 'Detail' : (l.service?.name ?? 'escolha o serviço')}
+                  {isDetail ? m.detail() : (l.service?.name ?? m.choose_the_service_2())}
                   {l.addOns.map((a) => ` + ${a.name}`).join('')}
                 </li>
               ))}
-              <li>{when ?? 'Escolha o horário'}</li>
+              <li>{when ?? m.choose_the_time()}</li>
             </ul>
             {breakdown && <PriceBreakdown breakdown={breakdown} />}
             <NavButtons
@@ -728,10 +735,9 @@ function DateTimeStep({
             <Zap className="size-6" fill="currentColor" />
           </span>
           <span className="relative z-10 min-w-0 flex-1">
-            <span className="block text-lg font-bold">Lavar agora</span>
+            <span className="block text-lg font-bold">{m.wash_now()}</span>
             <span className="mt-0.5 block text-sm text-white/70">
-              Chamamos os Washers disponíveis assim que o pagamento for confirmado. Se ninguém aceitar em 5 minutos, o
-              valor é estornado.
+              {m.we_call_the_available_washers_as_soon()}
             </span>
           </span>
           <span
@@ -742,11 +748,11 @@ function DateTimeStep({
           >
             {slot === NOW ? (
               <>
-                <Check className="size-4" /> Selecionado
+                <Check className="size-4" /> {m.selected()}
               </>
             ) : (
               <>
-                Pedir agora <ArrowRight className="size-4" />
+                {m.order_now()} <ArrowRight className="size-4" />
               </>
             )}
           </span>
@@ -756,7 +762,7 @@ function DateTimeStep({
           <Waterline className="!-right-56 !-bottom-64" />
         </button>
       )}
-      {!detail && <p className="text-sm font-medium text-muted">Ou agende um horário:</p>}
+      {!detail && <p className="text-sm font-medium text-muted">{m.or_book_a_time()}</p>}
       <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
         {days.map(({ iso, date: d, isSunday }) => (
           <button
@@ -787,7 +793,7 @@ function DateTimeStep({
           <ErrorState message={errorMessage(slots.error)} onRetry={() => slots.refetch()} />
         ) : available.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-border p-6 text-center text-sm text-muted">
-            Nenhum horário disponível nesse dia. Escolha outra data.
+            {m.no_times_available_on_this_day_choose()}
           </p>
         ) : (
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -827,12 +833,12 @@ function ShopStep({
   if (shops.isPending) return <Skeleton className="h-24" />
   if (shops.isError) return <ErrorState message={errorMessage(shops.error)} onRetry={() => shops.refetch()} />
   if (shops.data.length === 0) {
-    return <EmptyState icon={<Store />} title="Nenhuma loja livre nesse horário" message="Volte e escolha outro horário." />
+    return <EmptyState icon={<Store />} title={m.no_shop_free_at_this_time()} message={m.go_back_and_choose_another_time()} />
   }
   return (
     <div className="space-y-3">
       <p className="-mt-2 text-sm text-muted">
-        Lojas que buscam carros em {fmt.dateTime(pickupAt)} e estão com a agenda livre.
+        {m.shops_that_pick_up_cars_on_and({ pickupAt: fmt.dateTime(pickupAt) })}
       </p>
       {shops.data.map((s) => (
         <OptionCard key={s.id} selected={s.id === selected?.id} onClick={() => onSelect(s)}>
@@ -867,18 +873,18 @@ function PriceBreakdown({ breakdown }: { breakdown: OrderBreakdown }) {
     <dl className="mb-3 space-y-1.5 text-sm">
       {breakdown.lines.map((l) => (
         <div key={l.car.vehicleId} className="flex justify-between gap-2">
-          <dt className="truncate text-muted">{l.vehicle ? vehicleDisplayName(l.vehicle) : 'Carro'}</dt>
+          <dt className="truncate text-muted">{l.vehicle ? vehicleDisplayName(l.vehicle) : m.car()}</dt>
           <dd>{fmt.currency(l.price ?? 0)}</dd>
         </div>
       ))}
       {breakdown.discount > 0 && (
         <div className="flex justify-between text-success">
-          <dt>Desconto</dt>
+          <dt>{m.discount()}</dt>
           <dd>- {fmt.currency(breakdown.discount)}</dd>
         </div>
       )}
       <div className="flex justify-between border-t border-border pt-2 text-base font-semibold">
-        <dt>Total</dt>
+        <dt>{m.total()}</dt>
         <dd>{fmt.currency(breakdown.total)}</dd>
       </div>
     </dl>
@@ -907,16 +913,16 @@ function NavButtons({
   return (
     <div className="flex gap-2">
       {step > 0 && (
-        <Button variant="outline" aria-label="Voltar" onClick={onBack} className="!px-4">
+        <Button variant="outline" aria-label={m.back()} onClick={onBack} className="!px-4">
           <ArrowLeft className="size-5" />
         </Button>
       )}
       <Button block disabled={!canContinue} loading={loading} onClick={onNext}>
         {!last
-          ? 'Continuar'
+          ? m.continue_text()
           : detail
-            ? 'Pedir orçamento'
-            : `Confirmar pedido${total !== undefined ? ` · ${fmt.currency(total)}` : ''}`}
+            ? m.ask_for_a_quote()
+            : m.confirm_order({ value: total !== undefined ? ` · ${fmt.currency(total)}` : '' })}
         {!last && <ArrowRight className="size-5" />}
       </Button>
     </div>

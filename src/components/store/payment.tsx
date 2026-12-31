@@ -10,6 +10,7 @@ import { configQuery } from '~/lib/queries'
 import { money, storeKeys, usePayStoreOrder, type StoreOrder } from '~/lib/store'
 import { CheckoutForm, FONT_CSS, appearance, stripeFor } from '../payment-panel'
 import { Button, Card, Skeleton, cx } from '../ui'
+import { m } from '~/paraglide/messages'
 
 const methodIcon = { creditCard: CreditCard, pix: QrCode } as const
 
@@ -34,10 +35,9 @@ export function StorePaymentPanel({ order, onAwaiting }: { order: StoreOrder; on
   if (!stripeReady) {
     return (
       <Card>
-        <p className="font-semibold">Pagamento</p>
+        <p className="font-semibold">{m.payment()}</p>
         <p className="mt-1 text-sm text-muted">
-          O pagamento online está indisponível no momento. Seu pedido e o estoque ficam reservados; volte a esta página para pagar
-          quando ele estiver disponível, ou cancele o pedido.
+          {m.online_payment_is_unavailable_right_now_your()}
         </p>
       </Card>
     )
@@ -54,13 +54,13 @@ export function StorePaymentPanel({ order, onAwaiting }: { order: StoreOrder; on
     <Card className="space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="font-semibold">Pagamento</p>
-          <p className="text-sm text-muted">Pague para o vendedor separar seus produtos.</p>
+          <p className="font-semibold">{m.payment()}</p>
+          <p className="text-sm text-muted">{m.pay_so_the_seller_can_pack_your()}</p>
         </div>
         <p className="text-xl font-extrabold tabular-nums">{money(order.totalCents)}</p>
       </div>
 
-      <div role="radiogroup" aria-label="Forma de pagamento" className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] bg-elevated p-1">
+      <div role="radiogroup" aria-label={m.payment_method()} className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] bg-elevated p-1">
         {ONLINE_PAYMENT_METHODS.map((m) => {
           const Icon = methodIcon[m]
           return (
@@ -108,13 +108,13 @@ export function StorePaymentPanel({ order, onAwaiting }: { order: StoreOrder; on
         <Skeleton className="h-40" />
       ) : (
         <Button block icon={<LockKeyhole className="size-4" />} onClick={() => start(method)}>
-          {pay.isError ? 'Tentar novamente' : 'Continuar para o pagamento'}
+          {pay.isError ? m.try_again() : m.continue_to_payment()}
         </Button>
       )}
 
       {awaiting && (
         <p className="text-center text-sm text-muted" aria-live="polite">
-          Confirmando o pagamento com o Stripe…
+          {m.confirming_the_payment_with_stripe()}
         </p>
       )}
     </Card>

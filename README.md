@@ -67,7 +67,21 @@ opção "Quero ser Washer" cria a conta como prestador.
 | `npm run build`     | Build de produção em `.output/` (ou `.vercel/`, na Vercel) |
 | `npm run build:flutter` | Gera o carro 3D usado pelo app em `../washhome_flutter/assets/service_car` |
 | `npm start`         | Serve o build com Node (lê o `.env`)                    |
-| `npm run typecheck` | `tsc --noEmit`                                          |
+| `npm run typecheck` | Gera os textos do Paraglide e roda `tsc --noEmit`       |
+
+## Idiomas
+
+O site está em português e inglês, com as mesmas URLs. Na primeira visita vale o
+idioma do navegador; a escolha feita no seletor fica no cookie `wh_lang`, que o
+servidor lê para já renderizar no idioma certo e pedir o mesmo idioma à API.
+
+- Os textos ficam em `messages/pt-BR.json` e `messages/en.json`. O
+  [Paraglide](https://paraglidejs.com) gera `src/paraglide` (fora do Git) no `npm run dev`,
+  no `npm run build` e no `npm run typecheck`. As opções estão em `project.inlang/paraglide.config.ts`.
+- Texto novo: crie a chave nos dois arquivos e use `m.chave()`. O `typecheck` falha se faltar o inglês.
+- Leia o texto dentro de uma função ou de um getter. Em constante de módulo, o
+  servidor guardaria o idioma do primeiro acesso.
+- Datas e números seguem o idioma; os preços continuam em reais.
 
 ## Deploy (Vercel)
 
@@ -84,6 +98,7 @@ src/
     pricing.ts       cálculo de preço em centavos (port de calculate_price.dart)
     format.ts        formatadores, máscaras e validadores (port de core/utils)
     api.ts           cliente HTTP do navegador (/api/*)
+    i18n.ts          formatadores por idioma e textos salvos em português (cores, tags)
     queries.ts       queries e mutations do TanStack Query (equivale aos repositórios)
   server/
     backend.ts       chamadas ao Go, cookies de sessão e refresh (somente servidor)

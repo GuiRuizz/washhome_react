@@ -8,9 +8,10 @@ import { errorMessage } from '~/lib/api'
 import { ONLINE_PAYMENT_METHODS, paymentMethodLabel, shortAddress, type OnlinePaymentMethod } from '~/lib/models'
 import { addressesQuery, configQuery } from '~/lib/queries'
 import { cartQuery, money, useCheckout } from '~/lib/store'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/store/checkout')({
-  head: () => ({ meta: [{ title: 'Finalizar compra · Loja Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.checkout_wash_home_store() }] }),
   component: CheckoutPage,
 })
 
@@ -51,21 +52,21 @@ function CheckoutPage() {
 
   return (
     <div>
-      <PageHeader title="Finalizar compra" back="/store/cart" />
+      <PageHeader title={m.checkout()} back="/store/cart" />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="space-y-8">
           <section aria-labelledby="entrega">
             <h2 id="entrega" className="mb-3 text-lg font-bold tracking-tight">
-              Endereço de entrega
+              {m.delivery_address()}
             </h2>
             {list.length === 0 ? (
               <Card className="flex flex-col items-start gap-3">
-                <p className="text-sm text-muted">Cadastre um endereço para receber seus produtos.</p>
+                <p className="text-sm text-muted">{m.register_an_address_to_receive_your_products()}</p>
                 <AddAddressLink />
               </Card>
             ) : (
-              <div role="radiogroup" aria-label="Endereço de entrega" className="space-y-2">
+              <div role="radiogroup" aria-label={m.delivery_address()} className="space-y-2">
                 {list.map((a) => (
                   <button
                     key={a.id}
@@ -82,7 +83,7 @@ function CheckoutPage() {
                     <span className="min-w-0">
                       <span className="block font-semibold">{a.label}</span>
                       <span className="block text-sm text-muted">
-                        {shortAddress(a)} · {a.city}/{a.state} · CEP {a.zip}
+                        {shortAddress(a)} · {a.city}/{a.state} {m.cep()} {a.zip}
                       </span>
                     </span>
                   </button>
@@ -94,9 +95,9 @@ function CheckoutPage() {
 
           <section aria-labelledby="pagamento">
             <h2 id="pagamento" className="mb-3 text-lg font-bold tracking-tight">
-              Pagamento
+              {m.payment()}
             </h2>
-            <div role="radiogroup" aria-label="Forma de pagamento" className="grid grid-cols-2 gap-2">
+            <div role="radiogroup" aria-label={m.payment_method()} className="grid grid-cols-2 gap-2">
               {ONLINE_PAYMENT_METHODS.map((m) => {
                 const Icon = methodIcon[m]
                 return (
@@ -118,14 +119,14 @@ function CheckoutPage() {
             </div>
             <p className="mt-2 text-sm text-muted">
               {stripeOff
-                ? 'O pagamento online está indisponível no momento. O pedido fica reservado e você paga quando ele voltar.'
-                : 'Você paga na próxima etapa, com segurança pelo Stripe.'}
+                ? m.online_payment_is_unavailable_right_now_the()
+                : m.you_pay_in_the_next_step_securely()}
             </p>
           </section>
         </div>
 
         <aside className="shadow-card space-y-4 rounded-[var(--radius-card)] border border-border bg-surface p-5 lg:sticky lg:top-6">
-          <h2 className="font-bold">Resumo</h2>
+          <h2 className="font-bold">{m.summary()}</h2>
           <ul className="space-y-3">
             {cart.data.items.map((l) => (
               <li key={l.product.id} className="flex items-center gap-3 text-sm">
@@ -134,7 +135,7 @@ function CheckoutPage() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-1">{l.product.name}</span>
-                  <span className="text-xs text-muted">Qtd. {l.quantity}</span>
+                  <span className="text-xs text-muted">{m.qty()} {l.quantity}</span>
                 </span>
                 <span className="tabular-nums">{money(l.totalCents)}</span>
               </li>
@@ -142,11 +143,11 @@ function CheckoutPage() {
           </ul>
           <dl className="space-y-2 border-t border-border pt-3 text-sm">
             <div className="flex justify-between">
-              <dt className="text-muted">Frete</dt>
-              <dd className="font-medium text-success">Grátis</dd>
+              <dt className="text-muted">{m.shipping()}</dt>
+              <dd className="font-medium text-success">{m.free()}</dd>
             </div>
             <div className="flex justify-between text-base font-bold">
-              <dt>Total</dt>
+              <dt>{m.total()}</dt>
               <dd className="tabular-nums">{money(cart.data.subtotalCents)}</dd>
             </div>
           </dl>
@@ -157,11 +158,11 @@ function CheckoutPage() {
           )}
           {!cart.data.canCheckout && (
             <p role="alert" className="text-sm text-warning">
-              Há itens sem estoque suficiente. <Link to="/store/cart" className="font-semibold underline">Revise o carrinho</Link>.
+              {m.some_items_do_not_have_enough_stock()} <Link to="/store/cart" className="font-semibold underline">{m.review_the_cart()}</Link>.
             </p>
           )}
           <Button block loading={checkout.isPending} disabled={!chosen || !cart.data.canCheckout} onClick={submit}>
-            Fazer pedido
+            {m.place_order()}
           </Button>
         </aside>
       </div>
@@ -176,7 +177,7 @@ function AddAddressLink() {
       search={{ returnTo: '/store/checkout' }}
       className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-semibold text-primary hover:bg-primary/10 dark:text-primary-light"
     >
-      <Plus className="size-4" /> Novo endereço
+      <Plus className="size-4" /> {m.new_address()}
     </Link>
   )
 }

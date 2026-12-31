@@ -15,6 +15,7 @@ import {
   type StoreOrderStatus,
 } from '~/lib/store'
 import { Badge, Card, cx } from '../ui'
+import { m } from '~/paraglide/messages'
 
 export function ItemList({ items }: { items: StoreOrderItem[] }) {
   return (
@@ -27,7 +28,7 @@ export function ItemList({ items }: { items: StoreOrderItem[] }) {
           <span className="min-w-0 flex-1">
             <span className="line-clamp-2 font-medium">{it.productName}</span>
             <span className="text-xs text-muted">
-              Cód. {it.sku} · {it.quantity} × {money(it.unitPriceCents)}
+              {m.code_2()} {it.sku} · {it.quantity} × {money(it.unitPriceCents)}
             </span>
           </span>
           <span className="font-semibold tabular-nums">{money(it.totalCents)}</span>
@@ -42,7 +43,7 @@ export function FulfillmentSteps({ status }: { status: FulfillmentStatus }) {
   if (status === 'cancelled') return null
   const current = FULFILLMENT_FLOW.indexOf(status)
   return (
-    <ol className="grid grid-cols-4 gap-1.5" aria-label="Andamento da entrega">
+    <ol className="grid grid-cols-4 gap-1.5" aria-label={m.delivery_progress()}>
       {FULFILLMENT_FLOW.map((s, i) => (
         <li key={s} aria-current={i === current ? 'step' : undefined} className="space-y-1.5">
           <span className={cx('block h-1.5 rounded-full', i <= current ? 'bg-primary' : 'bg-border')} />
@@ -63,15 +64,15 @@ export function FulfillmentCard({ sellerOrder: so, orderStatus }: { sellerOrder:
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 font-semibold">
-          <Store className="size-4 text-muted" /> {so.seller?.name ?? 'Vendedor'}
+          <Store className="size-4 text-muted" /> {so.seller?.name ?? m.seller()}
         </p>
         {showSteps && <Badge tone={fulfillmentTone[so.status]}>{fulfillmentLabel[so.status]}</Badge>}
       </div>
       {showSteps && <FulfillmentSteps status={so.status} />}
       {so.trackingCode && (
         <p className="rounded-[var(--radius-control)] bg-elevated px-3 py-2 text-sm">
-          Código de rastreio: <span className="font-semibold tracking-wide select-all">{so.trackingCode}</span>
-          {so.shippedAt && <span className="text-muted"> · enviado em {fmt.date(so.shippedAt)}</span>}
+          {m.tracking_code()} <span className="font-semibold tracking-wide select-all">{so.trackingCode}</span>
+          {so.shippedAt && <span className="text-muted"> {m.shipped_on()} {fmt.date(so.shippedAt)}</span>}
         </p>
       )}
       <ItemList items={so.items} />
@@ -84,17 +85,17 @@ export function OrderTotals({ order }: { order: StoreOrder }) {
     <Card>
       <dl className="space-y-2 text-sm">
         <div className="flex justify-between">
-          <dt className="text-muted">Subtotal</dt>
+          <dt className="text-muted">{m.subtotal()}</dt>
           <dd className="tabular-nums">{money(order.subtotalCents)}</dd>
         </div>
         <div className="flex justify-between">
-          <dt className="text-muted">Frete</dt>
+          <dt className="text-muted">{m.shipping()}</dt>
           <dd className={order.shippingCents ? 'tabular-nums' : 'font-medium text-success'}>
-            {order.shippingCents ? money(order.shippingCents) : 'Grátis'}
+            {order.shippingCents ? money(order.shippingCents) : m.free()}
           </dd>
         </div>
         <div className="flex justify-between border-t border-border pt-2 text-base font-bold">
-          <dt>Total</dt>
+          <dt>{m.total()}</dt>
           <dd className="tabular-nums">{money(order.totalCents)}</dd>
         </div>
       </dl>
@@ -107,12 +108,12 @@ export function ShippingAddressCard({ address: a }: { address: ShippingAddress }
     <Card className="flex gap-3 text-sm">
       <MapPin className="mt-0.5 size-4 shrink-0 text-muted" />
       <div>
-        <p className="font-semibold">Entrega em {a.label || 'endereço cadastrado'}</p>
+        <p className="font-semibold">{m.delivery_to()} {a.label || m.registered_address()}</p>
         <p className="text-muted">
           {a.street}, {a.number}
           {a.complement ? `, ${a.complement}` : ''} - {a.district}
           <br />
-          {a.city}/{a.state} · CEP {a.zip}
+          {a.city}/{a.state} {m.cep()} {a.zip}
         </p>
       </div>
     </Card>
