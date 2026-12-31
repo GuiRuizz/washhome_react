@@ -8,9 +8,10 @@ import { safeRedirect, validate, validators } from '~/lib/format'
 import { useFeature } from '~/lib/features'
 import { homeFor } from '~/lib/models'
 import { useLogin } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_auth/login')({
-  head: () => ({ meta: [{ title: 'Entrar · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.sign_in_wash_home() }] }),
   component: LoginPage,
 })
 
@@ -40,22 +41,22 @@ function LoginPage() {
 
   return (
     <div>
-      <h1 className="font-display text-3xl font-extrabold">Bem-vindo de volta</h1>
-      <p className="mt-2 text-muted">Entre para agendar e acompanhar suas lavagens.</p>
+      <h1 className="font-display text-3xl font-extrabold">{m.welcome_back()}</h1>
+      <p className="mt-2 text-muted">{m.sign_in_to_book_and_follow_your()}</p>
 
       <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
         <TextField
           label="E-mail"
           type="email"
           autoComplete="email"
-          placeholder="voce@email.com"
+          placeholder={m.you_email_com()}
           icon={<Mail />}
           value={values.email}
           onChange={set('email')}
           error={errors.email}
         />
         <TextField
-          label="Senha"
+          label={m.password()}
           type={showPassword ? 'text' : 'password'}
           autoComplete="current-password"
           placeholder="••••••"
@@ -67,7 +68,7 @@ function LoginPage() {
             <button
               type="button"
               onClick={() => setShowPassword((s) => !s)}
-              aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+              aria-label={showPassword ? m.hide_password() : m.show_password()}
               className="grid size-10 cursor-pointer place-items-center rounded-full text-muted hover:bg-border/60"
             >
               {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
@@ -77,7 +78,7 @@ function LoginPage() {
         {passwordReset && (
           <div className="text-right">
             <Link to="/forgot-password" className="text-sm font-semibold text-primary hover:underline">
-              Esqueci minha senha
+              {m.i_forgot_my_password()}
             </Link>
           </div>
         )}
@@ -89,7 +90,7 @@ function LoginPage() {
         )}
 
         <Button type="submit" block loading={login.isPending}>
-          Entrar
+          {m.sign_in()}
         </Button>
       </form>
 
@@ -98,15 +99,15 @@ function LoginPage() {
           <OrDivider />
           <GoogleButton redirect={redirect} />
           <p className="text-center text-xs text-muted">
-            O acesso com Google é para clientes. Washers entram com e-mail e senha.
+            {m.google_access_is_for_customers_washers_sign()}
           </p>
         </div>
       )}
 
       <p className="mt-8 text-center text-sm text-muted">
-        Ainda não tem conta?{' '}
+        {m.no_account_yet()}{' '}
         <Link to="/register" search={{ redirect }} className="font-semibold text-primary hover:underline">
-          Criar conta
+          {m.sign_up()}
         </Link>
       </p>
     </div>

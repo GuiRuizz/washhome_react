@@ -4,6 +4,8 @@ import { useId, useMemo, useState } from 'react'
 import { vehiclesQuery } from '~/lib/queries'
 import { paintFor, VEHICLE_COLORS } from './service-car/paint'
 import { Button, cx, Dialog, Field, TextField } from './ui'
+import { savedText } from '~/lib/i18n'
+import { m } from '~/paraglide/messages'
 
 export interface VehicleColor {
   name: string
@@ -52,14 +54,14 @@ export function ColorSelect({
 
   const saveDraft = () => {
     const name = draft.name.trim()
-    if (!name) return setDraftError('Informe o nome da cor')
-    if (name.length > 40) return setDraftError('Máximo de 40 caracteres')
+    if (!name) return setDraftError(m.enter_the_name_of_the_color())
+    if (name.length > 40) return setDraftError(m.at_most_40_characters())
     onChange({ name, hex: draft.hex })
     setCreating(false)
   }
 
   return (
-    <Field label="Cor" error={error} htmlFor={`${listId}-btn`}>
+    <Field label={m.color()} error={error} htmlFor={`${listId}-btn`}>
       <div className="relative">
         <button
           id={`${listId}-btn`}
@@ -94,10 +96,10 @@ export function ColorSelect({
           {value.name ? (
             <>
               <Swatch hex={value.hex} />
-              <span className="flex-1 truncate text-fg">{value.name}</span>
+              <span className="flex-1 truncate text-fg">{savedText(value.name)}</span>
             </>
           ) : (
-            <span className="flex-1 text-muted/70">Selecione a cor</span>
+            <span className="flex-1 text-muted/70">{m.select_the_color()}</span>
           )}
           <ChevronDown className="size-4 text-muted" />
         </button>
@@ -105,7 +107,7 @@ export function ColorSelect({
           <ul
             id={listId}
             role="listbox"
-            aria-label="Cor"
+            aria-label={m.color()}
             className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-72 overflow-y-auto rounded-[var(--radius-control)] border border-border bg-surface p-1 shadow-lg"
           >
             {items.map((name, i) => (
@@ -128,11 +130,11 @@ export function ColorSelect({
               >
                 {name === NEW ? (
                   <>
-                    <Plus className="size-5" /> Nova cor
+                    <Plus className="size-5" /> {m.new_color()}
                   </>
                 ) : (
                   <>
-                    <Swatch hex={options[i].hex} /> {name}
+                    <Swatch hex={options[i].hex} /> {savedText(name)}
                   </>
                 )}
               </li>
@@ -144,20 +146,20 @@ export function ColorSelect({
       <Dialog
         open={creating}
         onClose={() => setCreating(false)}
-        title="Nova cor"
-        description="Escolha o tom na paleta e dê um nome."
+        title={m.new_color()}
+        description={m.pick_the_shade_in_the_palette_and()}
         footer={
           <>
             <Button variant="ghost" onClick={() => setCreating(false)}>
-              Cancelar
+              {m.cancel()}
             </Button>
-            <Button onClick={saveDraft}>Usar cor</Button>
+            <Button onClick={saveDraft}>{m.use_color()}</Button>
           </>
         }
       >
         <div className="flex items-end gap-4">
           <label className="flex flex-col items-center gap-1.5 text-sm font-medium">
-            Paleta
+            {m.palette()}
             <input
               type="color"
               value={draft.hex}
@@ -167,8 +169,8 @@ export function ColorSelect({
           </label>
           <div className="flex-1">
             <TextField
-              label="Nome da cor"
-              placeholder="Azul Tiffany"
+              label={m.color_name()}
+              placeholder={m.tiffany_blue()}
               maxLength={40}
               value={draft.name}
               onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}

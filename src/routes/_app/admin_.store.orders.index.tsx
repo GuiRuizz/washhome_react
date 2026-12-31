@@ -7,18 +7,19 @@ import { Badge, EmptyState, ErrorState, PageHeader, Skeleton, cx } from '~/compo
 import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
 import { adminStoreOrdersQuery, money, orderStatusLabel, orderStatusTone, type StoreOrderStatus } from '~/lib/store'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/admin_/store/orders/')({
-  head: () => ({ meta: [{ title: 'Pedidos · Loja' }] }),
+  head: () => ({ meta: [{ title: m.orders_store() }] }),
   component: AdminStoreOrders,
 })
 
 const TABS: Array<{ id: '' | StoreOrderStatus; label: string }> = [
-  { id: '', label: 'Todos' },
-  { id: 'paid', label: 'Pagos' },
-  { id: 'pending_payment', label: 'Aguardando pagamento' },
-  { id: 'completed', label: 'Entregues' },
-  { id: 'cancelled', label: 'Cancelados' },
+  { id: '', get label() { return m.all() } },
+  { id: 'paid', get label() { return m.paid_2() } },
+  { id: 'pending_payment', get label() { return m.waiting_for_payment() } },
+  { id: 'completed', get label() { return m.delivered() } },
+  { id: 'cancelled', get label() { return m.cancelled() } },
 ]
 
 function AdminStoreOrders() {
@@ -30,25 +31,25 @@ function AdminStoreOrders() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Pedidos" subtitle="Compras de clientes e Washers na loja" />
-      <Tabs label="Situação" options={TABS} value={status} onChange={setStatus} />
-      <SearchInput value={q} onChange={setQ} placeholder="Buscar por número do pedido ou comprador" />
+      <PageHeader title={m.orders()} subtitle={m.purchases_by_customers_and_washers_in_the()} />
+      <Tabs label={m.status()} options={TABS} value={status} onChange={setStatus} />
+      <SearchInput value={q} onChange={setQ} placeholder={m.search_by_order_number_or_buyer()} />
       {list.isPending ? (
         <Skeleton className="h-72" />
       ) : list.isError ? (
         <ErrorState message={errorMessage(list.error)} onRetry={() => list.refetch()} />
       ) : list.data.data.length === 0 ? (
-        <EmptyState icon={<Receipt />} title="Nenhum pedido aqui" />
+        <EmptyState icon={<Receipt />} title={m.no_orders_here()} />
       ) : (
         <>
           <TableCard>
             <thead>
               <tr className="border-b border-border">
-                <th className={th}>Pedido</th>
-                <th className={th}>Comprador</th>
-                <th className={cx(th, 'text-right')}>Itens</th>
-                <th className={cx(th, 'text-right')}>Total</th>
-                <th className={th}>Situação</th>
+                <th className={th}>{m.order()}</th>
+                <th className={th}>{m.buyer()}</th>
+                <th className={cx(th, 'text-right')}>{m.items_2()}</th>
+                <th className={cx(th, 'text-right')}>{m.total()}</th>
+                <th className={th}>{m.status()}</th>
               </tr>
             </thead>
             <tbody className={cx(list.isPlaceholderData && 'opacity-60')}>

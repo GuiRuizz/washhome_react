@@ -8,9 +8,10 @@ import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
 import { detailShopStatusLabel, formatCnae, formatCnpj, type DetailShop, type DetailShopStatus } from '~/lib/models'
 import { adminDetailShopsQuery, useReviewDetailShop } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/admin_/detail-shops')({
-  head: () => ({ meta: [{ title: 'Lojas de detail · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.detail_shops_wash_home() }] }),
   component: DetailShopsPage,
 })
 
@@ -25,13 +26,13 @@ function DetailShopsPage() {
   return (
     <div>
       <PageHeader
-        title="Lojas de detail"
-        subtitle="O CNPJ já foi conferido na Receita (ativo e com o CNAE). Confira se a marca é do Washer antes de aprovar."
+        title={m.detail_shops()}
+        subtitle={m.the_cnpj_was_already_checked_at_receita()}
       />
       <div className="mb-4 flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <Chip key={f} selected={f === status} onClick={() => setStatus(f)}>
-            {f === 'all' ? 'Todas' : detailShopStatusLabel[f]}
+            {f === 'all' ? m.all_2() : detailShopStatusLabel[f]}
           </Chip>
         ))}
       </div>
@@ -40,7 +41,7 @@ function DetailShopsPage() {
       ) : shops.isError ? (
         <ErrorState message={errorMessage(shops.error)} onRetry={() => shops.refetch()} />
       ) : shops.data.length === 0 ? (
-        <EmptyState icon={<Store />} title="Nenhuma loja" />
+        <EmptyState icon={<Store />} title={m.no_shops()} />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {shops.data.map((shop) => (
@@ -72,11 +73,11 @@ function ShopCard({ shop, onReject }: { shop: DetailShop; onReject: () => void }
         <dd>{formatCnae(shop.cnae)}</dd>
         {shop.tradeName && (
           <>
-            <dt className="text-muted">Fantasia</dt>
+            <dt className="text-muted">{m.trade_name()}</dt>
             <dd>{shop.tradeName}</dd>
           </>
         )}
-        <dt className="text-muted">Endereço</dt>
+        <dt className="text-muted">{m.address()}</dt>
         <dd>
           {shop.street}, {shop.number} · {shop.district}, {shop.city} - {shop.state}
         </dd>
@@ -88,14 +89,14 @@ function ShopCard({ shop, onReject }: { shop: DetailShop; onReject: () => void }
             </dd>
           </>
         )}
-        <dt className="text-muted">Enviada</dt>
+        <dt className="text-muted">{m.sent()}</dt>
         <dd>{fmt.dateTime(shop.createdAt)}</dd>
       </dl>
-      {shop.rejectReason && <p className="text-sm text-error">Motivo: {shop.rejectReason}</p>}
+      {shop.rejectReason && <p className="text-sm text-error">{m.reason_2()} {shop.rejectReason}</p>}
       {shop.status === 'pending' && (
         <div className="grid grid-cols-2 gap-2">
           <Button variant="destructive" size="md" onClick={onReject}>
-            Recusar
+            {m.decline()}
           </Button>
           <Button
             size="md"
@@ -103,11 +104,11 @@ function ShopCard({ shop, onReject }: { shop: DetailShop; onReject: () => void }
             onClick={() =>
               review.mutate(
                 { id: shop.id, approve: true },
-                { onSuccess: () => toast('Loja aprovada', 'success'), onError: (e) => toast(errorMessage(e), 'error') },
+                { onSuccess: () => toast(m.shop_approved(), 'success'), onError: (e) => toast(errorMessage(e), 'error') },
               )
             }
           >
-            Aprovar
+            {m.approve()}
           </Button>
         </div>
       )}
@@ -123,8 +124,8 @@ function RejectDialog({ shop, onClose }: { shop: DetailShop; onClose: () => void
     <Dialog
       open
       onClose={onClose}
-      title={`Recusar ${shop.brandName}`}
-      description="O Washer verá o motivo e poderá corrigir e enviar de novo."
+      title={m.decline_2({ brandName: shop.brandName })}
+      description={m.the_washer_will_see_the_reason_and()}
       footer={
         <Button
           size="md"
@@ -137,18 +138,18 @@ function RejectDialog({ shop, onClose }: { shop: DetailShop; onClose: () => void
               {
                 onSuccess: () => {
                   onClose()
-                  toast('Loja recusada', 'success')
+                  toast(m.shop_declined(), 'success')
                 },
                 onError: (e) => toast(errorMessage(e), 'error'),
               },
             )
           }
         >
-          Recusar loja
+          {m.decline_shop()}
         </Button>
       }
     >
-      <TextArea label="Motivo" maxLength={255} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <TextArea label={m.reason()} maxLength={255} value={reason} onChange={(e) => setReason(e.target.value)} />
     </Dialog>
   )
 }

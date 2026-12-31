@@ -25,6 +25,7 @@ import {
   type Product,
 } from '~/lib/store'
 import { cx } from '../ui'
+import { m } from '~/paraglide/messages'
 
 const rootIcons: Record<string, LucideIcon> = {
   limpeza: SprayCan,
@@ -66,7 +67,7 @@ export function ProductImage({
     return (
       <img
         src={mediaUrl(src)}
-        alt={index === 0 ? product.name : `${product.name}, foto ${index + 1}`}
+        alt={index === 0 ? product.name : m.photo_3({ name: product.name, value: index + 1 })}
         loading="lazy"
         className={cx('size-full bg-elevated object-contain', className)}
       />
@@ -107,7 +108,7 @@ export function ProductCard({ product }: { product: Product }) {
         <ProductImage product={product} className={cx('transition-transform duration-300 group-hover:scale-[1.03]', soldOut && 'opacity-60')} />
         <div className="absolute top-2 left-2 flex flex-col items-start gap-1">
           {product.sponsored && (
-            <span className="rounded-full bg-signal px-2 py-0.5 text-[11px] font-bold text-ink">Patrocinado</span>
+            <span className="rounded-full bg-signal px-2 py-0.5 text-[11px] font-bold text-ink">{m.sponsored()}</span>
           )}
           {off > 0 && <span className="rounded-full bg-success px-2 py-0.5 text-[11px] font-bold text-white">-{off}%</span>}
         </div>
@@ -118,7 +119,7 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="mt-auto pt-2">
           <Price product={product} />
           <p className={cx('mt-0.5 text-xs', soldOut ? 'font-medium text-error' : 'text-muted')}>
-            {soldOut ? 'Sem estoque' : product.stock <= 5 ? `Últimas ${product.stock} unidades` : product.seller ? `Vendido por ${product.seller.name}` : ''}
+            {soldOut ? m.out_of_stock() : product.stock <= 5 ? m.last_units({ stock: product.stock }) : product.seller ? m.sold_by({ name: product.seller.name }) : ''}
           </p>
         </div>
       </div>
@@ -148,7 +149,7 @@ export function QuantityStepper({
   onChange,
   max,
   disabled,
-  label = 'Quantidade',
+  label = m.quantity(),
 }: {
   value: number
   onChange: (value: number) => void
@@ -160,13 +161,13 @@ export function QuantityStepper({
     'grid size-10 cursor-pointer place-items-center text-fg transition-colors hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40'
   return (
     <div role="group" aria-label={label} className="inline-flex h-10 items-stretch overflow-hidden rounded-[var(--radius-control)] border border-border bg-surface">
-      <button type="button" aria-label="Diminuir" className={btn} disabled={disabled || value <= 1} onClick={() => onChange(value - 1)}>
+      <button type="button" aria-label={m.decrease()} className={btn} disabled={disabled || value <= 1} onClick={() => onChange(value - 1)}>
         <Minus className="size-4" />
       </button>
       <output aria-live="polite" className="grid w-10 place-items-center border-x border-border text-sm font-semibold tabular-nums">
         {value}
       </output>
-      <button type="button" aria-label="Aumentar" className={btn} disabled={disabled || value >= max} onClick={() => onChange(value + 1)}>
+      <button type="button" aria-label={m.increase()} className={btn} disabled={disabled || value >= max} onClick={() => onChange(value + 1)}>
         <Plus className="size-4" />
       </button>
     </div>
@@ -180,7 +181,7 @@ export function CartLink() {
   return (
     <Link
       to="/store/cart"
-      aria-label={count ? `Carrinho, ${count} ${count === 1 ? 'item' : 'itens'}` : 'Carrinho'}
+      aria-label={count ? m.cart({ count, value: count === 1 ? m.item() : m.items() }) : m.cart_2()}
       className="relative grid size-11 shrink-0 place-items-center rounded-full border border-border bg-surface text-fg transition-colors hover:border-primary/50"
     >
       <ShoppingCart className="size-5" />

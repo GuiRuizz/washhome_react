@@ -11,6 +11,7 @@ import { api } from './api'
 import { fmt } from './format'
 import { useIdempotencyKey } from './queries'
 import type { OnlinePaymentMethod, PaymentState, Role } from './models'
+import { m } from '~/paraglide/messages'
 
 // ---------------------------------------------------------------- types
 
@@ -207,10 +208,10 @@ export const discountPercent = (p: Pick<Product, 'priceCents' | 'compareAtPriceC
   p.compareAtPriceCents > p.priceCents ? Math.round((1 - p.priceCents / p.compareAtPriceCents) * 100) : 0
 
 export const productStatusLabel: Record<ProductStatus, string> = {
-  draft: 'Rascunho',
-  pending_review: 'Aguardando aprovação',
-  published: 'Publicado',
-  inactive: 'Inativo',
+  get draft() { return m.draft() },
+  get pending_review() { return m.waiting_for_approval() },
+  get published() { return m.published_2() },
+  get inactive() { return m.inactive_2() },
 }
 
 export const productStatusTone: Record<ProductStatus, 'neutral' | 'warning' | 'success' | 'error'> = {
@@ -221,10 +222,10 @@ export const productStatusTone: Record<ProductStatus, 'neutral' | 'warning' | 's
 }
 
 export const orderStatusLabel: Record<StoreOrderStatus, string> = {
-  pending_payment: 'Aguardando pagamento',
-  paid: 'Pago',
-  completed: 'Entregue',
-  cancelled: 'Cancelado',
+  get pending_payment() { return m.waiting_for_payment() },
+  get paid() { return m.paid() },
+  get completed() { return m.delivered_2() },
+  get cancelled() { return m.cancelled_2() },
 }
 
 export const orderStatusTone: Record<StoreOrderStatus, 'warning' | 'primary' | 'success' | 'error'> = {
@@ -235,11 +236,11 @@ export const orderStatusTone: Record<StoreOrderStatus, 'warning' | 'primary' | '
 }
 
 export const fulfillmentLabel: Record<FulfillmentStatus, string> = {
-  pending: 'Aguardando separação',
-  processing: 'Em separação',
-  shipped: 'Enviado',
-  delivered: 'Entregue',
-  cancelled: 'Cancelado',
+  get pending() { return m.waiting_to_be_packed() },
+  get processing() { return m.being_packed() },
+  get shipped() { return m.shipped_2() },
+  get delivered() { return m.delivered_2() },
+  get cancelled() { return m.cancelled_2() },
 }
 
 export const fulfillmentTone: Record<FulfillmentStatus, 'warning' | 'primary' | 'success' | 'error' | 'neutral'> = {
@@ -253,11 +254,11 @@ export const fulfillmentTone: Record<FulfillmentStatus, 'warning' | 'primary' | 
 export const FULFILLMENT_FLOW: FulfillmentStatus[] = ['pending', 'processing', 'shipped', 'delivered']
 
 export const SORTS = {
-  relevance: 'Relevância',
-  best_selling: 'Mais vendidos',
-  newest: 'Mais recentes',
-  price_asc: 'Menor preço',
-  price_desc: 'Maior preço',
+  get relevance() { return m.relevance() },
+  get best_selling() { return m.best_sellers() },
+  get newest() { return m.newest() },
+  get price_asc() { return m.lowest_price() },
+  get price_desc() { return m.highest_price() },
 } as const
 export type StoreSort = keyof typeof SORTS
 

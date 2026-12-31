@@ -8,6 +8,7 @@ import { errorMessage } from '~/lib/api'
 import { featuresQuery, isOn, type FeatureKey } from '~/lib/features'
 import type { Role, Tutorial } from '~/lib/models'
 import { tutorialsQuery } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 /** The tutorials of the role, without those of features that are off. */
 export function useTutorials(role: Role) {
@@ -46,14 +47,14 @@ export function TutorialDialog({ role, open, onClose }: { role: Role; open: bool
       open={open}
       onClose={close}
       title={current.title}
-      description={`Dica ${page + 1} de ${list.length}`}
+      description={m.tip_of({ value: page + 1, count: list.length })}
       footer={
         <>
           <Button variant="outline" size="md" onClick={page === 0 ? close : () => setPage(page - 1)}>
-            {page === 0 ? 'Pular' : 'Voltar'}
+            {page === 0 ? m.skip() : m.back()}
           </Button>
           <Button size="md" onClick={last ? close : () => setPage(page + 1)}>
-            {last ? 'Concluir' : 'Próxima'}
+            {last ? m.finish() : m.next()}
           </Button>
         </>
       }

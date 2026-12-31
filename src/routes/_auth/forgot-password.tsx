@@ -5,9 +5,10 @@ import { Button, PageHeader, TextField } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { validators } from '~/lib/format'
 import { useForgotPassword, useResetPassword } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_auth/forgot-password')({
-  head: () => ({ meta: [{ title: 'Recuperar senha · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.recover_password_wash_home() }] }),
   component: ForgotPasswordPage,
 })
 
@@ -52,7 +53,7 @@ function ForgotPasswordPage() {
 
   const submitReset = (e: FormEvent) => {
     e.preventDefault()
-    const invalidCode = code.length === 6 ? undefined : 'Digite os 6 números do código'
+    const invalidCode = code.length === 6 ? undefined : m.enter_the_6_digits_of_the_code()
     const invalidPassword = validators.password(password)
     setCodeError(invalidCode)
     setPasswordError(invalidPassword)
@@ -64,10 +65,10 @@ function ForgotPasswordPage() {
     return (
       <div className="text-center">
         <CircleCheck className="animate-pop mx-auto size-16 text-success" />
-        <h1 className="font-display mt-6 text-2xl font-extrabold">Senha alterada</h1>
-        <p className="mt-2 text-muted">Agora é só entrar com a nova senha.</p>
+        <h1 className="font-display mt-6 text-2xl font-extrabold">{m.password_changed()}</h1>
+        <p className="mt-2 text-muted">{m.now_just_sign_in_with_the_new()}</p>
         <Link to="/login" className="mt-8 block">
-          <Button block>Ir para o login</Button>
+          <Button block>{m.go_to_sign_in()}</Button>
         </Link>
       </div>
     )
@@ -75,11 +76,11 @@ function ForgotPasswordPage() {
 
   return (
     <div>
-      <PageHeader title="Recuperar senha" back="/login" />
+      <PageHeader title={m.recover_password()} back="/login" />
 
       {!sent ? (
         <form key="email" onSubmit={requestReset} className="space-y-4" noValidate>
-          <p className="text-muted">Informe seu e-mail e enviaremos um código para redefinir a senha.</p>
+          <p className="text-muted">{m.enter_your_e_mail_and_we_will()}</p>
           <TextField
             label="E-mail"
             type="email"
@@ -91,17 +92,16 @@ function ForgotPasswordPage() {
           />
           {forgot.isError && <p className="text-sm text-error">{errorMessage(forgot.error)}</p>}
           <Button type="submit" block loading={forgot.isPending}>
-            Enviar código
+            {m.send_code()}
           </Button>
         </form>
       ) : (
         <form key="reset" onSubmit={submitReset} className="space-y-4" noValidate>
           <p className="text-muted">
-            Se <strong className="break-words text-fg">{email.trim()}</strong> tiver uma conta, o código chega em
-            instantes. Confira também a caixa de spam.
+            {m.if_text()} <strong className="break-words text-fg">{email.trim()}</strong> {m.has_an_account_the_code_arrives_in()}
           </p>
           <TextField
-            label="Código de 6 dígitos"
+            label={m.n_6_digit_code()}
             inputMode="numeric"
             autoComplete="one-time-code"
             autoFocus
@@ -109,10 +109,10 @@ function ForgotPasswordPage() {
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
             error={codeError}
-            hint={forgot.data?.resetCode ? 'Preenchido automaticamente no ambiente de desenvolvimento.' : undefined}
+            hint={forgot.data?.resetCode ? m.filled_in_automatically_in_the_development_environment() : undefined}
           />
           <TextField
-            label="Nova senha"
+            label={m.new_password()}
             type="password"
             autoComplete="new-password"
             icon={<Lock />}
@@ -122,7 +122,7 @@ function ForgotPasswordPage() {
           />
           {reset.isError && <p className="text-sm text-error">{errorMessage(reset.error)}</p>}
           <Button type="submit" block loading={reset.isPending}>
-            Redefinir senha
+            {m.reset_password()}
           </Button>
           {forgot.isError && <p className="text-sm text-error">{errorMessage(forgot.error)}</p>}
           <div className="flex flex-wrap justify-between gap-x-4 gap-y-2 text-sm font-semibold">
@@ -135,7 +135,7 @@ function ForgotPasswordPage() {
                 reset.reset()
               }}
             >
-              Usar outro e-mail
+              {m.use_another_e_mail()}
             </button>
             <button
               type="button"
@@ -143,7 +143,7 @@ function ForgotPasswordPage() {
               disabled={wait > 0 || forgot.isPending}
               onClick={sendCode}
             >
-              {wait > 0 ? `Reenviar código em ${wait}s` : 'Reenviar código'}
+              {wait > 0 ? m.resend_code_in_s({ wait }) : m.resend_code()}
             </button>
           </div>
         </form>

@@ -7,6 +7,8 @@ import { safeRedirect } from '~/lib/format'
 import { homeFor } from '~/lib/models'
 import { useGoogleLogin } from '~/lib/queries'
 import { Spinner } from './ui'
+import { getLocale } from '~/paraglide/runtime'
+import { m } from '~/paraglide/messages'
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
 const SCRIPT_SRC = 'https://accounts.google.com/gsi/client'
@@ -81,7 +83,7 @@ export function GoogleButton({ redirect, text = 'continue_with' }: { redirect?: 
           shape: 'rectangular',
           logo_alignment: 'center',
           width: Math.min(el.clientWidth || 400, 400),
-          locale: 'pt-BR',
+          locale: getLocale(),
         })
         setState('ready')
       })
@@ -105,7 +107,7 @@ export function GoogleButton({ redirect, text = 'continue_with' }: { redirect?: 
       </div>
       {state === 'failed' && (
         <p role="alert" className="text-center text-sm text-error">
-          Não foi possível carregar o login com Google. Verifique sua conexão e recarregue a página.
+          {m.google_sign_in_could_not_be_loaded()}
         </p>
       )}
       {login.isError && (
@@ -117,7 +119,7 @@ export function GoogleButton({ redirect, text = 'continue_with' }: { redirect?: 
   )
 }
 
-export function OrDivider({ label = 'ou' }: { label?: string }) {
+export function OrDivider({ label = m.or() }: { label?: string }) {
   return (
     <div className="flex items-center gap-4 text-sm text-muted">
       <span className="h-px flex-1 bg-border" />

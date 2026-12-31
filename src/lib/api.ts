@@ -1,6 +1,8 @@
 // Browser HTTP client. Calls the TanStack Start BFF at /api/*, which forwards
 // to the Go API with the session cookie. Port of core/network/api_client.dart.
 
+import { m } from '~/paraglide/messages'
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -13,13 +15,13 @@ export class ApiError extends Error {
 }
 
 const statusMessages: Record<number, string> = {
-  400: 'Requisição inválida.',
-  401: 'Sua sessão expirou. Entre novamente.',
-  403: 'Você não tem permissão para isso.',
-  404: 'Não encontrado.',
-  409: 'Este registro já existe.',
-  422: 'Dados inválidos. Verifique os campos.',
-  429: 'Muitas tentativas. Aguarde um instante.',
+  get 400() { return m.invalid_request() },
+  get 401() { return m.your_session_expired_sign_in_again() },
+  get 403() { return m.you_do_not_have_permission_for_this() },
+  get 404() { return m.not_found() },
+  get 409() { return m.this_record_already_exists() },
+  get 422() { return m.invalid_data_check_the_fields() },
+  get 429() { return m.too_many_attempts_wait_a_moment() },
 }
 
 /** Called when any request comes back 401 after the server-side refresh failed. */
@@ -44,7 +46,7 @@ async function request<T>(method: string, path: string, body?: unknown, whole = 
       credentials: 'same-origin',
     })
   } catch {
-    throw new ApiError('Não foi possível conectar ao servidor.', 0)
+    throw new ApiError(m.could_not_connect_to_the_server(), 0)
   }
 
   if (res.status === 204) return undefined as T
@@ -58,7 +60,7 @@ async function request<T>(method: string, path: string, body?: unknown, whole = 
     const message =
       payload?.error?.message ||
       statusMessages[res.status] ||
-      (res.status >= 500 ? 'Servidor indisponível. Tente novamente.' : `Erro de rede (${res.status}).`)
+      (res.status >= 500 ? m.server_unavailable_try_again() : m.network_error({ status: res.status }))
     throw new ApiError(capitalize(message), res.status, payload?.error?.code)
   }
 
@@ -98,5 +100,5 @@ export interface Page<T> {
 export const mediaUrl = (url?: string) =>
   !url ? undefined : /^(https?:|data:|blob:)/.test(url) ? url : `/api/${url.replace(/^\/+/, '')}`
 
-export const errorMessage = (error: unknown, fallback = 'Algo deu errado. Tente novamente.') =>
+export const errorMessage = (error: unknown, fallback = m.something_went_wrong_try_again()) =>
   error instanceof Error && error.message ? error.message : fallback

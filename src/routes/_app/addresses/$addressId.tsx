@@ -4,9 +4,10 @@ import { AddressForm } from '~/components/address-form'
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { addressesQuery } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/addresses/$addressId')({
-  head: () => ({ meta: [{ title: 'Editar endereço · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.edit_address_wash_home() }] }),
   component: EditAddressPage,
 })
 
@@ -17,7 +18,7 @@ function EditAddressPage() {
 
   return (
     <div>
-      <PageHeader title="Editar endereço" back="/addresses" />
+      <PageHeader title={m.edit_address()} back="/addresses" />
       {addresses.isPending ? (
         <LoadingState />
       ) : addresses.isError ? (
@@ -25,7 +26,7 @@ function EditAddressPage() {
       ) : address ? (
         <AddressForm address={address} />
       ) : (
-        <EmptyState title="Endereço não encontrado" />
+        <EmptyState title={m.address_not_found()} />
       )}
     </div>
   )

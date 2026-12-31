@@ -18,22 +18,23 @@ import {
   type OrderStatus,
 } from '~/lib/models'
 import { orderQuery, sendWasherLocation, useAdvanceJob } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 const LOCATION_EVERY_MS = 15_000
 
 /** Label of the button that moves the order to its next status. */
 const advanceLabel: Partial<Record<OrderStatus, string>> = {
-  accepted: 'Estou a caminho',
-  onTheWay: 'Cheguei',
-  arrived: 'Iniciar lavagem',
+  get accepted() { return m.im_on_my_way() },
+  get onTheWay() { return m.ive_arrived() },
+  get arrived() { return m.start_the_wash() },
   // washing → completed needs the customer's code (WasherCompletionCard)
 }
 
 /** Detail orders: pick the car up, work on it at the shop, bring it back. */
 const detailAdvanceLabel: Partial<Record<OrderStatus, string>> = {
-  accepted: 'Estou indo buscar o carro',
-  pickingUp: 'O carro chegou na loja',
-  atShop: 'Saí para devolver o carro',
+  get accepted() { return m.im_going_to_pick_up_the_car() },
+  get pickingUp() { return m.the_car_is_at_the_shop() },
+  get atShop() { return m.i_left_to_return_the_car() },
   // delivering → completed needs the customer's code
 }
 
@@ -41,7 +42,7 @@ const detailAdvanceLabel: Partial<Record<OrderStatus, string>> = {
 const ON_THE_ROAD: OrderStatus[] = ['accepted', 'onTheWay', 'pickingUp', 'delivering']
 
 export const Route = createFileRoute('/_app/washer/$orderId')({
-  head: () => ({ meta: [{ title: 'Serviço · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.service_wash_home() }] }),
   component: WasherJobPage,
 })
 
@@ -64,7 +65,7 @@ function WasherJobPage() {
 
   return (
     <div>
-      <PageHeader title={`Serviço ${fmt.shortId(o.id)}`} back="/washer" action={<OrderStatusBadge status={o.status} />} />
+      <PageHeader title={m.service_2({ id: fmt.shortId(o.id) })} back="/washer" action={<OrderStatusBadge status={o.status} />} />
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="space-y-4">
@@ -78,7 +79,7 @@ function WasherJobPage() {
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {o.address.hasWaterAndPower && (
                     <Badge tone="success" icon={<Droplet />}>
-                      Água e energia no local
+                      {m.water_and_power_on_site()}
                     </Badge>
                   )}
                   <a
@@ -87,7 +88,7 @@ function WasherJobPage() {
                     rel="noreferrer"
                   >
                     <Button variant="secondary" size="sm" icon={<Navigation className="size-4" />}>
-                      Abrir rota
+                      {m.open_route()}
                     </Button>
                   </a>
                 </div>
@@ -97,34 +98,34 @@ function WasherJobPage() {
 
           <Card>
             <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[140px_1fr]">
-              <dt className="text-muted">{o.items.length > 1 ? `${o.items.length} carros` : 'Carro'}</dt>
+              <dt className="text-muted">{o.items.length > 1 ? m.cars_2({ count: o.items.length }) : m.car()}</dt>
               <dd>
                 <OrderItemsList order={o} detail />
               </dd>
-              <dt className="text-muted">{detail ? 'Buscar em' : 'Agendado para'}</dt>
-              <dd className="font-medium">{o.kind === 'on_demand' ? 'Agora (lavagem imediata)' : fmt.dateTime(o.scheduledAt)}</dd>
-              <dt className="text-muted">Pagamento</dt>
+              <dt className="text-muted">{detail ? m.pick_up_at() : m.booked_for()}</dt>
+              <dd className="font-medium">{o.kind === 'on_demand' ? m.now_immediate_wash() : fmt.dateTime(o.scheduledAt)}</dd>
+              <dt className="text-muted">{m.payment()}</dt>
               <dd className="font-medium">
-                {o.status === 'quoteRequested' ? 'Defina no orçamento' : `Você recebe ${fmt.currency(o.earnings ?? 0)}`}
+                {o.status === 'quoteRequested' ? m.set_it_in_the_quote() : m.you_receive_2({ earnings: fmt.currency(o.earnings ?? 0) })}
               </dd>
               {o.quoteNotes && (
                 <>
-                  <dt className="text-muted">Orçamento</dt>
+                  <dt className="text-muted">{m.quote()}</dt>
                   <dd className="font-medium">
                     {o.quoteNotes}
-                    {o.quoteDays ? ` · devolução em até ${o.quoteDays} dia${o.quoteDays > 1 ? 's' : ''}` : ''}
+                    {o.quoteDays ? m.return_within({ quoteDays: o.quoteDays, value: o.quoteDays > 1 ? m.days() : m.day() }) : ''}
                   </dd>
                 </>
               )}
               {o.detailServices?.length ? (
                 <>
-                  <dt className="text-muted">Serviços</dt>
+                  <dt className="text-muted">{m.services()}</dt>
                   <dd className="font-medium">{o.detailServices.join(', ')}</dd>
                 </>
               ) : null}
               {o.notes && (
                 <>
-                  <dt className="text-muted">Observações</dt>
+                  <dt className="text-muted">{m.notes()}</dt>
                   <dd className="font-medium">{o.notes}</dd>
                 </>
               )}
@@ -135,15 +136,15 @@ function WasherJobPage() {
         <div className="space-y-4">
           {o.returnRequestedAt && o.status === 'delivering' && (
             <p className="rounded-[var(--radius-control)] bg-warning/15 px-4 py-3 text-sm text-warning">
-              O cliente pediu o carro de volta. Devolva o carro e conclua com o código dele: você recebe normalmente.
+              {m.the_customer_asked_for_the_car_back()}
             </p>
           )}
           {o.status === 'quoteRequested' && <QuoteForm order={o} />}
           {o.status === 'quoted' && (
             <Card className="space-y-2">
-              <p className="font-semibold">Orçamento enviado</p>
+              <p className="font-semibold">{m.quote_sent()}</p>
               <p className="text-sm text-muted">
-                Se o cliente aprovar e pagar, você recebe {fmt.currency(o.earnings ?? 0)}.
+                {m.if_the_customer_approves_and_pays_you()} {fmt.currency(o.earnings ?? 0)}.
               </p>
               <ResponseDeadline order={o} viewer="washer" />
             </Card>
@@ -158,7 +159,7 @@ function WasherJobPage() {
                 icon={<ArrowRight className="size-5" />}
                 onClick={() =>
                   advance.mutate(o.id, {
-                    onSuccess: (updated) => toast(`Status: ${orderStatusLabel[updated.status]}`, 'success'),
+                    onSuccess: (updated) => toast(m.status_2({ value: orderStatusLabel[updated.status] }), 'success'),
                     onError: (e) => toast(errorMessage(e), 'error'),
                   })
                 }
@@ -167,13 +168,13 @@ function WasherJobPage() {
               </Button>
               {position && (
                 <p className="flex items-center gap-2 text-xs text-muted">
-                  <LocateFixed className="size-4 text-success" /> Compartilhando sua localização com o cliente
+                  <LocateFixed className="size-4 text-success" /> {m.sharing_your_location_with_the_customer()}
                 </p>
               )}
             </Card>
           )}
           <Card>
-            <p className="mb-5 font-semibold">Linha do tempo</p>
+            <p className="mb-5 font-semibold">{m.timeline()}</p>
             <OrderStatusTimeline status={o.status} kind={o.kind} />
           </Card>
         </div>

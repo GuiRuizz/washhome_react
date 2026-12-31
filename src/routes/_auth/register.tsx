@@ -8,9 +8,10 @@ import { masks, safeRedirect, validate, validators } from '~/lib/format'
 import { useFeature } from '~/lib/features'
 import { homeFor } from '~/lib/models'
 import { useRegister } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_auth/register')({
-  head: () => ({ meta: [{ title: 'Criar conta · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.sign_up_wash_home() }] }),
   component: RegisterPage,
 })
 
@@ -34,7 +35,7 @@ function RegisterPage() {
       email: validators.email,
       phone: validators.phone,
       password: validators.password,
-      confirm: (v) => (v !== values.password ? 'As senhas não conferem' : undefined),
+      confirm: (v) => (v !== values.password ? m.the_passwords_do_not_match() : undefined),
     })
     setErrors(found)
     if (Object.keys(found).length) return
@@ -52,12 +53,12 @@ function RegisterPage() {
 
   return (
     <div>
-      <h1 className="font-display text-3xl font-extrabold">Criar conta</h1>
-      <p className="mt-2 text-muted">Leva menos de um minuto.</p>
+      <h1 className="font-display text-3xl font-extrabold">{m.sign_up()}</h1>
+      <p className="mt-2 text-muted">{m.it_takes_less_than_a_minute()}</p>
 
       <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
         <TextField
-          label="Nome completo"
+          label={m.full_name()}
           autoComplete="name"
           icon={<User />}
           value={values.name}
@@ -74,7 +75,7 @@ function RegisterPage() {
           error={errors.email}
         />
         <TextField
-          label="Telefone"
+          label={m.phone_2()}
           type="tel"
           autoComplete="tel"
           placeholder="(11) 99999-9999"
@@ -85,7 +86,7 @@ function RegisterPage() {
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
-            label="Senha"
+            label={m.password()}
             type="password"
             autoComplete="new-password"
             icon={<Lock />}
@@ -94,7 +95,7 @@ function RegisterPage() {
             error={errors.password}
           />
           <TextField
-            label="Confirmar senha"
+            label={m.confirm_password()}
             type="password"
             autoComplete="new-password"
             icon={<Lock />}
@@ -106,10 +107,10 @@ function RegisterPage() {
 
         <label className="flex items-center justify-between gap-4 shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-4">
           <span>
-            <span className="block font-medium">Quero ser Washer</span>
-            <span className="text-sm text-muted">Cadastre-se para prestar o serviço de lavagem.</span>
+            <span className="block font-medium">{m.i_want_to_be_a_washer()}</span>
+            <span className="text-sm text-muted">{m.sign_up_to_work_as_a_car()}</span>
           </span>
-          <Switch checked={asWasher} onChange={setAsWasher} label="Quero ser Washer" />
+          <Switch checked={asWasher} onChange={setAsWasher} label={m.i_want_to_be_a_washer()} />
         </label>
 
         {register.isError && (
@@ -119,7 +120,7 @@ function RegisterPage() {
         )}
 
         <Button type="submit" block loading={register.isPending}>
-          Criar conta
+          {m.sign_up()}
         </Button>
       </form>
 
@@ -128,7 +129,7 @@ function RegisterPage() {
           <OrDivider />
           {asWasher ? (
             <p className="rounded-[var(--radius-control)] border border-dashed border-border px-4 py-3 text-center text-sm text-muted">
-              O cadastro de Washer é feito só com e-mail e senha.
+              {m.washers_sign_up_only_with_e_mail()}
             </p>
           ) : (
             <GoogleButton redirect={redirect} text="signup_with" />
@@ -137,9 +138,9 @@ function RegisterPage() {
       )}
 
       <p className="mt-8 text-center text-sm text-muted">
-        Já tem conta?{' '}
+        {m.already_have_an_account()}{' '}
         <Link to="/login" search={{ redirect }} className="font-semibold text-primary hover:underline">
-          Entrar
+          {m.sign_in()}
         </Link>
       </p>
     </div>

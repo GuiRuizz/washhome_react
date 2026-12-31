@@ -18,10 +18,12 @@ import {
 } from '~/lib/models'
 import { configQuery, keys, orderPaymentQuery, useCreatePaymentIntent } from '~/lib/queries'
 import { Button, Card, Skeleton, cx } from './ui'
+import { getLocale } from '~/paraglide/runtime'
+import { m } from '~/paraglide/messages'
 
 const stripeByKey = new Map<string, Promise<Stripe | null>>()
 export const stripeFor = (key: string) => {
-  if (!stripeByKey.has(key)) stripeByKey.set(key, loadStripe(key, { locale: 'pt-BR' }))
+  if (!stripeByKey.has(key)) stripeByKey.set(key, loadStripe(key, { locale: getLocale() }))
   return stripeByKey.get(key)!
 }
 
@@ -83,9 +85,9 @@ export function PaymentPanel({ order, autoStart = false }: { order: Order; autoS
       <Card className="flex items-center gap-3 border-success/30 bg-success/5">
         <CircleCheck className="size-6 shrink-0 text-success" />
         <div>
-          <p className="font-semibold">Pagamento confirmado</p>
+          <p className="font-semibold">{m.payment_confirmed()}</p>
           <p className="text-sm text-muted">
-            {fmt.currency(order.total)} pagos com {paymentMethodLabel[payment.data?.method ?? order.paymentMethod]}.
+            {m.paid_with({ total: fmt.currency(order.total), value: paymentMethodLabel[payment.data?.method ?? order.paymentMethod] })}
           </p>
         </div>
       </Card>
@@ -98,9 +100,9 @@ export function PaymentPanel({ order, autoStart = false }: { order: Order; autoS
   if (!stripeReady) {
     return (
       <Card>
-        <p className="font-semibold">Pagamento</p>
+        <p className="font-semibold">{m.payment()}</p>
         <p className="mt-1 text-sm text-muted">
-          O pagamento online não está disponível no momento. Você pode pagar ao Washer na hora do serviço.
+          {m.online_payment_is_not_available_right_now()}
         </p>
       </Card>
     )
@@ -113,19 +115,19 @@ export function PaymentPanel({ order, autoStart = false }: { order: Order; autoS
     <Card className="space-y-5 text-left">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="font-semibold">Pagamento</p>
+          <p className="font-semibold">{m.payment()}</p>
           <p className="text-sm text-muted">
             {status === 'processing'
-              ? 'Pagamento em processamento.'
+              ? m.payment_being_processed()
               : order.kind === 'detail'
-                ? 'Pague agora para aprovar o orçamento.'
-                : 'Pague agora para garantir o horário.'}
+                ? m.pay_now_to_approve_the_quote()
+                : m.pay_now_to_secure_the_time()}
           </p>
         </div>
         <p className="text-xl font-extrabold tabular-nums">{fmt.currency(order.total)}</p>
       </div>
 
-      <div role="radiogroup" aria-label="Forma de pagamento" className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] bg-elevated p-1">
+      <div role="radiogroup" aria-label={m.payment_method()} className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] bg-elevated p-1">
         {ONLINE_PAYMENT_METHODS.map((m) => {
           const Icon = methodIcon[m]
           return (
@@ -151,7 +153,7 @@ export function PaymentPanel({ order, autoStart = false }: { order: Order; autoS
         <p role="alert" className="rounded-[var(--radius-control)] bg-error/10 px-4 py-3 text-sm text-error">
           {errorMessage(intent.error)}
           {method === 'pix' && intent.error instanceof ApiError && intent.error.status === 502
-            ? ' Tente pagar com cartão.'
+            ? m.try_paying_by_card()
             : ''}
         </p>
       )}
@@ -174,13 +176,13 @@ export function PaymentPanel({ order, autoStart = false }: { order: Order; autoS
         </Elements>
       ) : (
         <Button block loading={intent.isPending} icon={<LockKeyhole className="size-4" />} onClick={() => start(method)}>
-          {intent.isError ? 'Tentar novamente' : 'Continuar para o pagamento'}
+          {intent.isError ? m.try_again() : m.continue_to_payment()}
         </Button>
       )}
 
       {awaiting && (
         <p className="text-center text-sm text-muted" aria-live="polite">
-          Confirmando o pagamento com o Stripe…
+          {m.confirming_the_payment_with_stripe()}
         </p>
       )}
     </Card>
@@ -220,7 +222,7 @@ export function CheckoutForm({
     })
     setSubmitting(false)
     if (result.error) {
-      setError(result.error.message ?? 'Não foi possível concluir o pagamento.')
+      setError(result.error.message ?? m.the_payment_could_not_be_completed())
       return
     }
     onConfirmed()
@@ -235,9 +237,9 @@ export function CheckoutForm({
         </p>
       )}
       <Button type="submit" block disabled={!stripe || !ready} loading={submitting} icon={<LockKeyhole className="size-4" />}>
-        {method === 'pix' ? `Gerar Pix de ${fmt.currency(amount)}` : `Pagar ${fmt.currency(amount)}`}
+        {method === 'pix' ? m.generate_pix_for({ amount: fmt.currency(amount) }) : m.pay({ amount: fmt.currency(amount) })}
       </Button>
-      <p className="text-center text-xs text-muted">Pagamento processado com segurança pelo Stripe.</p>
+      <p className="text-center text-xs text-muted">{m.payment_processed_securely_by_stripe()}</p>
     </form>
   )
 }

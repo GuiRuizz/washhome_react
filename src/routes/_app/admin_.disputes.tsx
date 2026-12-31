@@ -11,11 +11,12 @@ import { fmt, masks } from '~/lib/format'
 import { OrderItemsList } from '~/components/domain'
 import { disputeStatusLabel, orderTitle, shortAddress, type CompletionDispute } from '~/lib/models'
 import { adminDisputesQuery, useReviewDispute } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 // Support queue: Washers who finished a wash but didn't get the customer's code.
 export const Route = createFileRoute('/_app/admin_/disputes')({
   validateSearch: z.object({ status: z.enum(['pending', 'all']).catch('pending') }),
-  head: () => ({ meta: [{ title: 'Análises de conclusão · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.completion_reviews_wash_home() }] }),
   component: DisputesPage,
 })
 
@@ -25,13 +26,13 @@ function DisputesPage() {
 
   return (
     <div>
-      <PageHeader title="Análises de conclusão" subtitle="Washers que terminaram o serviço sem receber o código do cliente." />
+      <PageHeader title={m.completion_reviews()} subtitle={m.washers_who_finished_the_service_without_getting()} />
 
       <div role="tablist" className="mb-6 inline-flex gap-1 rounded-[var(--radius-control)] bg-elevated p-1">
         {(
           [
-            ['pending', 'Pendentes'],
-            ['all', 'Todas'],
+            ['pending', m.pending_2()],
+            ['all', m.all_2()],
           ] as const
         ).map(([value, label]) => (
           <Link
@@ -60,8 +61,8 @@ function DisputesPage() {
       ) : disputes.data.length === 0 ? (
         <EmptyState
           icon={<ShieldCheck />}
-          title={status === 'pending' ? 'Nenhuma análise pendente' : 'Nenhuma análise ainda'}
-          message="Quando um Washer enviar fotos de um serviço sem o código do cliente, a solicitação aparece aqui."
+          title={status === 'pending' ? m.no_pending_reviews() : m.no_reviews_yet()}
+          message={m.when_a_washer_sends_photos_of_a()}
         />
       ) : (
         <ul className="space-y-4">
@@ -86,9 +87,9 @@ function DisputeCard({ dispute: d }: { dispute: CompletionDispute }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-semibold">
-            Pedido {fmt.shortId(d.orderId)} · {o ? orderTitle(o) : 'Serviço'}
+            {m.order()} {fmt.shortId(d.orderId)} · {o ? orderTitle(o) : m.service()}
           </p>
-          <p className="text-sm text-muted">Enviada em {fmt.dateTime(d.createdAt)}</p>
+          <p className="text-sm text-muted">{m.sent_on_2()} {fmt.dateTime(d.createdAt)}</p>
         </div>
         <Badge tone={tone}>{disputeStatusLabel[d.status]}</Badge>
       </div>
@@ -98,13 +99,13 @@ function DisputeCard({ dispute: d }: { dispute: CompletionDispute }) {
         <dd className="font-medium">
           {d.washer?.name ?? '—'} {d.washer?.phone && <span className="font-normal text-muted">· {masks.phone(d.washer.phone)}</span>}
         </dd>
-        <dt className="text-muted">Cliente</dt>
+        <dt className="text-muted">{m.customer()}</dt>
         <dd className="font-medium">
           {o?.customer?.name ?? '—'} {o?.customer?.phone && <span className="font-normal text-muted">· {masks.phone(o.customer.phone)}</span>}
         </dd>
         {o && o.items.length > 0 && (
           <>
-            <dt className="text-muted">{o.items.length > 1 ? 'Carros' : 'Carro'}</dt>
+            <dt className="text-muted">{o.items.length > 1 ? m.cars() : m.car()}</dt>
             <dd>
               <OrderItemsList order={o} detail />
             </dd>
@@ -112,13 +113,13 @@ function DisputeCard({ dispute: d }: { dispute: CompletionDispute }) {
         )}
         {o?.address && (
           <>
-            <dt className="text-muted">Endereço</dt>
+            <dt className="text-muted">{m.address()}</dt>
             <dd className="font-medium">{shortAddress(o.address)}</dd>
           </>
         )}
         {o && (
           <>
-            <dt className="text-muted">Valor</dt>
+            <dt className="text-muted">{m.amount()}</dt>
             <dd className="font-medium">{fmt.currency(o.total)}</dd>
           </>
         )}
@@ -133,9 +134,9 @@ function DisputeCard({ dispute: d }: { dispute: CompletionDispute }) {
         return (
           <div key={stage} className="space-y-2">
             <p className="text-sm font-medium">
-              Fotos de {stage === 'before' ? 'antes (cliente)' : 'depois (Washer)'}{' '}
+              {m.photos_from()} {stage === 'before' ? m.before_customer() : m.after_washer()}{' '}
               <span className="font-normal text-muted">
-                {photos.length ? `· enviadas em ${fmt.dateTime(photos[photos.length - 1]!.createdAt)}` : '· nenhuma enviada'}
+                {photos.length ? m.sent_on_3({ createdAt: fmt.dateTime(photos[photos.length - 1]!.createdAt) }) : m.none_sent()}
               </span>
             </p>
             {photos.length > 0 && <PhotoStrip photos={photos.map((p) => p.url)} />}
@@ -145,17 +146,17 @@ function DisputeCard({ dispute: d }: { dispute: CompletionDispute }) {
 
       {d.reviewNote && d.status !== 'pending' && (
         <p className="text-sm text-muted">
-          Nota do suporte: <span className="text-fg">“{d.reviewNote}”</span>
+          {m.support_note()} <span className="text-fg">“{d.reviewNote}”</span>
         </p>
       )}
 
       {d.status === 'pending' && (
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           <Button variant="destructive" size="md" icon={<X className="size-4" />} onClick={() => setDecision('reject')}>
-            Recusar
+            {m.decline()}
           </Button>
           <Button size="md" icon={<Check className="size-4" />} onClick={() => setDecision('approve')}>
-            Aprovar e liberar pagamento
+            {m.approve_and_release_payment()}
           </Button>
         </div>
       )}
@@ -174,16 +175,16 @@ function ReviewDialog({ dispute, approve, onClose }: { dispute: CompletionDisput
     <Dialog
       open
       onClose={onClose}
-      title={approve ? 'Aprovar conclusão' : 'Recusar solicitação'}
+      title={approve ? m.approve_completion() : m.decline_request()}
       description={
         approve
-          ? 'O pedido será concluído e o pagamento do Washer será liberado.'
-          : 'O pedido continua em andamento. O Washer verá sua nota e poderá enviar novas fotos.'
+          ? m.the_order_will_be_completed_and_the()
+          : m.the_order_stays_in_progress_the_washer()
       }
       footer={
         <>
           <Button variant="outline" size="md" onClick={onClose}>
-            Voltar
+            {m.back()}
           </Button>
           <Button
             variant={approve ? 'primary' : 'destructive'}
@@ -195,21 +196,21 @@ function ReviewDialog({ dispute, approve, onClose }: { dispute: CompletionDisput
                 { id: dispute.id, approve, note },
                 {
                   onSuccess: () => {
-                    toast(approve ? 'Conclusão aprovada. Pagamento liberado.' : 'Solicitação recusada.', 'success')
+                    toast(approve ? m.completion_approved_payment_released() : m.request_declined(), 'success')
                     onClose()
                   },
                 },
               )
             }
           >
-            {approve ? 'Aprovar' : 'Recusar'}
+            {approve ? m.approve() : m.decline()}
           </Button>
         </>
       }
     >
       <TextArea
-        label={approve ? 'Nota para o Washer (opcional)' : 'Motivo da recusa'}
-        placeholder={approve ? 'Ex.: fotos conferem com o serviço contratado.' : 'Ex.: as fotos não mostram o carro.'}
+        label={approve ? m.note_for_the_washer_optional() : m.reason_for_declining()}
+        placeholder={approve ? m.e_g_the_photos_match_the_service() : m.e_g_the_photos_do_not_show()}
         value={note}
         onChange={(e) => setNote(e.target.value)}
         maxLength={1000}

@@ -4,16 +4,18 @@
 
 // ---------------------------------------------------------------- enums
 
+import { m } from '~/paraglide/messages'
+
 export const VEHICLE_TYPES = ['hatch', 'sedan', 'suv', 'pickup', 'van', 'moto'] as const
 export type VehicleType = (typeof VEHICLE_TYPES)[number]
 
 export const vehicleTypeInfo: Record<VehicleType, { label: string; multiplier: number }> = {
-  hatch: { label: 'Hatch', multiplier: 1.0 },
-  sedan: { label: 'Sedan', multiplier: 1.15 },
+  hatch: { get label() { return m.hatchback() }, multiplier: 1.0 },
+  sedan: { get label() { return m.sedan() }, multiplier: 1.15 },
   suv: { label: 'SUV', multiplier: 1.3 },
-  pickup: { label: 'Pickup', multiplier: 1.4 },
-  van: { label: 'Van', multiplier: 1.5 },
-  moto: { label: 'Moto', multiplier: 0.6 },
+  pickup: { get label() { return m.pickup_2() }, multiplier: 1.4 },
+  van: { get label() { return m.van() }, multiplier: 1.5 },
+  moto: { get label() { return m.motorcycle() }, multiplier: 0.6 },
 }
 
 /** Services and add-ons flagged carOnly (interior, glass, seats) are not offered for motorcycles. */
@@ -48,19 +50,19 @@ export type OrderStatus =
   | 'expired'
 
 export const orderStatusLabel: Record<OrderStatus, string> = {
-  requested: 'Solicitado',
-  accepted: 'Aceito',
-  onTheWay: 'A caminho',
-  arrived: 'Chegou',
-  washing: 'Lavando',
-  completed: 'Concluído',
-  cancelled: 'Cancelado',
-  expired: 'Expirado',
-  quoteRequested: 'Aguardando orçamento',
-  quoted: 'Orçamento enviado',
-  pickingUp: 'Buscando o carro',
-  atShop: 'Na loja',
-  delivering: 'Devolvendo o carro',
+  get requested() { return m.requested() },
+  get accepted() { return m.accepted() },
+  get onTheWay() { return m.on_the_way() },
+  get arrived() { return m.arrived() },
+  get washing() { return m.washing() },
+  get completed() { return m.completed() },
+  get cancelled() { return m.cancelled_2() },
+  get expired() { return m.expired() },
+  get quoteRequested() { return m.waiting_for_quote() },
+  get quoted() { return m.quote_sent() },
+  get pickingUp() { return m.picking_up_the_car() },
+  get atShop() { return m.at_the_shop() },
+  get delivering() { return m.returning_the_car() },
 }
 
 export const progressionFor = (kind: OrderKind): readonly OrderStatus[] =>
@@ -95,8 +97,8 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 
 export const paymentMethodLabel: Record<PaymentMethod, string> = {
   pix: 'Pix',
-  creditCard: 'Cartão de crédito',
-  cash: 'Dinheiro / Pix na hora',
+  get creditCard() { return m.credit_card() },
+  get cash() { return m.cash_pix_on_site() },
 }
 
 export type PaymentState =
@@ -109,22 +111,22 @@ export type PaymentState =
   | 'refunded'
 
 export const paymentStateLabel: Record<PaymentState, string> = {
-  pending: 'Pendente',
-  requires_action: 'Aguardando ação',
-  processing: 'Processando',
-  paid: 'Pago',
-  failed: 'Falhou',
-  cancelled: 'Cancelado',
-  refunded: 'Reembolsado',
+  get pending() { return m.pending() },
+  get requires_action() { return m.action_needed() },
+  get processing() { return m.processing() },
+  get paid() { return m.paid() },
+  get failed() { return m.failed() },
+  get cancelled() { return m.cancelled_2() },
+  get refunded() { return m.refunded() },
 }
 
 export const ADDRESS_KINDS = ['home', 'work', 'other'] as const
 export type AddressKind = (typeof ADDRESS_KINDS)[number]
 
 export const addressKindLabel: Record<AddressKind, string> = {
-  home: 'Casa',
-  work: 'Trabalho',
-  other: 'Outro',
+  get home() { return m.home() },
+  get work() { return m.work() },
+  get other() { return m.other() },
 }
 
 /** sponsor: a store partner managing its own products and sales. */
@@ -134,9 +136,9 @@ export const THEME_PREFERENCES = ['system', 'light', 'dark'] as const
 export type ThemePreference = (typeof THEME_PREFERENCES)[number]
 
 export const themePreferenceLabel: Record<ThemePreference, string> = {
-  system: 'Sistema',
-  light: 'Claro',
-  dark: 'Escuro',
+  get system() { return m.system() },
+  get light() { return m.light() },
+  get dark() { return m.dark() },
 }
 
 // ---------------------------------------------------------------- entities
@@ -314,10 +316,10 @@ export interface Payment {
 export type DisputeStatus = 'pending' | 'approved' | 'rejected' | 'closed'
 
 export const disputeStatusLabel: Record<DisputeStatus, string> = {
-  pending: 'Em análise',
-  approved: 'Aprovada',
-  rejected: 'Recusada',
-  closed: 'Encerrada',
+  get pending() { return m.under_review() },
+  get approved() { return m.approved() },
+  get rejected() { return m.declined() },
+  get closed() { return m.closed() },
 }
 
 /** Washer's request to finish an order without the customer's code. */
@@ -435,20 +437,20 @@ export interface Order {
 export const orderTitle = (o: Pick<Order, 'items' | 'service' | 'kind'>) =>
   o.kind === 'detail'
     ? o.items.length > 1
-      ? `Detail de ${o.items.length} carros`
-      : 'Detail'
+      ? m.detail_for_cars({ count: o.items.length })
+      : m.detail()
     : o.items.length > 1
-      ? `Lavagem de ${o.items.length} carros`
-      : (o.service?.name ?? 'Lavagem')
+      ? m.wash_for_cars({ count: o.items.length })
+      : (o.service?.name ?? m.wash_2())
 
 // ---------------------------------------------------------------- detail shops
 
 export type DetailShopStatus = 'pending' | 'approved' | 'rejected'
 
 export const detailShopStatusLabel: Record<DetailShopStatus, string> = {
-  pending: 'Em análise',
-  approved: 'Aprovada',
-  rejected: 'Recusada',
+  get pending() { return m.under_review() },
+  get approved() { return m.approved() },
+  get rejected() { return m.declined() },
 }
 
 /** What customers see when choosing a shop. */
@@ -499,17 +501,18 @@ export interface DetailShop {
 }
 
 /** Pickup days a shop can pick: the digit is the weekday, 1 = Monday. */
-export const SHOP_DAYS = [
-  ['1', 'Seg'],
-  ['2', 'Ter'],
-  ['3', 'Qua'],
-  ['4', 'Qui'],
-  ['5', 'Sex'],
-  ['6', 'Sáb'],
-] as const
+export const SHOP_DAYS = ['1', '2', '3', '4', '5', '6'] as const
+export const shopDayLabel: Record<(typeof SHOP_DAYS)[number], string> = {
+  get 1() { return m.mon() },
+  get 2() { return m.tue() },
+  get 3() { return m.wed() },
+  get 4() { return m.thu() },
+  get 5() { return m.fri() },
+  get 6() { return m.sat() },
+}
 
 export const shopHoursLabel = (s: Pick<DetailShop, 'openDays' | 'opensAt' | 'closesAt'>) =>
-  `${SHOP_DAYS.filter(([d]) => s.openDays.includes(d)).map(([, l]) => l).join(', ')} · ${s.opensAt} às ${s.closesAt}`
+  m.to_2({ join: SHOP_DAYS.filter((d) => s.openDays.includes(d)).map((d) => shopDayLabel[d]).join(', '), opensAt: s.opensAt, closesAt: s.closesAt })
 
 export interface DetailShopInput {
   cnpj: string
@@ -561,13 +564,13 @@ export const formatCnae = (cnae: string) => cnae.replace(/^(\d{4})(\d)(\d{2})$/,
 /** The order's cars on one line. */
 export const orderVehicles = (o: Pick<Order, 'items' | 'vehicle'>) =>
   o.items.length > 1
-    ? o.items.map((i) => (i.vehicle ? vehicleDisplayName(i.vehicle) : 'Carro')).join(', ')
+    ? o.items.map((i) => (i.vehicle ? vehicleDisplayName(i.vehicle) : m.car())).join(', ')
     : o.vehicle
       ? `${vehicleDisplayName(o.vehicle)} · ${o.vehicle.plate}`
       : '—'
 
 /** One car's service and add-ons, e.g. "Lavagem Completa + Limpeza de motor". */
-export const itemServiceLabel = (i: OrderItem) => [i.service?.name ?? 'Serviço', ...i.addOns.map((a) => a.name)].join(' + ')
+export const itemServiceLabel = (i: OrderItem) => [i.service?.name ?? m.service(), ...i.addOns.map((a) => a.name)].join(' + ')
 
 export interface CreateOrderInput {
   items: { vehicleId: string; serviceId: string; addOnIds: string[] }[]
@@ -638,8 +641,8 @@ export const pixKeyTypeLabel: Record<PixKeyType, string> = {
   cpf: 'CPF',
   cnpj: 'CNPJ',
   email: 'E-mail',
-  phone: 'Celular',
-  random: 'Chave aleatória',
+  get phone() { return m.phone() },
+  get random() { return m.random_key() },
 }
 
 export type WalletEntryKind = 'service_credit' | 'payout' | 'payout_fee' | 'payout_reversal' | 'adjustment' | 'goal_bonus'
@@ -746,9 +749,9 @@ export type GoalMetric = 'washes' | 'earnings'
 export type GoalPeriod = 'weekly' | 'monthly' | 'lifetime'
 
 export const goalPeriodLabel: Record<GoalPeriod, string> = {
-  weekly: 'Semanal',
-  monthly: 'Mensal',
-  lifetime: 'Única (não renova)',
+  get weekly() { return m.weekly() },
+  get monthly() { return m.monthly() },
+  get lifetime() { return m.one_time_does_not_renew() },
 }
 
 /** Target is a count of washes or cents, by the goal's metric. */

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Dialog } from './ui'
+import { m } from '~/paraglide/messages'
 
 const VIEW = 288 // crop area on screen, px
 const OUT = 512 // saved photo, px
@@ -63,15 +64,15 @@ export function AvatarCrop({ src, onCancel, onDone }: { src: string; onCancel: (
     <Dialog
       open
       onClose={onCancel}
-      title="Ajustar foto"
-      description="Arraste para posicionar e use o zoom. O círculo mostra como a foto vai ficar."
+      title={m.adjust_photo()}
+      description={m.drag_to_position_and_use_the_zoom()}
       footer={
         <>
           <Button variant="ghost" onClick={onCancel}>
-            Cancelar
+            {m.cancel()}
           </Button>
           <Button onClick={done} disabled={!img}>
-            Usar foto
+            {m.use_photo()}
           </Button>
         </>
       }
@@ -99,7 +100,7 @@ export function AvatarCrop({ src, onCancel, onDone }: { src: string; onCancel: (
           <div className="pointer-events-none absolute inset-0 rounded-full shadow-[0_0_0_999px_rgb(0_0_0/0.55)] ring-2 ring-white/80" />
         </div>
         <label className="flex w-full items-center gap-3 text-sm font-medium">
-          Zoom
+          {m.zoom()}
           <input
             type="range"
             min={1}

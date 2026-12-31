@@ -6,16 +6,17 @@ import { OrderCard } from '~/components/domain'
 import { Button, EmptyState, ErrorState, PageHeader, Skeleton, cx } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { filterOrders, ordersQuery, type OrdersTab } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 const tabs: Array<{ id: OrdersTab; label: string; empty: string }> = [
-  { id: 'active', label: 'Ativos', empty: 'Você não tem pedidos em andamento.' },
-  { id: 'completed', label: 'Concluídos', empty: 'Seus pedidos concluídos aparecem aqui.' },
-  { id: 'cancelled', label: 'Cancelados', empty: 'Nenhum pedido cancelado.' },
+  { id: 'active', get label() { return m.active_2() }, get empty() { return m.you_have_no_orders_in_progress() } },
+  { id: 'completed', get label() { return m.completed_2() }, get empty() { return m.your_completed_orders_appear_here() } },
+  { id: 'cancelled', get label() { return m.cancelled() }, get empty() { return m.no_cancelled_orders() } },
 ]
 
 export const Route = createFileRoute('/_app/orders/')({
   validateSearch: z.object({ tab: z.enum(['active', 'completed', 'cancelled']).catch('active') }),
-  head: () => ({ meta: [{ title: 'Pedidos · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.orders_wash_home() }] }),
   component: OrdersPage,
 })
 
@@ -27,7 +28,7 @@ function OrdersPage() {
 
   return (
     <div>
-      <PageHeader title="Pedidos" />
+      <PageHeader title={m.orders()} />
 
       <div role="tablist" className="mb-6 flex gap-1 rounded-[var(--radius-control)] bg-elevated p-1">
         {tabs.map((t) => {
@@ -62,12 +63,12 @@ function OrdersPage() {
       ) : list.length === 0 ? (
         <EmptyState
           icon={<Receipt />}
-          title="Nada por aqui"
+          title={m.nothing_here()}
           message={current.empty}
           action={
             tab === 'active' && (
               <Link to="/booking" search={{}}>
-                <Button size="md">Solicitar lavagem</Button>
+                <Button size="md">{m.request_a_wash()}</Button>
               </Link>
             )
           }

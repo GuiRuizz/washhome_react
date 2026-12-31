@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { Button, EmptyState } from '~/components/ui'
 import { fetchFeatures } from '~/server/features'
 import { api } from './api'
+import { m } from '~/paraglide/messages'
 
 export type FeatureKey =
   | 'booking'
@@ -52,11 +53,11 @@ export function FeatureUnavailable({ home = '/' }: { home?: string }) {
   return (
     <EmptyState
       icon={<Power />}
-      title="Recurso indisponível"
-      message="Esta funcionalidade está desativada no momento. Tente de novo mais tarde."
+      title={m.feature_unavailable()}
+      message={m.this_feature_is_turned_off_right_now()}
       action={
         <Link to={home}>
-          <Button size="md">Voltar ao início</Button>
+          <Button size="md">{m.back_to_start()}</Button>
         </Link>
       }
     />

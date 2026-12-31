@@ -5,17 +5,18 @@ import { useToast } from '~/components/providers'
 import { Card, ErrorState, PageHeader, Skeleton, Switch, cx } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { adminFeaturesQuery, useUpdateFeature, type FeatureFlag, type Platform } from '~/lib/features'
+import { m } from '~/paraglide/messages'
 
 // Feature flags: the admin switches each feature on or off for the website and
 // the app separately. The API enforces them; the clients hide the entry points.
 export const Route = createFileRoute('/_app/admin_/features')({
-  head: () => ({ meta: [{ title: 'Recursos · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.features_wash_home() }] }),
   component: FeaturesPage,
 })
 
 const platforms: Array<{ id: Platform; label: string; icon: typeof Globe }> = [
-  { id: 'web', label: 'Site', icon: Globe },
-  { id: 'app', label: 'App', icon: Smartphone },
+  { id: 'web', get label() { return m.site() }, icon: Globe },
+  { id: 'app', get label() { return m.app() }, icon: Smartphone },
 ]
 
 function FeaturesPage() {
@@ -24,8 +25,8 @@ function FeaturesPage() {
   return (
     <div>
       <PageHeader
-        title="Recursos"
-        subtitle="Ligue e desligue cada funcionalidade no site e no app. A mudança chega aos clientes em até 1 minuto no site e na próxima abertura do app."
+        title={m.features()}
+        subtitle={m.turn_each_feature_on_and_off_on()}
       />
       {features.isPending ? (
         <Skeleton className="h-96" />
@@ -54,7 +55,7 @@ function FeatureRow({ flag }: { flag: FeatureFlag }) {
       { key: flag.key, platform, on },
       {
         onSuccess: () =>
-          toast(`${flag.name} ${on ? 'ligado' : 'desligado'} no ${platform === 'web' ? 'site' : 'app'}.`, 'success'),
+          toast(m.feature_switched({ name: flag.name, value: on ? m.on() : m.off(), value2: platform === 'web' ? m.site_2() : 'app' }), 'success'),
         onError: (e) => toast(errorMessage(e), 'error'),
       },
     )
@@ -72,7 +73,7 @@ function FeatureRow({ flag }: { flag: FeatureFlag }) {
             <span className="w-8">{label}</span>
             <Switch
               checked={flag[id]}
-              label={`${flag.name} no ${label.toLowerCase()}`}
+              label={m.feature_on_platform({ name: flag.name, platform: label.toLowerCase() })}
               onChange={(on) => !update.isPending && toggle(id, on)}
             />
           </div>

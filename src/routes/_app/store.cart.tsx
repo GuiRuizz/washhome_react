@@ -7,9 +7,10 @@ import { ProductImage, QuantityStepper } from '~/components/store/catalog'
 import { Button, ConfirmDialog, EmptyState, ErrorState, PageHeader, Skeleton } from '~/components/ui'
 import { errorMessage } from '~/lib/api'
 import { cartQuery, money, useClearCart, useSetCartItem, type CartLine } from '~/lib/store'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/store/cart')({
-  head: () => ({ meta: [{ title: 'Carrinho · Loja Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.cart_wash_home_store() }] }),
   component: CartPage,
 })
 
@@ -21,12 +22,12 @@ function CartPage() {
   return (
     <div>
       <PageHeader
-        title="Carrinho"
+        title={m.cart_2()}
         back="/store"
         action={
           cart.data && cart.data.items.length > 0 ? (
             <Button variant="ghost" size="sm" onClick={() => setConfirmClear(true)}>
-              Esvaziar
+              {m.empty_cart()}
             </Button>
           ) : undefined
         }
@@ -42,11 +43,11 @@ function CartPage() {
       ) : cart.data.items.length === 0 ? (
         <EmptyState
           icon={<ShoppingCart />}
-          title="Seu carrinho está vazio"
-          message="Encontre produtos de limpeza, equipamentos e EPIs na loja."
+          title={m.your_cart_is_empty()}
+          message={m.find_cleaning_products_equipment_and_safety_gear()}
           action={
             <Link to="/store" className="inline-flex h-11 items-center rounded-[var(--radius-control)] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-dark">
-              Ver produtos
+              {m.see_products()}
             </Link>
           }
         />
@@ -62,16 +63,16 @@ function CartPage() {
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <dt className="text-muted">
-                  Subtotal ({cart.data.itemCount} {cart.data.itemCount === 1 ? 'item' : 'itens'})
+                  {m.subtotal_2()}{cart.data.itemCount} {cart.data.itemCount === 1 ? m.item() : m.items()})
                 </dt>
                 <dd className="tabular-nums">{money(cart.data.subtotalCents)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-muted">Frete</dt>
-                <dd className="font-medium text-success">Grátis</dd>
+                <dt className="text-muted">{m.shipping()}</dt>
+                <dd className="font-medium text-success">{m.free()}</dd>
               </div>
               <div className="flex justify-between border-t border-border pt-3 text-base font-bold">
-                <dt>Total</dt>
+                <dt>{m.total()}</dt>
                 <dd className="tabular-nums">{money(cart.data.subtotalCents)}</dd>
               </div>
             </dl>
@@ -80,11 +81,11 @@ function CartPage() {
                 to="/store/checkout"
                 className="flex h-12 w-full items-center justify-center rounded-[var(--radius-control)] bg-primary font-semibold text-white shadow-card transition hover:bg-primary-dark"
               >
-                Continuar para o pagamento
+                {m.continue_to_payment()}
               </Link>
             ) : (
               <p role="alert" className="rounded-[var(--radius-control)] bg-warning/12 px-3 py-2.5 text-sm text-warning">
-                Ajuste os itens indicados para continuar.
+                {m.adjust_the_items_shown_to_continue()}
               </p>
             )}
           </aside>
@@ -95,9 +96,9 @@ function CartPage() {
         open={confirmClear}
         onClose={() => setConfirmClear(false)}
         onConfirm={() => clear.mutate(undefined, { onSuccess: () => setConfirmClear(false) })}
-        title="Esvaziar o carrinho?"
-        description="Todos os produtos serão removidos."
-        confirmLabel="Esvaziar"
+        title={m.empty_the_cart()}
+        description={m.all_products_will_be_removed()}
+        confirmLabel={m.empty_cart()}
         destructive
         loading={clear.isPending}
       />
@@ -128,7 +129,7 @@ function CartRow({ line }: { line: CartLine }) {
               {product.name}
             </Link>
             <p className="text-xs text-muted">
-              {money(product.priceCents)} cada{product.seller ? ` · ${product.seller.name}` : ''}
+              {money(product.priceCents)} {m.each()}{product.seller ? ` · ${product.seller.name}` : ''}
             </p>
           </div>
           <p className="shrink-0 font-bold tabular-nums">{money(line.totalCents)}</p>
@@ -144,12 +145,12 @@ function CartRow({ line }: { line: CartLine }) {
           <Button
             variant="ghost"
             size="sm"
-            aria-label={`Remover ${product.name}`}
+            aria-label={m.remove_2({ name: product.name })}
             icon={<Trash2 className="size-4" />}
             disabled={setItem.isPending}
             onClick={() => update(0)}
           >
-            <span className="hidden sm:inline">Remover</span>
+            <span className="hidden sm:inline">{m.remove()}</span>
           </Button>
         </div>
       </div>

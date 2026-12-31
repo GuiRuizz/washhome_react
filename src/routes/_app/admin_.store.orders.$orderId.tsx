@@ -20,9 +20,10 @@ import {
   useUpdateDelivery,
   type SellerOrder,
 } from '~/lib/store'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/admin_/store/orders/$orderId')({
-  head: () => ({ meta: [{ title: 'Pedido · Loja' }] }),
+  head: () => ({ meta: [{ title: m.order_store() }] }),
   component: AdminStoreOrder,
 })
 
@@ -38,7 +39,7 @@ function AdminStoreOrder() {
   if (q.isError) {
     return (
       <div>
-        <PageHeader title="Pedido" back="/admin/store/orders" />
+        <PageHeader title={m.order()} back="/admin/store/orders" />
         <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />
       </div>
     )
@@ -60,12 +61,12 @@ function AdminStoreOrder() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={`Pedido ${o.id}`} subtitle={`Feito em ${fmt.dateTime(o.createdAt)}`} back="/admin/store/orders" />
+      <PageHeader title={m.order_2({ storeOrderId: o.id })} subtitle={m.placed_on({ createdAt: fmt.dateTime(o.createdAt) })} back="/admin/store/orders" />
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={orderStatusTone[o.status]}>{orderStatusLabel[o.status]}</Badge>
         {o.paidAt && (
           <span className="text-sm text-muted">
-            Pago com {paymentMethodLabel[o.paymentMethod]} em {fmt.dateTime(o.paidAt)}
+            {m.paid_with_on({ value: paymentMethodLabel[o.paymentMethod], paidAt: fmt.dateTime(o.paidAt) })}
           </span>
         )}
       </div>
@@ -81,12 +82,12 @@ function AdminStoreOrder() {
               {paid && <FulfillmentSteps status={so.status} />}
               {so.trackingCode && (
                 <p className="text-sm">
-                  Rastreio: <span className="font-semibold select-all">{so.trackingCode}</span>
+                  {m.tracking()} <span className="font-semibold select-all">{so.trackingCode}</span>
                 </p>
               )}
               <ItemList items={so.items} />
               <p className="text-sm text-muted">
-                Comissão {money(so.commissionCents)} · repasse ao vendedor {money(so.sellerAmountCents)}
+                {m.commission_seller_payout({ commissionCents: money(so.commissionCents), sellerAmountCents: money(so.sellerAmountCents) })}
               </p>
               {paid && (
                 <FulfillmentControl
@@ -112,7 +113,7 @@ function AdminStoreOrder() {
           <ShippingAddressCard address={o.shippingAddress} />
           {canCancel && (
             <Button variant="destructive" block size="md" onClick={() => setConfirm({ kind: 'order' })}>
-              {o.status === 'paid' ? 'Cancelar e reembolsar' : 'Cancelar pedido'}
+              {o.status === 'paid' ? m.cancel_and_refund() : m.cancel_order()}
             </Button>
           )}
         </aside>
@@ -121,25 +122,25 @@ function AdminStoreOrder() {
       <ConfirmDialog
         open={confirm?.kind === 'order'}
         onClose={() => setConfirm(undefined)}
-        onConfirm={() => cancelOrder.mutate(o.id, done('Pedido cancelado'))}
-        title="Cancelar este pedido?"
+        onConfirm={() => cancelOrder.mutate(o.id, done(m.order_cancelled()))}
+        title={m.cancel_this_order()}
         description={
           o.status === 'paid'
-            ? `O comprador recebe ${money(o.totalCents)} de volta e os produtos voltam ao estoque.`
-            : 'Os produtos voltam ao estoque. Nada foi cobrado.'
+            ? m.the_buyer_gets_back_and_the_products({ totalCents: money(o.totalCents) })
+            : m.the_products_return_to_stock_nothing_was()
         }
-        confirmLabel="Cancelar pedido"
-        cancelLabel="Voltar"
+        confirmLabel={m.cancel_order()}
+        cancelLabel={m.back()}
         destructive
         loading={cancelOrder.isPending}
       />
       <ConfirmDialog
         open={confirm?.kind === 'part'}
         onClose={() => setConfirm(undefined)}
-        onConfirm={() => confirm?.kind === 'part' && cancelPart.mutate({ id: confirm.so.id, status: 'cancelled' }, done('Parte cancelada e reembolsada'))}
-        title={`Cancelar a parte de ${confirm?.kind === 'part' ? confirm.so.seller?.name : ''}?`}
-        description={confirm?.kind === 'part' ? `O comprador recebe ${money(confirm.so.subtotalCents)} de volta e esses produtos voltam ao estoque.` : ''}
-        confirmLabel="Cancelar e reembolsar"
+        onConfirm={() => confirm?.kind === 'part' && cancelPart.mutate({ id: confirm.so.id, status: 'cancelled' }, done(m.part_cancelled_and_refunded()))}
+        title={m.cancel_the_part_from({ value: confirm?.kind === 'part' ? (confirm.so.seller?.name ?? '') : '' })}
+        description={confirm?.kind === 'part' ? m.the_buyer_gets_back_and_these_products({ subtotalCents: money(confirm.so.subtotalCents) }) : ''}
+        confirmLabel={m.cancel_and_refund()}
         destructive
         loading={cancelPart.isPending}
       />

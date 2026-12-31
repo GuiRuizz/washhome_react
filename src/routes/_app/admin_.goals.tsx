@@ -9,13 +9,14 @@ import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
 import { goalPeriodLabel, type Goal, type GoalMetric, type GoalPeriod } from '~/lib/models'
 import { adminGoalsQuery, useSaveGoal } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/admin_/goals')({
-  head: () => ({ meta: [{ title: 'Metas · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.goals_wash_home() }] }),
   component: GoalsPage,
 })
 
-const metricLabel: Record<GoalMetric, string> = { washes: 'Lavagens concluídas', earnings: 'Valor ganho' }
+const metricLabel: Record<GoalMetric, string> = { get washes() { return m.completed_washes() }, get earnings() { return m.amount_earned() } }
 
 function GoalsPage() {
   const goals = useQuery(adminGoalsQuery)
@@ -24,11 +25,11 @@ function GoalsPage() {
   return (
     <div>
       <PageHeader
-        title="Metas dos Washers"
-        subtitle="Cada nível alcançado paga o bônus direto na carteira do Washer, uma vez por período."
+        title={m.washer_goals()}
+        subtitle={m.each_level_reached_pays_the_bonus_straight()}
         action={
           <Button size="md" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
-            <span className="hidden sm:inline">Nova meta</span>
+            <span className="hidden sm:inline">{m.new_goal()}</span>
           </Button>
         }
       />
@@ -37,7 +38,7 @@ function GoalsPage() {
       ) : goals.isError ? (
         <ErrorState message={errorMessage(goals.error)} onRetry={() => goals.refetch()} />
       ) : goals.data.length === 0 ? (
-        <EmptyState icon={<Trophy />} title="Nenhuma meta" />
+        <EmptyState icon={<Trophy />} title={m.no_goals()} />
       ) : (
         <Card className="!p-0">
           <ul className="divide-y divide-border">
@@ -52,7 +53,7 @@ function GoalsPage() {
                     </p>
                   </div>
                   <Badge tone="neutral">{goalPeriodLabel[g.period]}</Badge>
-                  {!g.active && <Badge tone="neutral">Inativa</Badge>}
+                  {!g.active && <Badge tone="neutral">{m.inactive_3()}</Badge>}
                 </button>
               </li>
             ))}
@@ -94,7 +95,7 @@ function GoalDialog({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
       { id: goal?.id, input: { title: title.trim(), metric, period, active, levels: parsed } },
       {
         onSuccess: () => {
-          toast(goal ? 'Meta atualizada' : 'Meta criada', 'success')
+          toast(goal ? m.goal_updated() : m.goal_created(), 'success')
           onClose()
         },
       },
@@ -104,22 +105,22 @@ function GoalDialog({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
     <Dialog
       open
       onClose={onClose}
-      title={goal ? 'Editar meta' : 'Nova meta'}
+      title={goal ? m.edit_goal() : m.new_goal()}
       footer={
         <>
           <Button variant="outline" size="md" onClick={onClose}>
-            Cancelar
+            {m.cancel()}
           </Button>
           <Button size="md" loading={save.isPending} disabled={!valid} onClick={submit}>
-            Salvar
+            {m.save()}
           </Button>
         </>
       }
     >
       <div className="space-y-4">
-        <TextField label="Título" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} autoFocus />
+        <TextField label={m.title()} value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} autoFocus />
         <div>
-          <p className="mb-2 text-sm font-medium">Tipo</p>
+          <p className="mb-2 text-sm font-medium">{m.type_text()}</p>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(metricLabel) as GoalMetric[]).map((m) => (
               <Chip key={m} selected={metric === m} onClick={() => setMetric(m)}>
@@ -129,7 +130,7 @@ function GoalDialog({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
           </div>
         </div>
         <div>
-          <p className="mb-2 text-sm font-medium">Período</p>
+          <p className="mb-2 text-sm font-medium">{m.period()}</p>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(goalPeriodLabel) as GoalPeriod[]).map((p) => (
               <Chip key={p} selected={period === p} onClick={() => setPeriod(p)}>
@@ -139,17 +140,17 @@ function GoalDialog({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
           </div>
         </div>
         <div className="space-y-2">
-          <p className="text-sm font-medium">Níveis</p>
+          <p className="text-sm font-medium">{m.levels()}</p>
           {levels.map((l, i) => (
             <div key={i} className="flex items-end gap-2">
               <TextField
-                label={i === 0 ? (metric === 'earnings' ? 'Meta (R$)' : 'Meta (lavagens)') : undefined}
+                label={i === 0 ? (metric === 'earnings' ? m.target_r() : m.target_washes()) : undefined}
                 inputMode="decimal"
                 value={l.target}
                 onChange={(e) => setLevel(i, 'target', e.target.value.replace(/[^\d,]/g, ''))}
               />
               <TextField
-                label={i === 0 ? 'Bônus (R$)' : undefined}
+                label={i === 0 ? m.bonus_r() : undefined}
                 inputMode="decimal"
                 value={l.bonus}
                 onChange={(e) => setLevel(i, 'bonus', e.target.value.replace(/[^\d,]/g, ''))}
@@ -157,7 +158,7 @@ function GoalDialog({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
               <Button
                 variant="outline"
                 size="md"
-                aria-label={`Remover nível ${i + 1}`}
+                aria-label={m.remove_level({ value: i + 1 })}
                 disabled={levels.length === 1}
                 onClick={() => setLevels((ls) => ls.filter((_, j) => j !== i))}
                 icon={<Trash2 className="size-4" />}
@@ -166,12 +167,12 @@ function GoalDialog({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
           ))}
           {levels.length < 10 && (
             <Button variant="outline" size="md" icon={<Plus className="size-4" />} onClick={() => setLevels((ls) => [...ls, { target: '', bonus: '' }])}>
-              Adicionar nível
+              {m.add_level()}
             </Button>
           )}
-          <p className="text-xs text-muted">Os níveis são numerados pela meta, da menor para a maior.</p>
+          <p className="text-xs text-muted">{m.levels_are_numbered_by_target_from_lowest()}</p>
         </div>
-        <Switch checked={active} label="Meta ativa" onChange={setActive} />
+        <Switch checked={active} label={m.goal_active()} onChange={setActive} />
         {save.isError && (
           <p role="alert" className="text-sm text-error">
             {errorMessage(save.error)}

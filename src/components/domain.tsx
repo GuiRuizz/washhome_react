@@ -37,6 +37,8 @@ import {
 import { ServiceCar } from './service-car'
 import { paintFor } from './service-car/paint'
 import { Badge, cx } from './ui'
+import { savedText } from '~/lib/i18n'
+import { m } from '~/paraglide/messages'
 
 const serviceIcons: Record<string, LucideIcon> = {
   sparkle: Sparkles,
@@ -103,13 +105,13 @@ export function OrderItemsList({ order, detail, prices }: { order: Order; detail
               {item.vehicle
                 ? [
                     vehicleDisplayName(item.vehicle),
-                    detail && item.vehicle.color,
+                    detail && savedText(item.vehicle.color),
                     item.vehicle.plate,
                     detail && vehicleTypeInfo[item.vehicle.type].label,
                   ]
                     .filter(Boolean)
                     .join(' · ')
-                : 'Carro'}
+                : m.car()}
             </span>
             <span className="block text-muted">{itemServiceLabel(item)}</span>
           </span>
@@ -127,7 +129,7 @@ export function OrderStatusTimeline({ status, kind = 'scheduled' }: { status: Or
         <span className="grid size-8 place-items-center rounded-full bg-error/12">
           <OctagonX className="size-4" />
         </span>
-        <span className="font-semibold">Pedido {status === 'expired' ? 'expirado' : 'cancelado'}</span>
+        <span className="font-semibold">{status === 'expired' ? m.order_expired() : m.order_cancelled()}</span>
       </div>
     )
   }
@@ -167,7 +169,7 @@ export function OrderStatusTimeline({ status, kind = 'scheduled' }: { status: Or
               <p className={cx('text-sm', done || active ? 'font-semibold' : 'text-muted')}>
                 {orderStatusLabel[step]}
               </p>
-              {active && <p className="text-xs font-medium text-primary">Status atual</p>}
+              {active && <p className="text-xs font-medium text-primary">{m.current_status()}</p>}
             </div>
           </li>
         )
@@ -238,7 +240,7 @@ export function ServiceCard({
           {fmt.duration(service.durationMin)}
         </span>
         <span className="font-semibold whitespace-nowrap text-fg">
-          <span className="font-normal text-muted">{compact ? 'a partir de ' : ''}</span>
+          <span className="font-normal text-muted">{compact ? m.from_text() : ''}</span>
           {fmt.currency(price)}
         </span>
       </div>
@@ -271,20 +273,20 @@ export function ResponseDeadline({ order, viewer }: { order: Order; viewer: 'cus
   const text = detail
     ? order.status === 'quoteRequested'
       ? viewer === 'washer'
-        ? `Envie o orçamento em ${clock}`
-        : `A loja tem ${clock} para enviar o orçamento`
+        ? m.send_the_quote_in({ clock })
+        : m.the_shop_has_to_send_the_quote({ clock })
       : viewer === 'washer'
-        ? `O cliente tem ${clock} para aprovar`
-        : `Orçamento válido por ${clock}`
+        ? m.the_customer_has_to_approve({ clock })
+        : m.quote_valid_for({ clock })
     : onDemand
     ? viewer === 'washer'
-      ? `Lavagem imediata · aceite em ${clock}`
+      ? m.immediate_wash_accept_in({ clock })
       : unpaid
-        ? `Conclua o pagamento em ${clock} para chamarmos um Washer`
-        : `Procurando um Washer · ${clock}`
+        ? m.pay_within_so_we_can_call_a({ clock })
+        : m.looking_for_a_washer({ clock })
     : viewer === 'washer'
-      ? `Confirme até ${fmt.dateTime(order.respondBy!)}`
-      : `O Washer tem até ${fmt.dateTime(order.respondBy!)} para confirmar`
+      ? m.confirm_by({ respondBy: fmt.dateTime(order.respondBy!) })
+      : m.the_washer_has_until_to_confirm({ respondBy: fmt.dateTime(order.respondBy!) })
 
   return (
     <p role="timer" aria-live="off" className="flex items-center gap-2 text-sm font-medium text-warning">

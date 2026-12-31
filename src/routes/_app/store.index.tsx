@@ -19,6 +19,7 @@ import {
   type ProductFilters,
   type StoreSort,
 } from '~/lib/store'
+import { m } from '~/paraglide/messages'
 
 const searchSchema = z.object({
   q: z.string().optional().catch(undefined),
@@ -33,7 +34,7 @@ type StoreSearch = z.infer<typeof searchSchema>
 
 export const Route = createFileRoute('/_app/store/')({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: 'Loja · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.store_wash_home() }] }),
   component: StorePage,
 })
 
@@ -81,15 +82,15 @@ function StorePage() {
   return (
     <div>
       <PageHeader
-        title="Loja"
-        subtitle="Produtos, equipamentos e EPIs para lavagem e detalhamento"
+        title={m.store()}
+        subtitle={m.products_equipment_and_safety_gear_for_washing()}
         action={
           <div className="flex items-center gap-2">
             <Link
               to="/store/orders"
               className="hidden h-11 items-center gap-2 rounded-full border border-border bg-surface px-4 text-sm font-semibold transition-colors hover:border-primary/50 sm:inline-flex"
             >
-              <Receipt className="size-4" /> Minhas compras
+              <Receipt className="size-4" /> {m.my_purchases()}
             </Link>
             <CartLink />
           </div>
@@ -99,10 +100,10 @@ function StorePage() {
       <SearchBox value={search.q ?? ''} onSearch={(q) => set({ q: q || undefined })} />
 
       {/* Categories, then subcategories of the chosen one */}
-      <nav aria-label="Categorias" className="-mx-5 mt-4 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      <nav aria-label={m.categories()} className="-mx-5 mt-4 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
         <div className="flex w-max gap-2 pb-1">
           <CategoryChip selected={!search.category} onClick={() => set({ category: undefined, brand: undefined })}>
-            Tudo
+            {m.everything()}
           </CategoryChip>
           {categories.data?.map((c) => (
             <CategoryChip key={c.id} selected={root?.id === c.id} onClick={() => set({ category: c.slug, brand: undefined })}>
@@ -135,7 +136,7 @@ function StorePage() {
       {browsing && featured.data && featured.data.length > 0 && (
         <section aria-labelledby="destaques" className="mt-8">
           <h2 id="destaques" className="mb-3 text-lg font-bold tracking-tight">
-            Destaques
+            {m.featured_4()}
           </h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {featured.data.slice(0, 4).map((p) => (
@@ -146,14 +147,14 @@ function StorePage() {
       )}
 
       <div className="mt-8 lg:grid lg:grid-cols-[210px_1fr] lg:gap-8">
-        <aside aria-label="Filtros" className="hidden lg:block">
+        <aside aria-label={m.filters()} className="hidden lg:block">
           <Filters search={search} facets={facets.data} set={set} />
         </aside>
 
-        <section aria-label="Produtos" className="min-w-0">
+        <section aria-label={m.products()} className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <p className="mr-auto text-sm text-muted" aria-live="polite">
-              {total === undefined ? ' ' : total === 1 ? '1 produto' : `${total} produtos`}
+              {total === undefined ? ' ' : total === 1 ? m.n_1_product() : m.products_2({ total })}
             </p>
             <Button
               variant="outline"
@@ -162,10 +163,10 @@ function StorePage() {
               icon={<SlidersHorizontal className="size-4" />}
               onClick={() => setFiltersOpen(true)}
             >
-              Filtros{activeFilters ? ` (${activeFilters})` : ''}
+              {m.filters()}{activeFilters ? ` (${activeFilters})` : ''}
             </Button>
             <label className="flex items-center gap-2 text-sm">
-              <span className="text-muted">Ordenar por</span>
+              <span className="text-muted">{m.sort_by()}</span>
               <select
                 value={search.sort ?? 'relevance'}
                 onChange={(e) => set({ sort: e.target.value === 'relevance' ? undefined : (e.target.value as StoreSort) })}
@@ -187,11 +188,11 @@ function StorePage() {
           ) : items.length === 0 ? (
             <EmptyState
               icon={<SearchX />}
-              title="Nenhum produto encontrado"
-              message="Tente outra palavra ou remova alguns filtros."
+              title={m.no_products_found()}
+              message={m.try_another_word_or_remove_some_filters()}
               action={
                 <Button variant="secondary" size="md" onClick={() => navigate({ search: {}, replace: true })}>
-                  Limpar busca e filtros
+                  {m.clear_search_and_filters()}
                 </Button>
               }
             />
@@ -205,10 +206,10 @@ function StorePage() {
               <div ref={sentinel} className="mt-6 flex justify-center">
                 {products.hasNextPage ? (
                   <Button variant="outline" size="md" loading={products.isFetchingNextPage} onClick={() => products.fetchNextPage()}>
-                    Carregar mais produtos
+                    {m.load_more_products()}
                   </Button>
                 ) : items.length > 12 ? (
-                  <p className="text-sm text-muted">Você chegou ao fim da lista.</p>
+                  <p className="text-sm text-muted">{m.you_have_reached_the_end_of_the()}</p>
                 ) : null}
               </div>
             </>
@@ -216,10 +217,10 @@ function StorePage() {
         </section>
       </div>
 
-      <Dialog open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filtros">
+      <Dialog open={filtersOpen} onClose={() => setFiltersOpen(false)} title={m.filters()}>
         <Filters search={search} facets={facets.data} set={set} />
         <Button block className="mt-6" onClick={() => setFiltersOpen(false)}>
-          {total === undefined ? 'Ver produtos' : `Ver ${total} ${total === 1 ? 'produto' : 'produtos'}`}
+          {total === undefined ? m.see_products() : m.see({ total, value: total === 1 ? m.product_3() : m.products_3() })}
         </Button>
       </Dialog>
     </div>
@@ -245,9 +246,9 @@ function SearchBox({ value, onSearch }: { value: string; onSearch: (q: string) =
       }}
     >
       <TextField
-        aria-label="Buscar produtos"
+        aria-label={m.search_products()}
         type="search"
-        placeholder="Buscar por nome, marca ou código"
+        placeholder={m.search_by_name_brand_or_code()}
         icon={<Search />}
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -255,7 +256,7 @@ function SearchBox({ value, onSearch }: { value: string; onSearch: (q: string) =
           text ? (
             <button
               type="button"
-              aria-label="Limpar busca"
+              aria-label={m.clear_search()}
               onClick={() => {
                 setText('')
                 onSearch('')
@@ -315,7 +316,7 @@ function Filters({
   return (
     <div className="space-y-6">
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold">Preço</legend>
+        <legend className="mb-2 text-sm font-semibold">{m.price()}</legend>
         <form
           className="flex items-end gap-2"
           onSubmit={(e) => {
@@ -323,21 +324,21 @@ function Filters({
             applyPrice()
           }}
         >
-          <PriceInput label="Mínimo" value={min} onChange={setMin} onBlur={applyPrice} placeholder={facets ? money(facets.minPriceCents).replace(/\s/g, ' ') : 'R$ 0'} />
-          <PriceInput label="Máximo" value={max} onChange={setMax} onBlur={applyPrice} placeholder={facets ? money(facets.maxPriceCents).replace(/\s/g, ' ') : ''} />
+          <PriceInput label={m.minimum()} value={min} onChange={setMin} onBlur={applyPrice} placeholder={facets ? money(facets.minPriceCents).replace(/\s/g, ' ') : 'R$ 0'} />
+          <PriceInput label={m.maximum()} value={max} onChange={setMax} onBlur={applyPrice} placeholder={facets ? money(facets.maxPriceCents).replace(/\s/g, ' ') : ''} />
         </form>
       </fieldset>
 
       <div className="flex items-center justify-between gap-3">
         <span id="in-stock" className="text-sm font-semibold">
-          Só com estoque
+          {m.in_stock_only()}
         </span>
-        <Switch label="Só com estoque" checked={Boolean(search.inStock)} onChange={(v) => set({ inStock: v || undefined })} />
+        <Switch label={m.in_stock_only()} checked={Boolean(search.inStock)} onChange={(v) => set({ inStock: v || undefined })} />
       </div>
 
       {facets && facets.brands.length > 0 && (
         <fieldset>
-          <legend className="mb-2 text-sm font-semibold">Marca</legend>
+          <legend className="mb-2 text-sm font-semibold">{m.brand()}</legend>
           <div className="space-y-1">
             {facets.brands.map((b) => (
               <label key={b.brand} className="flex cursor-pointer items-center gap-2.5 rounded-[7px] py-1 text-sm">
@@ -361,7 +362,7 @@ function Filters({
           size="sm"
           onClick={() => set({ brand: undefined, min: undefined, max: undefined, inStock: undefined })}
         >
-          Limpar filtros
+          {m.clear_filters()}
         </Button>
       )}
     </div>

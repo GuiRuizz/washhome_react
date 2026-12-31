@@ -7,9 +7,10 @@ import { Badge, Button, ConfirmDialog, EmptyState, ErrorState, PageHeader, Skele
 import { errorMessage } from '~/lib/api'
 import { addressKindLabel, fullAddress, type Address } from '~/lib/models'
 import { addressesQuery, useDeleteAddress } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/addresses/')({
-  head: () => ({ meta: [{ title: 'Endereços · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.addresses_wash_home() }] }),
   component: AddressesPage,
 })
 
@@ -22,14 +23,14 @@ function AddressesPage() {
   const addButton = (
     <Link to="/addresses/new">
       <Button size="md" icon={<Plus className="size-4" />}>
-        <span className="hidden sm:inline">Adicionar</span>
+        <span className="hidden sm:inline">{m.add()}</span>
       </Button>
     </Link>
   )
 
   return (
     <div>
-      <PageHeader title="Endereços" back="/home" action={addButton} />
+      <PageHeader title={m.addresses()} back="/home" action={addButton} />
 
       {addresses.isPending ? (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -41,8 +42,8 @@ function AddressesPage() {
       ) : addresses.data.length === 0 ? (
         <EmptyState
           icon={<MapPin />}
-          title="Nenhum endereço cadastrado"
-          message="Cadastre onde você quer receber a lavagem."
+          title={m.no_address_registered()}
+          message={m.register_where_you_want_to_get_the()}
           action={addButton}
         />
       ) : (
@@ -59,7 +60,7 @@ function AddressesPage() {
                     <Badge tone="neutral">{addressKindLabel[address.kind]}</Badge>
                     {address.hasWaterAndPower && (
                       <Badge tone="success" icon={<Droplet />}>
-                        Água e energia
+                        {m.water_and_power()}
                       </Badge>
                     )}
                   </div>
@@ -70,7 +71,7 @@ function AddressesPage() {
               <div className="mt-4 flex gap-2">
                 <Link to="/addresses/$addressId" params={{ addressId: address.id }}>
                   <Button variant="ghost" size="sm" icon={<Pencil className="size-4" />}>
-                    Editar
+                    {m.edit()}
                   </Button>
                 </Link>
                 <Button
@@ -80,7 +81,7 @@ function AddressesPage() {
                   icon={<Trash className="size-4" />}
                   onClick={() => setToDelete(address)}
                 >
-                  Excluir
+                  {m.delete_text()}
                 </Button>
               </div>
             </li>
@@ -91,16 +92,16 @@ function AddressesPage() {
       <ConfirmDialog
         open={Boolean(toDelete)}
         onClose={() => setToDelete(undefined)}
-        title="Excluir endereço?"
-        description={toDelete ? `“${toDelete.label}” será removido.` : ''}
-        confirmLabel="Excluir"
+        title={m.delete_the_address()}
+        description={toDelete ? m.will_be_removed({ label: toDelete.label }) : ''}
+        confirmLabel={m.delete_text()}
         destructive
         loading={remove.isPending}
         onConfirm={() =>
           toDelete &&
           remove.mutate(toDelete.id, {
             onSuccess: () => {
-              toast('Endereço excluído', 'success')
+              toast(m.address_deleted(), 'success')
               setToDelete(undefined)
             },
             onError: (e) => toast(errorMessage(e), 'error'),

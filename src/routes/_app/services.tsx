@@ -11,9 +11,10 @@ import { fmt } from '~/lib/format'
 import { DETAIL_SERVICE, VEHICLE_TYPES, fitsVehicle, vehicleTypeInfo, type VehicleType } from '~/lib/models'
 import { calculatePrice } from '~/lib/pricing'
 import { catalogQuery, detailShopsQuery } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/services')({
-  head: () => ({ meta: [{ title: 'Serviços · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.services_wash_home() }] }),
   component: ServicesPage,
 })
 
@@ -25,7 +26,7 @@ function ServicesPage() {
 
   return (
     <div>
-      <PageHeader title="Serviços" subtitle="Preços variam conforme o tipo do veículo." back="/home" />
+      <PageHeader title={m.services()} subtitle={m.prices_vary_with_the_type_of_vehicle()} back="/home" />
 
       <div className="mb-6 flex flex-wrap gap-2">
         {VEHICLE_TYPES.map((t) => (
@@ -62,7 +63,7 @@ function ServicesPage() {
 
           {detailOn && (
             <section className="space-y-3">
-              <SectionHeader title="Detail com orçamento" />
+              <SectionHeader title={m.detail_with_a_quote()} />
               <Link
                 to="/booking"
                 search={{ serviceId: DETAIL_SERVICE }}
@@ -70,8 +71,7 @@ function ServicesPage() {
               >
                 <Sparkles className="size-5 shrink-0 text-primary" />
                 <span className="flex-1 text-sm text-muted">
-                  Uma loja especializada busca o carro, faz o detalhamento e devolve. O preço vem no orçamento da loja,
-                  com os adicionais que você pedir.
+                  {m.a_specialized_shop_picks_up_the_car_3()}
                 </span>
               </Link>
               {shops.isPending ? (
@@ -85,13 +85,13 @@ function ServicesPage() {
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-muted">Nenhuma loja atendendo agora. No pedido você vê as lojas livres no horário que escolher.</p>
+                <p className="text-sm text-muted">{m.no_shop_is_taking_orders_now_in()}</p>
               )}
             </section>
           )}
 
           <section className="space-y-3">
-            <SectionHeader title="Adicionais" />
+            <SectionHeader title={m.add_ons_2()} />
             <div className="grid gap-3 sm:grid-cols-2">
               {catalog.data.addOns.map((addOn) => {
                 const Icon = iconFor(addOn.icon)

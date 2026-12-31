@@ -9,15 +9,16 @@ import { errorMessage } from '~/lib/api'
 import { fmt } from '~/lib/format'
 import { pixKeyTypeLabel, type PayoutStatus, type WalletPayout } from '~/lib/models'
 import { adminPayoutsQuery, useSetPayoutStatus } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 // Pix payouts are paid by hand for now: pay in the bank, then record the result here.
 export const Route = createFileRoute('/_app/admin_/payouts')({
   validateSearch: z.object({ status: z.enum(['pending', 'failed', 'sent', 'all']).catch('pending') }),
-  head: () => ({ meta: [{ title: 'Repasses Pix · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.pix_payouts_wash_home() }] }),
   component: PayoutsPage,
 })
 
-const statusLabel: Record<PayoutStatus, string> = { pending: 'A enviar', sent: 'Enviado', failed: 'Falhou' }
+const statusLabel: Record<PayoutStatus, string> = { get pending() { return m.to_send() }, get sent() { return m.payout_sent() }, get failed() { return m.failed() } }
 const statusTone: Record<PayoutStatus, 'warning' | 'success' | 'error'> = { pending: 'warning', sent: 'success', failed: 'error' }
 const cents = (value: number) => fmt.currency(value / 100)
 
@@ -28,16 +29,16 @@ function PayoutsPage() {
   return (
     <div>
       <PageHeader
-        title="Repasses Pix"
-        subtitle="Faça o Pix no banco para a chave indicada e registre o resultado. Se falhar, o valor volta à carteira e é reenviado."
+        title={m.pix_payouts()}
+        subtitle={m.make_the_pix_in_the_bank_to()}
       />
       <div role="tablist" className="mb-6 inline-flex gap-1 rounded-[var(--radius-control)] bg-elevated p-1">
         {(
           [
-            ['pending', 'A enviar'],
-            ['failed', 'Falharam'],
-            ['sent', 'Enviados'],
-            ['all', 'Todos'],
+            ['pending', m.to_send()],
+            ['failed', m.failed_2()],
+            ['sent', m.payouts_sent()],
+            ['all', m.all()],
           ] as const
         ).map(([value, label]) => (
           <Link
@@ -60,7 +61,7 @@ function PayoutsPage() {
       ) : payouts.isError ? (
         <ErrorState message={errorMessage(payouts.error)} onRetry={() => payouts.refetch()} />
       ) : payouts.data.length === 0 ? (
-        <EmptyState icon={<Banknote />} title="Nada por aqui" message="Nenhum repasse nesta lista." />
+        <EmptyState icon={<Banknote />} title={m.nothing_here()} message={m.no_payouts_in_this_list()} />
       ) : (
         <div className="space-y-3">
           {payouts.data.map((p) => (
@@ -83,7 +84,7 @@ function PayoutCard({ payout: p }: { payout: WalletPayout }) {
       { id: p.id, status: acting!, ...(acting === 'sent' ? { ref: text.trim() } : { reason: text.trim() }) },
       {
         onSuccess: () => {
-          toast(acting === 'sent' ? 'Repasse marcado como enviado.' : 'Falha registrada; o valor voltou à carteira.')
+          toast(acting === 'sent' ? m.payout_marked_as_sent() : m.failure_recorded_the_amount_is_back_in())
           setActing(undefined)
           setText('')
         },
@@ -101,17 +102,17 @@ function PayoutCard({ payout: p }: { payout: WalletPayout }) {
           <span className="font-mono">{p.pixKey}</span>
           <button
             type="button"
-            aria-label="Copiar chave Pix"
+            aria-label={m.copy_pix_key()}
             className="cursor-pointer text-primary"
-            onClick={() => navigator.clipboard.writeText(p.pixKey).then(() => toast('Chave copiada.'))}
+            onClick={() => navigator.clipboard.writeText(p.pixKey).then(() => toast(m.key_copied()))}
           >
             <Copy className="size-4" />
           </button>
         </p>
         <p className="text-muted">
-          {p.kind === 'auto' ? 'Repasse de quarta' : 'Saque'}
-          {p.retryOf && ' (reenvio)'} · {fmt.dateTime(p.createdAt)}
-          {p.feeCents > 0 && ` · taxa ${cents(p.feeCents)}`}
+          {p.kind === 'auto' ? m.wednesday_payout() : m.withdrawal()}
+          {p.retryOf && m.sent_again()} · {fmt.dateTime(p.createdAt)}
+          {p.feeCents > 0 && m.fee_2({ feeCents: cents(p.feeCents) })}
           {p.failureReason && ` · ${p.failureReason}`}
           {p.providerRef && ` · ${p.providerRef}`}
         </p>
@@ -123,26 +124,26 @@ function PayoutCard({ payout: p }: { payout: WalletPayout }) {
       {p.status === 'pending' && (
         <div className="flex w-full gap-2 sm:w-auto">
           <Button size="md" icon={<Check className="size-4" />} onClick={() => setActing('sent')}>
-            Enviado
+            {m.payout_sent()}
           </Button>
           <Button size="md" variant="outline" icon={<X className="size-4" />} onClick={() => setActing('failed')}>
-            Falhou
+            {m.failed()}
           </Button>
         </div>
       )}
       <Dialog
         open={acting !== undefined}
         onClose={() => setActing(undefined)}
-        title={acting === 'sent' ? `Confirmar Pix de ${cents(p.netCents)}?` : 'Registrar falha do Pix?'}
+        title={acting === 'sent' ? m.confirm_pix_of({ netCents: cents(p.netCents) }) : m.record_a_failed_pix()}
         description={
           acting === 'sent'
-            ? `Confirme que o Pix foi feito para ${p.pixKey}.`
-            : 'O valor inteiro, taxa incluída, volta à carteira do Washer e é reenviado automaticamente uma vez.'
+            ? m.confirm_that_the_pix_was_sent_to({ pixKey: p.pixKey })
+            : m.the_full_amount_fee_included_goes_back()
         }
         footer={
           <>
             <Button variant="outline" size="md" onClick={() => setActing(undefined)}>
-              Voltar
+              {m.back()}
             </Button>
             <Button
               size="md"
@@ -150,13 +151,13 @@ function PayoutCard({ payout: p }: { payout: WalletPayout }) {
               loading={setStatus.isPending}
               onClick={submit}
             >
-              Confirmar
+              {m.confirm()}
             </Button>
           </>
         }
       >
         <TextField
-          label={acting === 'sent' ? 'ID da transação (opcional)' : 'Motivo (opcional)'}
+          label={acting === 'sent' ? m.transaction_id_optional() : m.reason_optional()}
           maxLength={acting === 'sent' ? 120 : 255}
           value={text}
           onChange={(e) => setText(e.target.value)}

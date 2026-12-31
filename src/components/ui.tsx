@@ -14,6 +14,7 @@ import {
   type TextareaHTMLAttributes,
 } from 'react'
 import { mediaUrl } from '~/lib/api'
+import { m } from '~/paraglide/messages'
 
 export const cx = (...classes: Array<string | false | 0 | 0n | null | undefined>) =>
   classes.filter(Boolean).join(' ')
@@ -528,7 +529,7 @@ export function PageHeader({
         typeof back === 'string' ? (
           <Link
             to={back}
-            aria-label="Voltar"
+            aria-label={m.back()}
             className="grid size-11 shrink-0 place-items-center rounded-full text-fg hover:bg-elevated"
           >
             <ArrowLeft className="size-5" />
@@ -536,7 +537,7 @@ export function PageHeader({
         ) : (
           <button
             type="button"
-            aria-label="Voltar"
+            aria-label={m.back()}
             onClick={() => router.history.back()}
             className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-fg hover:bg-elevated"
           >
@@ -570,7 +571,7 @@ export function Stepper({ current, labels }: { current: number; labels: string[]
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <span className="font-semibold">{labels[current]}</span>
         <span className="text-sm text-muted">
-          Etapa {current + 1} de {labels.length}
+          {m.step_of({ value: current + 1, count: labels.length })}
         </span>
       </div>
       <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${labels.length}, 1fr)` }}>
@@ -628,12 +629,12 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   return (
     <EmptyState
       icon={<WifiOff />}
-      title="Algo deu errado"
+      title={m.something_went_wrong()}
       message={message}
       action={
         onRetry && (
           <Button variant="secondary" size="md" onClick={onRetry}>
-            Tentar novamente
+            {m.try_again()}
           </Button>
         )
       }
@@ -686,7 +687,7 @@ export function Dialog({
             </div>
             <button
               type="button"
-              aria-label="Fechar"
+              aria-label={m.close()}
               onClick={onClose}
               className="grid size-9 cursor-pointer place-items-center rounded-full text-muted hover:bg-border/60"
             >
@@ -708,7 +709,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
-  cancelLabel = 'Voltar',
+  cancelLabel = m.back(),
   destructive,
   loading,
 }: {

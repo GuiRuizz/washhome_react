@@ -27,6 +27,7 @@ import { setUnauthorizedHandler } from '~/lib/api'
 import { canAccess, homeFor, type Role } from '~/lib/models'
 import { FeatureUnavailable, featureOfPath, featuresQuery, isOn, type FeatureKey } from '~/lib/features'
 import { keys, useUpdateProfile } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app')({
   beforeLoad: ({ context, location }) => {
@@ -42,37 +43,37 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 })
 
-const profileItem = { to: '/profile', label: 'Perfil', icon: User } as const
+const profileItem = { to: '/profile', get label() { return m.profile() }, icon: User } as const
 const navByRole: Record<Role, ReadonlyArray<{ to: string; label: string; icon: typeof House; feature?: FeatureKey }>> = {
   customer: [
-    { to: '/home', label: 'Início', icon: House },
-    { to: '/orders', label: 'Pedidos', icon: ClipboardList },
-    { to: '/store', label: 'Loja', icon: ShoppingBag, feature: 'store' },
+    { to: '/home', get label() { return m.home_2() }, icon: House },
+    { to: '/orders', get label() { return m.orders() }, icon: ClipboardList },
+    { to: '/store', get label() { return m.store() }, icon: ShoppingBag, feature: 'store' },
     profileItem,
   ],
   provider: [
-    { to: '/washer', label: 'Serviços', icon: Wrench },
-    { to: '/washer/wallet', label: 'Carteira', icon: Wallet },
-    { to: '/washer/shop', label: 'Detail', icon: Sparkles, feature: 'detail' },
-    { to: '/washer/tutorials', label: 'Tutoriais', icon: GraduationCap },
-    { to: '/store', label: 'Loja', icon: ShoppingBag, feature: 'store' },
+    { to: '/washer', get label() { return m.services() }, icon: Wrench },
+    { to: '/washer/wallet', get label() { return m.wallet() }, icon: Wallet },
+    { to: '/washer/shop', get label() { return m.detail() }, icon: Sparkles, feature: 'detail' },
+    { to: '/washer/tutorials', get label() { return m.tutorials() }, icon: GraduationCap },
+    { to: '/store', get label() { return m.store() }, icon: ShoppingBag, feature: 'store' },
     profileItem,
   ],
   admin: [
-    { to: '/admin', label: 'Painel', icon: ChartColumn },
-    { to: '/admin/disputes', label: 'Análises', icon: ShieldCheck },
-    { to: '/admin/payouts', label: 'Repasses', icon: Banknote },
-    { to: '/admin/detail-shops', label: 'Detail', icon: Sparkles, feature: 'detail' },
-    { to: '/admin/store', label: 'Loja', icon: Store },
-    { to: '/admin/coupons', label: 'Cupons', icon: TicketPercent },
-    { to: '/admin/goals', label: 'Metas', icon: Trophy },
-    { to: '/admin/features', label: 'Recursos', icon: ToggleRight },
+    { to: '/admin', get label() { return m.dashboard() }, icon: ChartColumn },
+    { to: '/admin/disputes', get label() { return m.reviews_2() }, icon: ShieldCheck },
+    { to: '/admin/payouts', get label() { return m.payouts() }, icon: Banknote },
+    { to: '/admin/detail-shops', get label() { return m.detail() }, icon: Sparkles, feature: 'detail' },
+    { to: '/admin/store', get label() { return m.store() }, icon: Store },
+    { to: '/admin/coupons', get label() { return m.coupons() }, icon: TicketPercent },
+    { to: '/admin/goals', get label() { return m.goals() }, icon: Trophy },
+    { to: '/admin/features', get label() { return m.features() }, icon: ToggleRight },
     profileItem,
   ],
   sponsor: [
-    { to: '/sponsor', label: 'Painel', icon: ChartColumn },
-    { to: '/sponsor/products', label: 'Produtos', icon: Package },
-    { to: '/sponsor/orders', label: 'Pedidos', icon: Truck },
+    { to: '/sponsor', get label() { return m.dashboard() }, icon: ChartColumn },
+    { to: '/sponsor/products', get label() { return m.products() }, icon: Package },
+    { to: '/sponsor/orders', get label() { return m.orders() }, icon: Truck },
     profileItem,
   ],
 }
@@ -114,7 +115,7 @@ function AppLayout() {
             search={{}}
             className="mb-6 flex h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-signal font-semibold text-ink transition-colors hover:bg-signal-dark"
           >
-            <Plus className="size-5" strokeWidth={2.5} /> Solicitar lavagem
+            <Plus className="size-5" strokeWidth={2.5} /> {m.request_a_wash()}
           </Link>
         )}
         <nav className="flex flex-col gap-0.5">

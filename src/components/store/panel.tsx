@@ -24,15 +24,17 @@ import {
   type SellerOrder,
 } from '~/lib/store'
 import { ProductImage } from './catalog'
+import { dateFormat, numberFormat } from '~/lib/i18n'
+import { m } from '~/paraglide/messages'
 
-const compactCurrency = new Intl.NumberFormat('pt-BR', {
+const compactCurrency = numberFormat({
   style: 'currency',
   currency: 'BRL',
   notation: 'compact',
   maximumFractionDigits: 1,
 })
-const shortDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' })
-const longDate = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const shortDate = dateFormat({ day: '2-digit', month: '2-digit', timeZone: 'UTC' })
+const longDate = dateFormat({ day: 'numeric', month: 'long', timeZone: 'UTC' })
 
 // ---------------------------------------------------------------- small pieces
 
@@ -83,12 +85,12 @@ export function Tabs<T extends string>({
 export function Pager({ meta, onPage }: { meta?: PageMeta; onPage: (page: number) => void }) {
   if (!meta || meta.totalPages <= 1) return null
   return (
-    <nav aria-label="Paginação" className="mt-4 flex items-center justify-end gap-2 text-sm">
+    <nav aria-label={m.pagination()} className="mt-4 flex items-center justify-end gap-2 text-sm">
       <span className="mr-2 text-muted">
-        Página {meta.page} de {meta.totalPages}
+        {m.page_of({ page: meta.page, totalPages: meta.totalPages })}
       </span>
-      <Button variant="outline" size="sm" aria-label="Página anterior" disabled={meta.page <= 1} onClick={() => onPage(meta.page - 1)} icon={<ChevronLeft className="size-4" />} />
-      <Button variant="outline" size="sm" aria-label="Próxima página" disabled={meta.page >= meta.totalPages} onClick={() => onPage(meta.page + 1)} icon={<ChevronRight className="size-4" />} />
+      <Button variant="outline" size="sm" aria-label={m.previous_page()} disabled={meta.page <= 1} onClick={() => onPage(meta.page - 1)} icon={<ChevronLeft className="size-4" />} />
+      <Button variant="outline" size="sm" aria-label={m.next_page()} disabled={meta.page >= meta.totalPages} onClick={() => onPage(meta.page + 1)} icon={<ChevronRight className="size-4" />} />
     </nav>
   )
 }
@@ -121,9 +123,9 @@ export const td = 'px-4 py-3 align-middle'
 // ---------------------------------------------------------------- dashboard
 
 const PERIODS = [
-  { id: '7', label: '7 dias' },
-  { id: '30', label: '30 dias' },
-  { id: '90', label: '90 dias' },
+  { id: '7', get label() { return m.n_7_days() } },
+  { id: '30', get label() { return m.n_30_days() } },
+  { id: '90', get label() { return m.n_90_days() } },
 ] as const
 
 export function StoreDashboard({ base, extra }: { base: PanelBase; extra?: ReactNode }) {
@@ -135,8 +137,8 @@ export function StoreDashboard({ base, extra }: { base: PanelBase; extra?: React
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Tabs label="Período" options={[...PERIODS]} value={days} onChange={setDays} />
-        {stats.isFetching && <span className="text-xs text-muted">Atualizando…</span>}
+        <Tabs label={m.period()} options={[...PERIODS]} value={days} onChange={setDays} />
+        {stats.isFetching && <span className="text-xs text-muted">{m.updating()}</span>}
       </div>
 
       {stats.isPending ? (
@@ -149,38 +151,38 @@ export function StoreDashboard({ base, extra }: { base: PanelBase; extra?: React
         <ErrorState message={errorMessage(stats.error)} onRetry={() => stats.refetch()} />
       ) : (
         <>
-          <section aria-label="Vendas" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Tile label="Vendas" value={money(s!.revenueCents)} note={`${s!.orders} ${s!.orders === 1 ? 'pedido pago' : 'pedidos pagos'}`} />
+          <section aria-label={m.sales()} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Tile label={m.sales()} value={money(s!.revenueCents)} note={`${s!.orders} ${s!.orders === 1 ? m.paid_order() : m.paid_orders()}`} />
             {admin ? (
-              <Tile label="Comissões da plataforma" value={money(s!.commissionCents)} note="Sobre vendas de parceiros" />
+              <Tile label={m.platform_commissions()} value={money(s!.commissionCents)} note={m.on_partner_sales()} />
             ) : (
-              <Tile label="Você recebe" value={money(s!.netCents)} note={`Comissão: ${money(s!.commissionCents)}`} />
+              <Tile label={m.you_receive()} value={money(s!.netCents)} note={m.commission({ commissionCents: money(s!.commissionCents) })} />
             )}
-            <Tile label="Ticket médio" value={money(s!.averageCents)} note={`${s!.itemsSold} itens vendidos`} />
+            <Tile label={m.average_order()} value={money(s!.averageCents)} note={m.items_sold({ itemsSold: s!.itemsSold })} />
             <Tile
-              label="A enviar"
+              label={m.to_send()}
               value={String(s!.pendingShipment)}
               tone={s!.pendingShipment ? 'warning' : undefined}
-              note={s!.pendingShipment ? 'Pedidos pagos aguardando envio' : 'Nenhum envio pendente'}
+              note={s!.pendingShipment ? m.paid_orders_waiting_to_ship() : m.nothing_to_ship()}
             />
           </section>
-          <section aria-label="Catálogo" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Tile label="Produtos" value={String(s!.products)} />
-            <Tile label="Publicados" value={String(s!.published)} />
-            <Tile label="Aguardando aprovação" value={String(s!.awaitingReview)} tone={admin && s!.awaitingReview ? 'warning' : undefined} />
-            <Tile label="Estoque baixo" value={String(s!.lowStock)} tone={s!.lowStock ? 'warning' : undefined} note="Publicados com até 5 unidades" />
+          <section aria-label={m.catalog()} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Tile label={m.products()} value={String(s!.products)} />
+            <Tile label={m.published()} value={String(s!.published)} />
+            <Tile label={m.waiting_for_approval()} value={String(s!.awaitingReview)} tone={admin && s!.awaitingReview ? 'warning' : undefined} />
+            <Tile label={m.low_stock()} value={String(s!.lowStock)} tone={s!.lowStock ? 'warning' : undefined} note={m.published_with_up_to_5_units()} />
           </section>
 
           {extra}
 
           <div className="grid gap-4 xl:grid-cols-2">
             <BarChart
-              title="Pedidos pagos"
+              title={m.paid_orders_2()}
               format={(v) => (Number.isInteger(v) ? String(v) : '')}
               bars={s!.series.map((p) => ({ key: p.date, label: shortDate.format(new Date(p.date)), title: longDate.format(new Date(p.date)), value: p.orders }))}
             />
             <BarChart
-              title="Vendas"
+              title={m.sales()}
               format={(v) => compactCurrency.format(v)}
               bars={s!.series.map((p) => ({ key: p.date, label: shortDate.format(new Date(p.date)), title: longDate.format(new Date(p.date)), value: p.revenueCents / 100 }))}
             />
@@ -188,19 +190,19 @@ export function StoreDashboard({ base, extra }: { base: PanelBase; extra?: React
 
           <section className="shadow-card rounded-[var(--radius-card)] border border-border bg-surface p-5">
             <p className="mb-4 flex items-center gap-2 font-semibold">
-              <Trophy className="size-5 text-primary" /> Mais vendidos no período
+              <Trophy className="size-5 text-primary" /> {m.best_sellers_in_the_period()}
             </p>
             {s!.topProducts.length === 0 ? (
-              <EmptyState title="Nenhuma venda no período" />
+              <EmptyState title={m.no_sales_in_the_period()} />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-muted">
                       <th className="w-10 py-2 font-medium">#</th>
-                      <th className="py-2 font-medium">Produto</th>
-                      <th className="py-2 text-right font-medium">Unidades</th>
-                      <th className="py-2 text-right font-medium">Vendas</th>
+                      <th className="py-2 font-medium">{m.product()}</th>
+                      <th className="py-2 text-right font-medium">{m.units()}</th>
+                      <th className="py-2 text-right font-medium">{m.sales()}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -226,11 +228,11 @@ export function StoreDashboard({ base, extra }: { base: PanelBase; extra?: React
 // ---------------------------------------------------------------- products table
 
 const STATUS_TABS: Array<{ id: '' | ProductStatus; label: string }> = [
-  { id: '', label: 'Todos' },
-  { id: 'published', label: 'Publicados' },
-  { id: 'pending_review', label: 'Em análise' },
-  { id: 'draft', label: 'Rascunhos' },
-  { id: 'inactive', label: 'Inativos' },
+  { id: '', get label() { return m.all() } },
+  { id: 'published', get label() { return m.published() } },
+  { id: 'pending_review', get label() { return m.under_review() } },
+  { id: 'draft', get label() { return m.drafts() } },
+  { id: 'inactive', get label() { return m.inactive() } },
 ]
 
 export function ProductsTable({
@@ -255,19 +257,19 @@ export function ProductsTable({
 
   return (
     <div className="space-y-4">
-      <Tabs label="Situação" options={STATUS_TABS} value={status} onChange={setStatus} />
+      <Tabs label={m.status()} options={STATUS_TABS} value={status} onChange={setStatus} />
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="flex-1">
-          <SearchInput value={q} onChange={setQ} placeholder="Buscar por nome, código ou marca" />
+          <SearchInput value={q} onChange={setQ} placeholder={m.search_by_name_code_or_brand()} />
         </div>
         {sellerFilter && (
           <select
-            aria-label="Vendedor"
+            aria-label={m.seller()}
             value={sellerId}
             onChange={(e) => setSellerId(e.target.value)}
             className="h-12 rounded-[var(--radius-control)] border border-border bg-surface px-3 text-sm text-fg outline-none focus:border-primary"
           >
-            <option value="">Todos os vendedores</option>
+            <option value="">{m.all_sellers()}</option>
             {sellerFilter.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -282,18 +284,18 @@ export function ProductsTable({
       ) : list.isError ? (
         <ErrorState message={errorMessage(list.error)} onRetry={() => list.refetch()} />
       ) : list.data.data.length === 0 ? (
-        <EmptyState icon={<Package />} title="Nenhum produto aqui" message={q ? 'Tente outra busca.' : undefined} />
+        <EmptyState icon={<Package />} title={m.no_products_here()} message={q ? m.try_another_search() : undefined} />
       ) : (
         <>
           <TableCard>
             <thead>
               <tr className="border-b border-border">
-                <th className={th}>Produto</th>
-                {admin && <th className={th}>Vendedor</th>}
-                <th className={cx(th, 'text-right')}>Preço</th>
-                <th className={cx(th, 'text-right')}>Estoque</th>
-                <th className={cx(th, 'text-right')}>Vendidos</th>
-                <th className={th}>Situação</th>
+                <th className={th}>{m.product()}</th>
+                {admin && <th className={th}>{m.seller()}</th>}
+                <th className={cx(th, 'text-right')}>{m.price()}</th>
+                <th className={cx(th, 'text-right')}>{m.stock()}</th>
+                <th className={cx(th, 'text-right')}>{m.sold()}</th>
+                <th className={th}>{m.status()}</th>
               </tr>
             </thead>
             <tbody className={cx(list.isPlaceholderData && 'opacity-60')}>
@@ -308,8 +310,8 @@ export function ProductsTable({
                         <span className="line-clamp-1 font-semibold hover:underline">{p.name}</span>
                         <span className="text-xs text-muted">
                           {p.sku}
-                          {p.featured && ' · Destaque'}
-                          {p.sponsored && ' · Patrocinado'}
+                          {p.featured && m.featured()}
+                          {p.sponsored && m.sponsored_2()}
                         </span>
                       </span>
                     </Link>
@@ -341,9 +343,9 @@ export const nextStep = (s: FulfillmentStatus) => {
 }
 
 const stepAction: Partial<Record<FulfillmentStatus, string>> = {
-  processing: 'Começar separação',
-  shipped: 'Marcar como enviado',
-  delivered: 'Confirmar entrega',
+  get processing() { return m.start_packing() },
+  get shipped() { return m.mark_as_shipped() },
+  get delivered() { return m.confirm_delivery() },
 }
 
 /** Moves one seller's delivery forward; shipping asks for the tracking code. */
@@ -369,7 +371,7 @@ export function FulfillmentControl({
     update.mutate(
       { id: so.id, status, trackingCode: status === 'shipped' ? tracking.trim() : undefined },
       {
-        onSuccess: () => toast(`Pedido ${fulfillmentLabel[status].toLowerCase()}`, 'success'),
+        onSuccess: () => toast(m.order_2({ storeOrderId: fulfillmentLabel[status].toLowerCase() }), 'success'),
         onError: (e) => toast(errorMessage(e), 'error'),
       },
     )
@@ -378,8 +380,8 @@ export function FulfillmentControl({
     <div className="space-y-3">
       {next === 'shipped' && (
         <TextField
-          label="Código de rastreio"
-          hint="Opcional. O comprador vê o código no pedido."
+          label={m.tracking_code_2()}
+          hint={m.optional_the_buyer_sees_the_code_in()}
           value={tracking}
           maxLength={60}
           onChange={(e) => setTracking(e.target.value)}
@@ -393,7 +395,7 @@ export function FulfillmentControl({
         )}
         {onCancel && (so.status === 'pending' || so.status === 'processing') && (
           <Button size="md" variant="destructive" disabled={update.isPending} onClick={onCancel}>
-            Cancelar e reembolsar esta parte
+            {m.cancel_and_refund_this_part()}
           </Button>
         )}
       </div>
@@ -404,7 +406,7 @@ export function FulfillmentControl({
 export function NewProductLink({ to }: { to: '/sponsor/products/new' | '/admin/store/products/new' }) {
   return (
     <Link to={to} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-[var(--radius-control)] bg-primary px-4 text-sm font-semibold text-white shadow-card hover:bg-primary-dark">
-      <Plus className="size-4" /> <span className="hidden sm:inline">Novo produto</span>
+      <Plus className="size-4" /> <span className="hidden sm:inline">{m.new_product()}</span>
     </Link>
   )
 }

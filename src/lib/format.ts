@@ -1,10 +1,13 @@
 // Port of lib/core/utils/{formatters,masks,validators}.dart
 
-const currencyFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
-const dateFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
-const dateLongFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
-const timeFmt = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
-const weekdayShortFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' })
+import { dateFormat, numberFormat } from './i18n'
+import { m } from '~/paraglide/messages'
+
+const currencyFmt = numberFormat({ style: 'currency', currency: 'BRL' })
+const dateFmt = dateFormat({ day: '2-digit', month: '2-digit', year: 'numeric' })
+const dateLongFmt = dateFormat({ weekday: 'long', day: 'numeric', month: 'long' })
+const timeFmt = dateFormat({ hour: '2-digit', minute: '2-digit' })
+const weekdayShortFmt = dateFormat({ weekday: 'short' })
 
 const toDate = (value: string | Date) => (typeof value === 'string' ? new Date(value) : value)
 
@@ -13,7 +16,7 @@ export const fmt = {
   date: (value: string | Date) => dateFmt.format(toDate(value)),
   dateLong: (value: string | Date) => dateLongFmt.format(toDate(value)),
   time: (value: string | Date) => timeFmt.format(toDate(value)),
-  dateTime: (value: string | Date) => `${fmt.date(value)} às ${fmt.time(value)}`,
+  dateTime: (value: string | Date) => m.at({ value: fmt.date(value), value2: fmt.time(value) }),
   weekdayShort: (value: string | Date) => weekdayShortFmt.format(toDate(value)).replace('.', ''),
   duration: (minutes: number) =>
     minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}min` : ''}`,
@@ -69,36 +72,36 @@ export type Validator = (value: string) => string | undefined
 export const validators = {
   email: (value: string) => {
     const text = value.trim()
-    if (!text) return 'Informe seu e-mail'
-    if (!/^[\w.-]+@([\w-]+\.)+[\w-]{2,}$/.test(text)) return 'Informe um e-mail válido'
+    if (!text) return m.enter_your_e_mail()
+    if (!/^[\w.-]+@([\w-]+\.)+[\w-]{2,}$/.test(text)) return m.enter_a_valid_e_mail()
   },
   password: (value: string) => {
-    if (!value) return 'Informe sua senha'
-    if (value.length < 6) return 'A senha deve ter pelo menos 6 caracteres'
+    if (!value) return m.enter_your_password()
+    if (value.length < 6) return m.the_password_must_have_at_least_6()
   },
   name: (value: string) => {
     const text = value.trim()
-    if (!text) return 'Informe seu nome'
-    if (text.length < 3) return 'O nome deve ter pelo menos 3 caracteres'
+    if (!text) return m.enter_your_name()
+    if (text.length < 3) return m.the_name_must_have_at_least_3()
   },
   phone: (value: string) => {
     const n = digits(value).length
-    if (n < 10 || n > 11) return 'Informe um telefone válido'
+    if (n < 10 || n > 11) return m.enter_a_valid_phone_number()
   },
   required:
-    (label = 'campo'): Validator =>
+    (label = m.field()): Validator =>
     (value: string) => {
-      if (!value.trim()) return `Informe o ${label}`
+      if (!value.trim()) return m.enter_the({ label })
     },
   plate: (value: string) => {
     const text = value.replace(/[^A-Za-z0-9]/g, '').toUpperCase()
-    if (!text) return 'Informe a placa'
+    if (!text) return m.enter_the_plate()
     if (!/^[A-Z]{3}[0-9]{4}$/.test(text) && !/^[A-Z]{3}[0-9][A-Z][0-9]{2}$/.test(text)) {
-      return 'Placa inválida (use ABC-1234 ou ABC1D23)'
+      return m.invalid_plate_use_abc_1234_or_abc1d23()
     }
   },
   cep: (value: string) => {
-    if (digits(value).length !== 8) return 'Informe um CEP válido'
+    if (digits(value).length !== 8) return m.enter_a_valid_cep()
   },
 }
 

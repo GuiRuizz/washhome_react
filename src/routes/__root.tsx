@@ -13,14 +13,16 @@ import { Button, EmptyState } from '~/components/ui'
 import { featuresQuery } from '~/lib/features'
 import { sessionQuery } from '~/lib/queries'
 import appCss from '~/styles.css?url'
+import { getLocale } from '~/paraglide/runtime'
+import { m } from '~/paraglide/messages'
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-      { title: 'Wash Home · Lavagem automotiva onde você estiver' },
-      { name: 'description', content: 'Peça uma lavagem e acompanhe o Washer até a sua porta.' },
+      { title: m.wash_home_car_wash_wherever_you_are() },
+      { name: 'description', content: m.request_a_wash_and_follow_the_washer() },
       { name: 'theme-color', content: '#0E1C2B' },
     ],
     links: [
@@ -53,11 +55,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   ),
   notFoundComponent: () => (
     <EmptyState
-      title="Página não encontrada"
-      message="O endereço que você acessou não existe."
+      title={m.page_not_found()}
+      message={m.the_address_you_opened_does_not_exist()}
       action={
         <Link to="/">
-          <Button size="md">Ir para o início</Button>
+          <Button size="md">{m.go_to_the_start()}</Button>
         </Link>
       }
     />
@@ -66,7 +68,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang={getLocale()} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
         <HeadContent />

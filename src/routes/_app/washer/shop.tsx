@@ -10,6 +10,7 @@ import { FeatureUnavailable, useFeature } from '~/lib/features'
 import { masks } from '~/lib/format'
 import {
   SHOP_DAYS,
+  shopDayLabel,
   detailShopStatusLabel,
   formatCnae,
   formatCnpj,
@@ -17,9 +18,10 @@ import {
   type DetailShopInput,
 } from '~/lib/models'
 import { lookupCep, myDetailShopQuery, useSaveDetailShop, useSaveDetailShopSettings } from '~/lib/queries'
+import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/washer/shop')({
-  head: () => ({ meta: [{ title: 'Minha loja de detail · Wash Home' }] }),
+  head: () => ({ meta: [{ title: m.my_detail_shop_wash_home() }] }),
   component: ShopPage,
 })
 
@@ -69,40 +71,39 @@ function ShopPage() {
 
   const hoursFields = (
     <>
-      <p className="font-semibold">Quando a loja busca carros</p>
+      <p className="font-semibold">{m.when_the_shop_picks_up_cars()}</p>
       <div className="flex flex-wrap gap-2">
-        {SHOP_DAYS.map(([d, label]) => (
+        {SHOP_DAYS.map((d) => (
           <Chip
             key={d}
             selected={form.openDays.includes(d)}
             onClick={() =>
               setForm((f) => ({
                 ...f,
-                openDays: SHOP_DAYS.map(([x]) => x)
-                  .filter((x) => (x === d ? !f.openDays.includes(d) : f.openDays.includes(x)))
+                openDays: SHOP_DAYS.filter((x) => (x === d ? !f.openDays.includes(d) : f.openDays.includes(x)))
                   .join(''),
               }))
             }
           >
-            {label}
+            {shopDayLabel[d]}
           </Chip>
         ))}
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <TextField label="Das" type="time" value={form.opensAt} onChange={set('opensAt')} />
-        <TextField label="Até" type="time" value={form.closesAt} onChange={set('closesAt')} />
+        <TextField label={m.from_text_3()} type="time" value={form.opensAt} onChange={set('opensAt')} />
+        <TextField label={m.until()} type="time" value={form.closesAt} onChange={set('closesAt')} />
       </div>
       <TextField
-        label="Motoristas"
+        label={m.drivers()}
         type="number"
         min={1}
         max={20}
         value={String(form.drivers)}
         onChange={(e) => setForm((f) => ({ ...f, drivers: Number(e.target.value) || 1 }))}
-        hint="Quantos carros a loja busca ao mesmo tempo. Cada busca ocupa um motorista por 2 horas."
+        hint={m.how_many_cars_the_shop_picks_up()}
       />
-      <p className="font-semibold">Serviços que a loja faz</p>
-      <p className="-mt-2 text-sm text-muted">O cliente escolhe desta lista. O preço vem no seu orçamento.</p>
+      <p className="font-semibold">{m.services_the_shop_offers()}</p>
+      <p className="-mt-2 text-sm text-muted">{m.the_customer_chooses_from_this_list_the()}</p>
       {form.services.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {form.services.map((name) => (
@@ -119,7 +120,7 @@ function ShopPage() {
       <div className="flex items-start gap-2">
         <div className="flex-1">
           <TextField
-            placeholder="Ex.: Vitrificação de pintura"
+            placeholder={m.e_g_ceramic_paint_coating()}
             maxLength={60}
             value={newService}
             onChange={(e) => setNewService(e.target.value)}
@@ -127,7 +128,7 @@ function ShopPage() {
           />
         </div>
         <Button variant="secondary" className="!h-14" onClick={addService}>
-          Adicionar
+          {m.add()}
         </Button>
       </div>
     </>
@@ -147,7 +148,7 @@ function ShopPage() {
     const { openDays, opensAt, closesAt, drivers, services } = form
     saveSettings.mutate(
       { openDays, opensAt, closesAt, drivers, services },
-      { onSuccess: () => toast('Loja atualizada', 'success'), onError: (e) => setError(errorMessage(e)) },
+      { onSuccess: () => toast(m.shop_updated(), 'success'), onError: (e) => setError(errorMessage(e)) },
     )
   }
 
@@ -178,7 +179,7 @@ function ShopPage() {
         ...(at ?? {}),
       },
       {
-        onSuccess: () => toast('Loja enviada para análise', 'success'),
+        onSuccess: () => toast(m.shop_sent_for_review(), 'success'),
         onError: (e) => setError(errorMessage(e)),
       },
     )
@@ -187,8 +188,8 @@ function ShopPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader
-        title="Minha loja de detail"
-        subtitle="Com uma loja aprovada você recebe pedidos de detail: busca o carro, faz o serviço na loja e devolve."
+        title={m.my_detail_shop()}
+        subtitle={m.with_an_approved_shop_you_get_detail()}
         back="/washer"
       />
 
@@ -201,17 +202,16 @@ function ShopPage() {
           <p className="text-sm text-muted">
             {shop.data.legalName} · CNAE {formatCnae(shop.data.cnae)}
           </p>
-          <p className="text-sm text-muted">Busca carros: {shopHoursLabel(shop.data)}</p>
+          <p className="text-sm text-muted">{m.picks_up_cars()} {shopHoursLabel(shop.data)}</p>
           {shop.data.status === 'pending' && (
-            <p className="text-sm">O CNPJ está ativo. Falta a aprovação da equipe Wash Home.</p>
+            <p className="text-sm">{m.the_cnpj_is_active_the_wash_home()}</p>
           )}
           {shop.data.status === 'rejected' && (
-            <p className="text-sm text-error">Recusada: {shop.data.rejectReason}. Corrija e envie de novo.</p>
+            <p className="text-sm text-error">{m.declined_2()} {shop.data.rejectReason}{m.fix_it_and_send_again()}</p>
           )}
           {locked && (
             <p className="text-sm text-muted">
-              Para mudar os outros dados de uma loja aprovada, fale com o suporte. Horário, motoristas e serviços você
-              muda abaixo.
+              {m.to_change_the_other_details_of_an()}
             </p>
           )}
         </Card>
@@ -220,10 +220,10 @@ function ShopPage() {
       {locked && (
         <Card className="space-y-4">
           {hoursFields}
-          <p className="text-xs text-muted">Pedidos já feitos mantêm o horário e os serviços combinados.</p>
+          <p className="text-xs text-muted">{m.existing_orders_keep_the_agreed_time_and()}</p>
           {error && <p className="text-sm text-error">{error}</p>}
           <Button block loading={saveSettings.isPending} onClick={saveSettingsNow}>
-            Salvar
+            {m.save()}
           </Button>
         </Card>
       )}
@@ -231,31 +231,30 @@ function ShopPage() {
       {!locked && (
         <Card className="space-y-4">
           <p className="text-sm text-muted">
-            O CNPJ precisa estar ativo na Receita, ter o CNAE de serviços de lavagem e polimento de veículos e ser de
-            uma marca sua.
+            {m.the_cnpj_must_be_active_at_receita()}
           </p>
           <TextField label="CNPJ" inputMode="numeric" value={form.cnpj} onChange={set('cnpj')} />
-          <TextField label="Nome da marca" value={form.brandName} onChange={set('brandName')} />
+          <TextField label={m.brand_name()} value={form.brandName} onChange={set('brandName')} />
           <TextField
-            label="CEP da loja"
+            label={m.shop_cep()}
             inputMode="numeric"
             value={form.zip}
             onChange={(e) => setForm((f) => ({ ...f, zip: masks.cep(e.target.value) }))}
             onBlur={fillCep}
           />
           <div className="grid grid-cols-[1fr_120px] gap-3">
-            <TextField label="Rua" value={form.street} onChange={set('street')} />
-            <TextField label="Número" value={form.number} onChange={set('number')} />
+            <TextField label={m.street_3()} value={form.street} onChange={set('street')} />
+            <TextField label={m.number_text_2()} value={form.number} onChange={set('number')} />
           </div>
-          <TextField label="Bairro" value={form.district} onChange={set('district')} />
+          <TextField label={m.district_2()} value={form.district} onChange={set('district')} />
           <div className="grid grid-cols-[1fr_90px] gap-3">
-            <TextField label="Cidade" value={form.city} onChange={set('city')} />
+            <TextField label={m.city_2()} value={form.city} onChange={set('city')} />
             <TextField label="UF" maxLength={2} value={form.state} onChange={set('state')} />
           </div>
           {hoursFields}
           {error && <p className="text-sm text-error">{error}</p>}
           <Button block loading={save.isPending} onClick={submit}>
-            {shop.data ? 'Enviar de novo' : 'Enviar para análise'}
+            {shop.data ? m.send_again() : m.send_for_review()}
           </Button>
         </Card>
       )}
